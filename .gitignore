@@ -1,5 +1,6 @@
 data/
 artifacts/
+.taste-skill/
 __pycache__/
 .venv/
 *.egg-info/
