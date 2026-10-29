@@ -10,6 +10,7 @@ Everything runs locally and no paper text is written.
 
 import argparse
 import csv
+import functools
 import json
 import shutil
 import tempfile
@@ -140,17 +141,37 @@ def read_grades(path, names):
     return rows
 
 
+@functools.lru_cache(maxsize=None)
+def clip_model(cache_dir):
+    """Load CLIP once per process, so a running app does not reload it for every batch."""
+    from coat_of_arms import load_clip
+    return load_clip(cache_dir)
+
+
 def emblem_reviews(papers, checks, bank_path, cache_dir):
     """Match each top-right emblem to the header's country with the saved bank (coat_of_arms.py)."""
-    from coat_of_arms import load_bank, load_clip, review_new
-    bank, clip, results = load_bank(bank_path), None, []
+    from coat_of_arms import load_bank, review_new
+    bank, results = load_bank(bank_path), []
     for (name, files), check in zip(sorted(papers.items()), checks):
         if not files.get("pdf") or not check.get("top_right_image_box"):
             results.append(None)
             continue
-        clip = clip or load_clip(cache_dir)
-        results.append(review_new(files["pdf"], check["top_right_image_box"], bank, clip))
+        results.append(review_new(files["pdf"], check["top_right_image_box"], bank, clip_model(cache_dir)))
     return results
+
+
+def load_inputs(model_path, format_run_path, evaluation_path):
+    """The saved model, the format penalties and the model's held-out typical error on the total."""
+    model = json.loads(Path(model_path).read_text(encoding="utf-8"))
+    if "label_mean" not in model:
+        raise SystemExit("The saved model has no conference distribution; rerun: python final_model.py train")
+    format_run = json.loads(Path(format_run_path).read_text(encoding="utf-8"))
+    error = None
+    if Path(evaluation_path).is_file():
+        with open(evaluation_path, encoding="utf-8", newline="") as stream:
+            error = next((float(r["mean_rmse"]) for r in csv.DictReader(stream)
+                          if r["model"] == "handcrafted" and r["target"] == "total"), None)
+    return model, format_run, error
 
 
 def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_bank=None,
@@ -247,17 +268,9 @@ def main():
     parser.add_argument("--cache-dir", default="artifacts/models")
     parser.add_argument("--output", help="Optional CSV of ranks, grades, checks and flags (no paper text)")
     args = parser.parse_args()
-    model = json.loads(Path(args.model).read_text(encoding="utf-8"))
-    if "label_mean" not in model:
-        raise SystemExit("The saved model has no conference distribution; rerun: python final_model.py train")
+    model, format_run, error = load_inputs(args.model, args.format_run, args.evaluation)
     mean = model["label_mean"]["total"] if args.mean is None else args.mean
     sd = model["label_sd"]["total"] if args.sd is None else args.sd
-    format_run = json.loads(Path(args.format_run).read_text(encoding="utf-8"))
-    error = None
-    if Path(args.evaluation).is_file():
-        with open(args.evaluation, encoding="utf-8", newline="") as stream:
-            error = next((float(r["mean_rmse"]) for r in csv.DictReader(stream)
-                          if r["model"] == "handcrafted" and r["target"] == "total"), None)
     papers = collect(args.files)
     grades = read_grades(args.grades, papers) if args.grades else None
     rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir)

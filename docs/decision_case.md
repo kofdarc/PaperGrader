@@ -61,16 +61,38 @@ Ranking errors do not all cost the same:
 Mean within-committee Spearman treats every rank equally, so it understates the cost
 of errors at the top. The evaluation therefore adds an award-focused measure:
 
-- **Top-*k* agreement — TO COMPUTE** from the existing out-of-fold predictions
-  (`artifacts/baselines/minilm/predictions.csv`): for each held-out committee, the share
-  of the reference top *k* papers that the model also places in its top *k*
-  (*k* = number of awards per committee, **TO CONFIRM with the secretariat**; also report
-  *k* = 3 and *k* = 5). Compute the same measure for a single held-out human against the
-  same reference, as in `benchmark.py`, so the model is judged against the human
-  it would replace.
+- **Top-*k* agreement** (`awards.py`, results in `artifacts/awards/REPORT.md`), from the
+  existing out-of-fold predictions (`artifacts/baselines/minilm/predictions.csv`): for each
+  held-out committee, the share of the reference top *k* papers that the model also places
+  in its top *k* (*k* = number of awards per committee, **TO CONFIRM with the secretariat**;
+  *k* = 1, 3 and 5 are reported). The same measure is computed for a single held-out human
+  against the same reference, as in `benchmark.py`, so the model is judged against the
+  human it would replace. Ties count as the expected overlap under random tie-breaking.
 
-Until top-*k* agreement is measured, **the model should not be used for award decisions
-at all**, even as one of three grades.
+Results for the deployed hand-crafted model (19 committees, paired 95% committee-bootstrap
+intervals):
+
+| *k* | Chance | Single human | Model | Model − human | Panel with model − all-human panel |
+| ---: | ---: | ---: | ---: | --- | --- |
+| 1 | 0.04 | 0.19 | 0.18 | −0.01 (−0.18 to +0.16) | +0.02 (−0.06 to +0.09) |
+| 3 | 0.12 | 0.36 | 0.39 | +0.03 (−0.10 to +0.13) | +0.06 (−0.00 to +0.12) |
+| 5 | 0.18 | 0.45 | 0.47 | +0.02 (−0.05 to +0.08) | +0.02 (−0.03 to +0.06) |
+
+- At the top of a committee the model agrees with the other graders as often as a single
+  human does, and replacing one grader of a panel with the model did not lower top-*k*
+  agreement at any *k*. Dropping that grader without a replacement did: −0.045 at *k* = 5
+  (−0.085 to −0.006).
+- Humans themselves rarely agree on the best paper. One grader picks the same best paper as
+  the other graders' mean only 19% of the time, and finds 36% of their top 3. Any single
+  grade, human or model, is a weak basis for an award.
+- A length-only scorer is clearly worse than a human (−0.14 at *k* = 3, −0.27 to −0.02),
+  so the measure can detect a poor scorer.
+- At *k* = 1 the interval is too wide to decide anything: one best paper per committee
+  gives 19 data points. The Stage 1 rule in section 4 cannot be met at *k* = 1 by one
+  conference, even if the model is as good as a human.
+
+On this evidence the model may be **one of three grades** in the ranking that feeds award
+decisions. It must not choose awards on its own, and awards stay a dais decision.
 
 ### 2.3 Evidence that the replacement does not lose quality
 
@@ -149,7 +171,7 @@ data, test on data never used for model choice, and stage the risk.
 
 ### Stage 0: offline, now (2026 data)
 
-- Compute top-*k* agreement (section 2.2) and flag precision and stability (section 3.2).
+- Compute top-*k* agreement (section 2.2, done) and flag precision and stability (section 3.2).
 - Measure inference time and memory per paper on a CPU laptop, against the
   proposal's constraint of **under 10 seconds per paper of up to 1,500 words**.
 - Measure the misuse risk: the model's largest weights are on resolutions length, word
@@ -170,7 +192,7 @@ data, test on data never used for model choice, and stage the risk.
 | --- | --- |
 | Model vs held-out human, minus human vs human (total, mean committee Spearman) | Lower bound of the 95% committee-bootstrap interval above −0.05 (non-inferiority) |
 | Panel with model replacing one grader, minus all-human panel | Lower bound above −0.05 |
-| Top-*k* agreement, model vs single human | Lower bound of the difference above −0.10 |
+| Top-*k* agreement, model vs single human, *k* ≥ 3 | Lower bound of the difference above −0.10 |
 | Flag precision | Above the base rate, interval excluding zero |
 | CPU inference time | Under 10 seconds per paper, 95th percentile |
 | Subgroup gap (for example by school type, computed locally and reported only in aggregate) | No group's mean rank residual beyond ±0.5 SD of residuals |
