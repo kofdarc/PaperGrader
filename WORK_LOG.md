@@ -775,3 +775,111 @@ The first attempt with histogram-based boosting took over 10 minutes per repeat.
 Exact boosting, with one fit per depth scoring every round count, cut this to about
 2 minutes. All 107 tests pass, including new tests for both baselines, the emblem
 matcher and the subgroup checks.
+
+### Award check: top-k agreement
+
+You asked for the award-accuracy check from the decision case. `awards.py`
+measures how often a scorer's top *k* papers in a committee match a reference's top
+*k*, for *k* = 1, 3 and 5. It reuses the held-out predictions and the reference
+construction from `benchmark.py`, so no model was retrained. Tied grades count as
+the expected overlap under random tie-breaking, because a tie is not a choice.
+
+For the deployed hand-crafted model, a single held-out grader and the model agree
+with the other graders' top papers about equally often. At *k* = 1 the shares are
+0.19 and 0.18. At *k* = 3 they are 0.36 and 0.39, and at *k* = 5, 0.45 and 0.47.
+Chance is 0.04, 0.12 and 0.18. Every paired interval includes zero. Replacing one
+grader of a panel with the model changed agreement by +0.02, +0.06 and +0.02, all
+with intervals including zero. Dropping that grader without a replacement lowered
+agreement at *k* = 5 by 0.045 (−0.085 to −0.006).
+
+The length-only scorer was clearly worse than a human at every *k*. The measure can
+therefore tell a weak scorer apart. The embeddings model was +0.15 at *k* = 1 (−0.01
+to +0.30) but −0.02 at *k* = 3. With this many comparisons that is not a finding.
+
+The surprise is how little the graders agree at the top. One grader picks the same
+best paper as the mean of the others only 19% of the time. Awards based on any
+single grade are weak, whether the grade comes from a human or the model.
+
+At *k* = 1, one conference gives 19 data points and an interval about 0.34 wide.
+I therefore limited the pilot's top-*k* success rule in the decision case to
+*k* ≥ 3. The decision case's "TO COMPUTE" item is replaced with these results. It
+now says the model may be one of three grades in the ranking that feeds awards, but
+must never choose awards alone. All tests pass, including five new tests for the
+tie handling and grouping.
+
+### Ranking page
+
+You asked for a front end to try new papers. `grade_app.py` serves a local page
+at http://127.0.0.1:8767. Papers are added by dropping files, choosing files or
+choosing a folder. The page sends them to the local server and shows the
+`grade.py` ranking as a table, with a detail row per paper and a CSV download. It
+follows the review app's safeguards: it listens on localhost only, checks the
+host, origin and a session token, and sets a strict content-security policy. Paper
+text never appears in a response.
+
+Uploaded files live in a temporary folder only until the batch is ranked. The
+folder is deleted even when ranking fails, and the whole upload area goes when the
+server stops. After a test run the batch folder was empty. CLIP is loaded once per
+server run and read offline. To share code with the page, `grade.py` gained
+`load_inputs`; the command line behaves as before.
+
+An end-to-end run sent six CCPCJ papers from 2026 through the same HTTP calls the
+page makes. They came back ranked 1 to 6, with likely-rank ranges, format scores
+from 4.6 to 5.0, and all six emblems matching. A second ranking of the same batch,
+a single paper and a .txt file were each refused with a clear message. All 116 tests
+pass, including four new tests for upload handling, cleanup and the access checks.
+
+### Gemini on 10 random papers
+
+You asked for Gemini to grade 10 random papers, to see whether it agrees with the
+model, and to check their section splits. No rubric descriptors are on file, so on
+your instruction to use the old rubric, Gemini graded the four content criteria
+against the 2026 maximums. I wrote the rubric wording from the criterion names.
+The papers come from one randomly chosen standard committee, because the model
+only ranks within a committee. With seed 20261030 that was the Human Rights
+Council, which has 40 papers. Gemini (`gemini-3.1-flash-lite`, temperature 0)
+received the four body sections plus the committee, topic and country.
+
+Split check: all 10 body splits were correct. Nine matched exactly. On P0313,
+Gemini agreed on all four body sections but dropped five short paragraphs (about
+20 words) from the bibliography as page furniture. Sources are not model input,
+but three reference-count features read them, so the effect is small.
+
+Rank agreement on the content total, across the 10 papers: Gemini against the
+chairs 0.42, the model against the chairs 0.14, Gemini against the model 0.13.
+On the full 40-paper committee the model's total-score Spearman is 0.77. The
+sample therefore landed on a bad draw for the model, and shows how noisy 10
+papers are: a Spearman from 10 papers has a 95% range of roughly ±0.6. The model
+placed the chairs' second paper (P0313) last and their eighth (P0093) second.
+Gemini's top three held one of the chairs' top three, and the model's held none.
+By criterion, Gemini agreed with the chairs most on international (0.67) and
+introduction (0.57). The model agreed most on resolutions (0.65) and was
+negative on international (-0.55). Nothing here is statistically established. A
+real comparison needs whole committees. All 119 tests pass.
+
+### Decisions recorded from discussion
+
+**No SLM in the deployed model.** The proposal used a small local language model
+(MiniLM) for representation, and allowed fine-tuning only if the frozen version
+showed signal. It did not. Frozen embeddings alone scored 0.623 against 0.648 for
+hand-crafted features, and lost on every criterion. Adding them to the features
+gained 0.017, with an interval from -0.027 to +0.060. Own-section embeddings did
+not help. Two human graders agree at only 0.607, and with 24 committees a gain
+must exceed about 0.04 to be detected. The reused-total baseline shows that
+criterion marks mostly follow one overall impression. Fine-tuning on about 680
+papers would also learn committee topics. The hand-crafted ridge model stays.
+
+**No stopword removal or lemmatization.** These steps prepare text for
+bag-of-words models. The hand-crafted features are counts and patterns, which
+function words help measure: sentence count and mean word length depend on them.
+The proposal patterns already list word forms by hand. The SLM must see natural
+text. A lemma-based version of lexical diversity is the one variant worth a cheap
+test; it has not been run.
+
+**How training data was split.** Evaluation held out whole committees. The 24
+committees were dealt into 5 balanced folds, 10 times with different shuffles
+(seed 20261026), and each paper's held-out predictions were averaged. Penalties and
+boosting settings were chosen by an inner 4-fold committee split of the training
+committees only. The final model refits on all 683 section-cleared papers, so its
+expected accuracy is the cross-validated estimate. Models were compared on these
+same committees, so a clean test needs the next conference.
