@@ -76,7 +76,8 @@ class EmbeddingTests(unittest.TestCase):
                          "dimension": 20}))
             args = SimpleNamespace(input=source, output=root / "out", embeddings=artifact,
                                    eligibility="all", folds=3, repeats=1, seed=4,
-                                   alphas="1,10", permutations=0, section_specific=True)
+                                   alphas="1,10", permutations=0, section_specific=True,
+                                   skip_proposal_baselines=True)
             with contextlib.redirect_stdout(io.StringIO()):
                 run(args)
             metadata = json.loads((root / "out/run.json").read_text())

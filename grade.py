@@ -4,6 +4,7 @@ The model ranks the papers within the committee; committee leniency and topic ca
 the training data, so it predicts no absolute grade. Ranks are placed on one conference grade
 distribution that the user sets. Format is scored by the fixed rules. With the dais's grades, the
 report also flags model-vs-consensus and grader-vs-grader disagreements and strict or lenient graders.
+An emblem that looks like another country's is flagged for review.
 Everything runs locally and no paper text is written.
 """
 
@@ -139,7 +140,21 @@ def read_grades(path, names):
     return rows
 
 
-def assess(papers, model, format_run, mean, sd, error=None, grades=None):
+def emblem_reviews(papers, checks, bank_path, cache_dir):
+    """Match each top-right emblem to the header's country with the saved bank (coat_of_arms.py)."""
+    from coat_of_arms import load_bank, load_clip, review_new
+    bank, clip, results = load_bank(bank_path), None, []
+    for (name, files), check in zip(sorted(papers.items()), checks):
+        if not files.get("pdf") or not check.get("top_right_image_box"):
+            results.append(None)
+            continue
+        clip = clip or load_clip(cache_dir)
+        results.append(review_new(files["pdf"], check["top_right_image_box"], bank, clip))
+    return results
+
+
+def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_bank=None,
+           cache_dir="artifacts/models"):
     if len(papers) < 2:
         raise SystemExit("Supply a whole committee: the model ranks papers within their committee.")
     records, checks, rows = [], [], []
@@ -171,12 +186,17 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None):
         row["failed_checks"] = [c for c in CHECKS if checks[i].get(c) is False]
         row["unknown_checks"] = [c for c in CHECKS if not isinstance(checks[i].get(c), bool)]
         row["flags"] = []
+    if emblem_bank and Path(emblem_bank).is_file():
+        for row, result in zip(rows, emblem_reviews(papers, checks, emblem_bank, cache_dir)):
+            row["emblem"] = result["emblem_status"] if result else "no emblem or PDF"
+            if result and result["emblem_flag"]:
+                row["flags"].append(result["emblem_flag"])
     graders = []
     if grades:
         flags, graders, consensus, components = human_flags(
             grades, {r["paper"]: r["total_deviation"] for r in rows}, error or float("inf"))
         for row in rows:
-            row["flags"] = flags.get(row["paper"], [])
+            row["flags"] += flags.get(row["paper"], [])
         if components > 1:
             graders.append(dict(note="The graders form separate groups, so offsets and consensus are not "
                                      "comparable across the whole committee."))
@@ -196,6 +216,8 @@ def report(rows, graders, mean, sd, penalties):
             f"{CHECK_TEXT[c]} (-{penalties[c]:.2f})" for c in row["failed_checks"]) if row["failed_checks"] else ""))
         if row["unknown_checks"]:
             lines.append("      Not checked: " + "; ".join(CHECK_TEXT[c] for c in row["unknown_checks"]))
+        if row.get("emblem") and row["emblem"] != "review":
+            lines.append(f"      Emblem: {row['emblem']}")
         for text in row["review"]:
             lines.append(f"      Check by hand: {text}")
         for text in row["flags"]:
@@ -220,6 +242,9 @@ def main():
     parser.add_argument("--format-run", default="artifacts/format/run.json")
     parser.add_argument("--evaluation", default="artifacts/baselines/minilm/summary.csv",
                         help="Held-out results giving the model's typical error")
+    parser.add_argument("--emblem-bank", default="artifacts/format/emblem_bank.npz",
+                        help="Reference emblems from coat_of_arms.py; the emblem check is skipped when missing")
+    parser.add_argument("--cache-dir", default="artifacts/models")
     parser.add_argument("--output", help="Optional CSV of ranks, grades, checks and flags (no paper text)")
     args = parser.parse_args()
     model = json.loads(Path(args.model).read_text(encoding="utf-8"))
@@ -235,11 +260,11 @@ def main():
                           if r["model"] == "handcrafted" and r["target"] == "total"), None)
     papers = collect(args.files)
     grades = read_grades(args.grades, papers) if args.grades else None
-    rows, graders = assess(papers, model, format_run, mean, sd, error, grades)
+    rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir)
     print(report(rows, graders, mean, sd, format_run["penalties"]))
     if args.output:
         fields = ["rank", "paper", "grade", "likely_best", "likely_worst", *[f"{t}_rank" for t in CONTENT],
-                  "format_points", "failed_checks", "unknown_checks", "review", "flags", "files", "words"]
+                  "format_points", "failed_checks", "unknown_checks", "emblem", "review", "flags", "files", "words"]
         Path(args.output).parent.mkdir(parents=True, exist_ok=True)
         with open(args.output, "w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")

@@ -678,3 +678,100 @@ papers. Their higher averages look like leniency or topic, which supports the
 proposal's design. This cannot prove that every committee was equally strong. That
 needs a grading design that links committees, such as a few anchor papers graded
 by members of every dais.
+
+### Coat-of-arms review check
+
+The emblem check from the scratchpad experiment is now project code.
+`scripts/fetch_emblem_references.py` asks Wikidata for each sovereign state's
+coat of arms, or its seal where none is recorded. It downloads 198 images from
+Wikimedia Commons, and the sources are listed in `manifest.csv`. Turkey has no
+official coat of arms.
+
+I made one mistake here. A first test request to the Wikimedia API carried your
+email address in its User-Agent header. Your email should not go to an outside
+service without your agreement. The project code uses a generic User-Agent.
+
+`coat_of_arms.py` still classifies each emblem as before. It now also reads the
+country from the header and compares the emblem with every other paper's emblem
+and with the references. A paper is flagged when the most similar emblem belongs
+to another country. Three fixes came out of checking the results:
+
+- **Lost spaces:** PDF text can drop spaces, as in "ofAustralia". The text is now
+  split before each capital that follows a lowercase letter.
+- **Whole words:** country names are matched as whole words. Plain substring
+  matching had read "Arirang TV" as Iran.
+- **Outlet and club names:** names under a news outlet, club or representation
+  label are kept as written and compared only with other papers. Matching them
+  to countries had read "NHK World-Japan" as Japan and flagged correct outlet logos.
+
+Results:
+
+- **Matched:** 601 emblems matched their country.
+- **Flagged:** 22.
+- **No reference:** 27, mostly outlets, clubs and historical figures that appear once.
+- **No label:** 15 had no country label.
+
+Every flag was checked by eye on an image sheet. Four are clearly wrong: P0398
+(Portugal) uses Spain's arms, P0113 (Ireland) the UK royal arms, P0254 (Iran) an
+army insignia, and P0679 (Sudan) South Sudan's emblem. P0679 is new; the
+references found it. Three are historical or unofficial: Turkey P0766, Libya
+P0369 and Mexico P0514. One is a bad crop that took in header text (P0745). The
+other 14 are valid variants.
+
+This corrects the earlier entry. P0056 is the Arirang TV paper in the news
+committee, not an Iran paper, so its logo is not a wrong emblem.
+
+`emblem_bank.npz` saves the references and the 2026 emblems that matched. With
+it, `grade.py` now checks each new paper's emblem and lists a mismatch as a flag.
+On P0398, P0679 and P0010 it flagged the first two and passed the third.
+
+### Error and subgroup checks
+
+`error_analysis.py` takes the held-out predictions from a baselines run. It looks
+for groups of papers the model under- or over-rates, with intervals that resample
+whole committees. Results for the hand-crafted total (683 papers):
+
+- **P5:** P5 delegations' papers are under-rated by 1.6 points (+0.4 to +2.8), the
+  only subgroup whose interval excludes zero. Graders gave these papers more than
+  their features predict. That could be stronger delegates, who are often given P5
+  seats, or graders favouring major powers. With about thirteen subgroups, one such
+  result could be chance, so it should be rechecked next year.
+- **Section splitting:** papers split by cues or after manual review are
+  over-rated by about 3 points and have larger errors (6.8 and 5.7 against 4.2),
+  but their intervals include zero.
+- **No detectable bias** by length, number of grades or grader disagreement.
+- **Committees:** rank agreement ranges from 0.46 to 0.84. Special committees
+  average 0.63 against 0.66 for the others.
+- **Largest errors:** papers graded 20 to 33 points below their committee that the
+  model put near average. In four of the five largest, a grader gave 0 for a whole
+  criterion. Paper text was not read; these papers are listed for you to read
+  locally.
+
+Two artefacts were removed. Residuals are centred within committee, so a
+committee-level grouping always averages zero. The four-grade group sat almost
+entirely in one committee. Levels like these are now marked "not judged".
+
+### The two remaining proposal baselines
+
+`baselines.py` now also runs the two baselines named in the proposal. The first
+is gradient-boosted trees on the hand-crafted features, with tree depth and rounds
+chosen inside the training committees only. The second reuses the predicted total
+as each criterion's estimate. The full run used the same 10 repeats and committee
+splits as the earlier frozen-embedding experiment. The ridge model's total result
+(0.648) reproduced exactly, so the comparisons are paired.
+
+Boosted trees did not beat ridge on any criterion. On the total they were 0.009
+lower, with an interval from -0.027 to +0.010. Ridge stays the model.
+
+The reused total came close on every criterion. It trailed the per-criterion
+ridge models by 0.06 on the introduction, 0.04 on national and international, and
+0.03 on resolutions. Only the resolutions interval excludes zero, and only just.
+Graders' criterion marks mostly follow their overall impression of a paper. The
+criterion models add a small amount of criterion-specific signal, so they are
+reading the content, but the margin is thin. This matches the proposal's warning
+about noisy criteria.
+
+The first attempt with histogram-based boosting took over 10 minutes per repeat.
+Exact boosting, with one fit per depth scoring every round count, cut this to about
+2 minutes. All 107 tests pass, including new tests for both baselines, the emblem
+matcher and the subgroup checks.

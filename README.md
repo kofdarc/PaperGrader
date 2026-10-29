@@ -236,6 +236,33 @@ locally before training; automatic personal-name removal is not implemented.
 `baselines.py` evaluates three starting points: the committee mean, paper length,
 and a small set of hand-crafted features such as section lengths, lexical
 diversity, treaty and UN references, proposal wording, and bibliography size.
+It also runs the two other baselines named in the proposal:
+
+- `handcrafted_gbm` fits gradient-boosted trees on the same features. Tree depth
+  (2 or 3) and the number of rounds (50 to 300) are chosen by inner
+  committee-held-out validation.
+- `total_reused` uses the predicted total as every criterion's estimate. It is
+  rescaled on the training papers, which changes its error but not its ranks.
+
+Add `--skip-proposal-baselines` for a faster run without them. With the settings of
+`artifacts/baselines/minilm` (10 repeats, seed 20261026), the comparison is in
+`artifacts/baselines/proposal_baselines/`. The paired differences below are
+per-committee Spearman minus the ridge model's, with 95% committee-bootstrap
+intervals:
+
+| Criterion | Ridge | Boosted trees | Difference | Reused total | Difference |
+| --- | ---: | ---: | --- | ---: | --- |
+| Introduction | 0.409 | 0.427 | +0.018 (-0.017 to +0.052) | 0.349 | -0.060 (-0.122 to +0.005) |
+| National | 0.516 | 0.495 | -0.021 (-0.054 to +0.012) | 0.479 | -0.037 (-0.075 to +0.001) |
+| International | 0.506 | 0.499 | -0.007 (-0.029 to +0.015) | 0.469 | -0.037 (-0.081 to +0.009) |
+| Resolutions | 0.681 | 0.672 | -0.009 (-0.023 to +0.005) | 0.652 | -0.029 (-0.061 to -0.000) |
+| Format | 0.384 | 0.363 | -0.022 (-0.067 to +0.021) | 0.390 | +0.005 (-0.014 to +0.024) |
+| Total | 0.648 | 0.639 | -0.009 (-0.027 to +0.010) | 0.648 | identical |
+
+Boosted trees are no better than the ridge model, so ridge stays. The reused total
+does nearly as well on every criterion. Graders' criterion marks mostly follow
+their overall view of a paper, and the separate criterion models add only a little:
+about 0.03 to 0.06, reliably only for resolutions.
 It holds out whole committees, chooses the ridge penalty using only the training
 committees, centers features within committee, and reports committee-level
 Pearson and Spearman correlations, RMSE, bootstrap intervals, and a chance test
@@ -399,7 +426,10 @@ For each paper the report gives:
 - format from the fixed rules: 5 minus the grader-fitted penalty of each failed
   rule, with each failed rule and its penalty listed, and the rules that could not
   be checked (page placement and the emblem need the PDF);
-- any section or extraction problem that sent training papers to manual review.
+- any section or extraction problem that sent training papers to manual review;
+- whether the emblem matches the header's country, using `emblem_bank.npz` from
+  `coat_of_arms.py`. A mismatch is listed as a flag. The check is skipped when the
+  bank is missing, and it needs the PDF.
 
 With `--grades`, a CSV of the dais's grades (`paper` as the file name without its
 extension, `grader_id`, and the five criteria), the report adds the proposal's flags:
@@ -438,17 +468,45 @@ alternative with equal weight per guide area. `REPORT.md` compares both on
 held-out committees. MLA style is not checked.
 
 The top-right emblem is found from the rendered page with text blanked out, so
-raster, tiled and vector emblems all count. To check whether an emblem is a coat
-of arms rather than a flag, run:
+raster, tiled and vector emblems all count. To review the emblems, run:
 
 ```powershell
+.\.venv\Scripts\python.exe scripts\fetch_emblem_references.py
 .\.venv\Scripts\python.exe coat_of_arms.py
 ```
 
-This classifies each emblem crop locally with a pinned CLIP model (coat of arms,
-flag, logo, page or photo) and writes `coat_of_arms.csv`. Its "flag" predictions
-need review: in 2026 every one was an emblem with flag colours, and no paper used
-a flag. It is a review aid, not a scored rule.
+The first command downloads one official emblem per sovereign state into
+`artifacts/emblem_references/`. It takes the coat of arms from Wikidata, or the
+seal where no coat of arms is recorded, and fetches the image from Wikimedia
+Commons. It saved 198 images; Turkey has no official coat of arms. Only public
+images are fetched, and the sources are listed in `manifest.csv`.
+
+`coat_of_arms.py` runs a pinned CLIP model locally on each emblem crop and does two
+things:
+
+- It classifies the crop as a coat of arms, flag, logo, page or photo. The "flag"
+  predictions need review: in 2026 every one was an emblem in flag colours, and no
+  paper used a flag.
+- It reads the country from the header and checks whether the emblem belongs to it.
+  Each emblem is compared with every other paper's emblem and with the references.
+  When the most similar emblem belongs to another country, the paper is flagged.
+
+Names given under a news outlet, club or representation label are kept as written.
+They are compared only with other papers, never with country emblems. Results go to
+`coat_of_arms.csv`. `emblem_bank.npz` holds the references plus the 2026 emblems
+that matched their country, and `grade.py` uses it to check new papers. This is a
+review aid, not a scored rule.
+
+In 2026, 601 emblems matched their country and 22 were flagged. Another 27 had no
+reference: mostly outlets, clubs and historical figures that appear only once. A
+further 15 had no country label. All 22 flags were reviewed by eye:
+
+- **Clearly wrong (4):** P0398 (Portugal) uses Spain's arms; P0113 (Ireland) uses
+  the UK royal arms; P0254 (Iran) uses an army insignia; P0679 (Sudan) uses South
+  Sudan's emblem.
+- **Historical or unofficial (3):** Turkey P0766, Libya P0369 and Mexico P0514.
+- **Bad crop (1):** P0745, where the box took in header text.
+- **Valid variants (14):** greater or older versions of the right arms.
 
 ## Model-versus-human benchmark
 
@@ -471,3 +529,49 @@ One grader is held out as the reference. The remaining graders form a panel, whi
 is compared with the same panel after the model replaces one member. The model is
 put on that member's own mean and spread in the committee. Results are in
 `panel_summary.csv` and the report.
+
+## Error and subgroup checks
+
+```powershell
+.\.venv\Scripts\python.exe error_analysis.py --run artifacts/baselines/minilm --model handcrafted
+```
+
+`error_analysis.py` reads the held-out predictions of a `baselines.py` run. A
+paper's residual is its grader-corrected label minus the model's prediction, both
+centred within its committee and averaged over repeats. A positive residual means
+the model under-rates the paper. For each subgroup the script reports the mean
+residual with a 95% interval made by resampling whole committees, and the mean
+absolute error. The subgroups are:
+
+- the section-splitting method;
+- the number of grades per paper;
+- grader disagreement and paper length, in thirds within each committee;
+- P5 versus other countries, using the header countries from `coat_of_arms.py`.
+
+Residuals average zero within every committee, so a level made only of whole
+committees, or of fewer than three committees, is not judged. Committees are
+compared by rank agreement instead. The largest errors are listed by paper ID for
+reading by hand. Results are in `artifacts/error_analysis/`; no text is written.
+
+Findings for the hand-crafted total, from 683 papers in 24 committees:
+
+- **P5 delegations:** these papers are under-rated by 1.6 points (interval +0.4 to
+  +2.8, 71 papers). Graders scored them higher than their measurable features
+  predict. This could be quality the features miss, since MUN conferences often
+  give P5 seats to experienced delegates, or grader favour toward major powers.
+  This is the only subgroup whose interval excludes zero. About one in twenty
+  intervals would miss zero by chance, so the result needs checking in the next
+  cohort.
+- **Section splitting:** papers split by cues (17) or after manual review (18) are
+  over-rated by about 3 points and have larger errors: 6.8 and 5.7, against 4.2 for
+  ordinary splits. Their intervals include zero.
+- **No detectable bias** by paper length, number of grades or grader disagreement.
+- **Committees:** rank agreement ranges from 0.46 (Sixth Committee, ECOSOC) to 0.84
+  (IMO, First Committee). The four special committees average 0.63, and the 20
+  standard committees average 0.66.
+- **Largest errors:** almost all are papers the graders marked 20 to 33 points below
+  their committee while the model rated them about average. In four of the five
+  largest, at least one grader gave 0 for a whole criterion. Two of these were 0s
+  for resolutions on papers with resolutions sections of about 200 words or more,
+  and the graders also disagreed strongly. The graders saw a content problem that
+  length and citation features cannot show.
