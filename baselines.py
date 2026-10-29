@@ -219,28 +219,34 @@ def choose_alpha(x, y, weights, groups, candidates, seed):
 
 
 # Gradient-boosted trees: shallow trees and a slow learning rate suit about 550 training papers.
-GBM_GRID = [dict(max_depth=depth, max_iter=rounds) for depth in (2, 3) for rounds in (100, 300)]
+GBM_DEPTHS = (2, 3)
+GBM_ROUNDS = (50, 100, 200, 300)
 
 
-def fit_gbm(x, y, weights, params, seed):
-    from sklearn.ensemble import HistGradientBoostingRegressor
-    model = HistGradientBoostingRegressor(learning_rate=0.05, min_samples_leaf=20, early_stopping=False,
-                                          random_state=seed, **params)
+def fit_gbm(x, y, weights, depth, seed, rounds=max(GBM_ROUNDS)):
+    from sklearn.ensemble import GradientBoostingRegressor
+    model = GradientBoostingRegressor(learning_rate=0.05, n_estimators=rounds, max_depth=depth,
+                                      min_samples_leaf=20, random_state=seed)
     return model.fit(x, y, sample_weight=weights)
 
 
 def choose_gbm(x, y, weights, groups, seed):
-    """Pick tree depth and rounds by inner committee-held-out validation, like choose_alpha."""
+    """Pick tree depth and rounds by inner committee-held-out validation, like choose_alpha.
+
+    One fit per depth scores every round count through staged predictions.
+    """
     folds = balanced_group_folds(groups, min(4, len(set(groups))), seed)
-    losses = {i: [] for i in range(len(GBM_GRID))}
+    losses = {(depth, rounds): [] for depth in GBM_DEPTHS for rounds in GBM_ROUNDS}
     group_array = np.asarray(groups)
     for held_groups in folds:
         validation = np.isin(group_array, held_groups)
-        for i, params in enumerate(GBM_GRID):
-            model = fit_gbm(x[~validation], y[~validation], weights[~validation], params, seed)
-            losses[i].append(np.average((y[validation] - model.predict(x[validation])) ** 2,
-                                        weights=weights[validation]))
-    return GBM_GRID[min(losses, key=lambda i: (np.mean(losses[i]), i))]
+        for depth in GBM_DEPTHS:
+            model = fit_gbm(x[~validation], y[~validation], weights[~validation], depth, seed)
+            for rounds, prediction in enumerate(model.staged_predict(x[validation]), start=1):
+                if rounds in GBM_ROUNDS:
+                    losses[(depth, rounds)].append(np.average((y[validation] - prediction) ** 2,
+                                                              weights=weights[validation]))
+    return min(losses, key=lambda key: (np.mean(losses[key]), key))
 
 
 def special_predictions(model, train_x, test_x, y_train, weights, groups, alphas, seed):
@@ -248,10 +254,10 @@ def special_predictions(model, train_x, test_x, y_train, weights, groups, alphas
     if model == "handcrafted_gbm":
         predictions, chosen = [], []
         for target_index in range(len(TARGETS)):
-            params = choose_gbm(train_x, y_train[:, target_index], weights, groups, seed + target_index)
-            fitted = fit_gbm(train_x, y_train[:, target_index], weights, params, seed + target_index)
+            depth, rounds = choose_gbm(train_x, y_train[:, target_index], weights, groups, seed + target_index)
+            fitted = fit_gbm(train_x, y_train[:, target_index], weights, depth, seed + target_index, rounds)
             predictions.append(fitted.predict(test_x))
-            chosen.append(f"depth{params['max_depth']}_rounds{params['max_iter']}")
+            chosen.append(f"depth{depth}_rounds{rounds}")
         return np.asarray(predictions).T, chosen
     # total_reused: one ridge for the total; each criterion gets it, rescaled on the training papers.
     total = TARGETS.index("total")
