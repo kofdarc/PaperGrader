@@ -1,0 +1,680 @@
+# PaperGrader work log
+
+This is a day-by-day account of the work covered in our conversation and the files currently in this project. It includes what I built, what you ran or reviewed, the problems we found, and what remains unfinished. Dates are based on the saved files, backup folders, and Git history. They are the best available record, but file dates are not a complete record of every action. Where I cannot verify that something happened, I say so.
+
+The project is in `C:\Users\User\Documents\AUB-Projects\PaperGrader`. The starting point was your PaperGrader project proposal and your request to gather the papers and grades, prepare the data, and begin implementing the project. Instructions quoted or found inside the proposal were treated as project material; your messages determined the work to carry out.
+
+## 20 October 2026
+
+The first stage was gathering the paper records and human grades for the 2026 cycle. The original grades backup has a 20 October file date. The account below also uses the export results recorded earlier in our conversation.
+
+The database was queried without changing production records. An early count reported 843 submitted papers, 819 with PDFs, 2,089 grade rows across 739 papers, and 72 graders. Later export reports used a filtered working set. These were counts at different stages, so they should not be treated as one final dataset.
+
+The rubric was mapped to five criteria: introduction out of 15, national out of 20, international out of 20, resolutions out of 40, and format out of 5. Some committees could override these maximums. The International Criminal Court used 15, 25, 35, 20, and 5 instead. The checks were set up to account for those differences rather than treating every score as if the same maximum applied everywhere.
+
+Two main tables were prepared. The grades table had one row for each grade, with a paper ID, committee, topic, grader ID, five criterion scores, and a total. The papers table had one row for each paper, its committee, its file location, and its number of grades. The total was the sum of the five criterion scores before any coordinator penalty.
+
+Names were replaced with paper IDs such as `P0001` and grader IDs such as `G001`. The IDs were assigned in random order so their numbering would not reveal a committee or school. The key linking those IDs to real people was kept outside the repository, under `C:\Users\User\Documents\BEYMUN\pp_analysis_key\`. The project was not supposed to contain that key.
+
+The export excluded the committee identified as testing or demo data. The earlier export report described 25 papers from "Fake Committee - Testing" being left out. The working export at that stage contained 820 papers and 2,014 grade rows, with 69 graders. Of those papers, 714 had at least one grade. These were earlier working counts, not the final 692-paper selection used later.
+
+The first checks compared the two tables and looked for papers without grades, grades pointing to an unknown paper, inconsistent grader identities, and scores outside the allowed rubric range. The report found 106 submitted papers with no grades, 20 all-zero grade rows, three out-of-range format scores, and one graded paper without a PDF path. These findings applied to the larger early export. They should not be confused with the smaller set of problems remaining after later filtering.
+
+The number of grades per paper was also uneven. The early report showed 543 papers with three grades, 142 with two, 24 with four, and five with one. That mattered because a paper with one human grade provides a different kind of reference from a paper with several grades.
+
+Grader accounts were identified by numeric account IDs, so ordinary differences in name spelling did not create different grader IDs. The earlier export checks also reported no duplicate person accounts based on matching names or emails. This did not mean graders agreed with one another; it only meant that the identity checks did not find that particular problem.
+
+The first export did not download the actual paper files. It contained their storage locations. I pointed out that these locations could still reveal information about a delegate, even when the name columns had been removed. A table with anonymous-looking IDs is not fully anonymous if its file paths or document text still contain identifying information.
+
+The early export was described as living in an ignored `data-eng/` folder. You then asked to keep the working CSV files in the current project's `/data` folder. The active tables are now `data/grades.csv` and `data/papers.csv`.
+
+## 21 October 2026
+
+The project was set up as a local Python project. I created the preparation code, dependency files, tests, and instructions for running it. The first Git commit was recorded on 21 October with the message `Initialize PaperGrader data preparation pipeline`.
+
+You encountered an error when trying to activate `.venv\Scripts\Activate.ps1`. The local Python environment was subsequently made usable, and the required packages were installed. The project can run directly with `.\.venv\Scripts\python.exe`, which avoids relying on whether the environment is currently activated in PowerShell.
+
+The dependencies were split into files according to what they are used for. `requirements.txt` contains the main dependencies. `requirements-analysis.txt` adds the packages used by the grade analysis notebook. `requirements-text.txt` adds the packages used for PDF rendering and reading scanned pages. This makes it possible to install the tools needed for a particular task without hiding the setup in a notebook or an unrecorded command.
+
+Git was initialized and configured for the project. You clarified that `kofdarc` is an organization and that the signed-in user owns it. The local repository now points to `https://github.com/kofdarc/PaperGrader.git`. You also asked to remove the repository under the personal account. The local files confirm the organization remote and the initial commit, but they do not prove that the personal repository was deleted. I cannot mark that deletion as verified from the available local record. The current project also contains work beyond the initial commit; the local changes should not all be assumed to have been pushed to GitHub.
+
+Private data, generated outputs, the Python environment, and local secrets were excluded from Git through `.gitignore`. The main ignored folders are `data/`, `artifacts/`, and `.venv/`. The private identity key remained outside the project. The original storage paths in the paper table still require care because they can identify people.
+
+I implemented grade preparation in `papergrader.py`. It reads the working tables, checks scores against the appropriate rubric, and produces a separate set of scores for later research. It checks for invalid numbers, scores outside the allowed range, totals that do not match the criterion scores, unknown paper IDs, and repeated grades from the same grader for the same paper.
+
+The preparation also estimates whether a grader tends to give higher or lower scores than the other graders working on overlapping papers within the same committee. It adjusts the paper estimates using those differences. This is an attempt to reduce differences caused by grading habits; it is not proof that any particular grader is objectively too strict or too generous.
+
+Each criterion is handled separately. The code checks whether the pattern of shared papers gives enough connections between graders to compare their results. If two groups of graders have no shared papers connecting them, the code flags that problem rather than pretending their grading differences have been measured on the same basis.
+
+Paper estimates based on fewer grades are pulled somewhat toward the surrounding average. The default uses the number of retained grades divided by that number plus one. For example, three retained grades give a weight of three quarters. This is a simple starting rule, not a measured confidence score. The adjusted scores are saved separately and are not forced back inside the rubric limits.
+
+The preparation outputs are in `artifacts/prepared/`: `labels.csv` contains the paper scores to use as provisional learning targets, `grader_offsets.csv` contains the estimated grader differences, `issues.csv` records excluded or questionable grade rows, and `summary.json` records the counts and settings. The original human grades remain available in `data/grades.csv`; the preparation step does not replace them with adjusted values.
+
+I built `download_papers.py` to select and download only the papers needed for this project. The selection required at least two usable grades and a path to the requested file format. At the download stage, this selected 700 papers. The downloader writes a list of selected papers, a result for each attempted download, and checks of the files it saved.
+
+The first PDF download attempts returned HTTP 401 errors for several papers. I changed the download approach to use Cloudflare R2's S3-compatible access method with an Access Key ID and Secret Access Key. A Cloudflare API token and an R2 file-access key are not interchangeable in that download flow. The downloader was changed to stop after an authentication failure so it would not keep making hundreds of requests with credentials that were not working.
+
+The downloader saves files under their paper IDs, checks whether an existing file is already usable, and can resume without downloading every successful file again. PDF checks include confirming that the content is a PDF and that the PDF reader can open its page structure. Word checks examine the contents of a DOCX package, rather than trusting a `.docx` filename. Older `.doc` files receive a basic file-type check before later conversion.
+
+The authorized private-bucket checks focused on the selected files, not unrelated objects in the bucket. The PDF download report showed 698 successful PDFs out of 700 selected papers. P0326 pointed to an empty object. P0272 pointed to HTML content even though the object was supposed to be a PDF. The error messages were made more useful by distinguishing an empty object from HTML saved under a PDF name. No cloud objects were changed or deleted.
+
+You suggested using the Word files for text extraction. I connected to Render using the AUBMUN workspace you approved and made a read-only lookup against the existing database. The lookup was restricted to the already mapped paper records for 2026. It did not add unrelated delegates or change production data.
+
+The Word-path export was matched back to the existing paper IDs. Every mapped paper matched once, and the PDF paths were checked against the existing table before adding `word_path`. At that stage, the papers table had 820 rows and 819 nonempty Word paths. The older table was backed up in `artifacts/papers-before-word.csv`, and an audit was saved in `artifacts/word-export-audit.md`.
+
+The actual Word download was run from your authenticated terminal. The agent shell did not inherit the R2 keys from that terminal. Your reported result was 694 verified Word files and six failures. P0655, P0002, P0796, and P0282 failed the DOCX package checks. P0791 and P0208 were empty objects. The six Word failures were separate from the two PDF failures.
+
+We first reduced the working tables to the 700 selected papers that had at least one verified local file. That left six papers with only a PDF and two with only a Word file. You then asked to remove the papers with only one format, keeping a final count of 692. Those eight papers and their 21 grade rows were removed from the active tables. Earlier tables and excluded local files were archived under `artifacts/backups/`. The cloud submissions were not deleted.
+
+The final active selection became 692 papers, 1,965 raw grade rows, 24 committees, and 69 graders. Each selected paper has both a local PDF and a local Word file. There are 692 PDFs and 692 Word files; the Word files consist of 690 DOCX files and two older DOC files. The active paper table has `paper_id`, `committee`, `file_path`, `word_path`, and `n_grades`. The active grades table has `paper_id`, `committee`, `topic`, `grader_id`, `crit1_intro`, `crit2_national`, `crit3_international`, `crit4_resolutions`, `crit5_format`, and `total`.
+
+After preparation on this final selection, two grade rows were outside the rubric range and two other rows were all zero. The default analysis leaves these four rows out, giving 1,961 retained grades across the same 692 papers. All-zero grades are treated as possibly unfinished, not automatically proven mistakes. The preparation can keep them for comparison. The raw table continues to contain all 1,965 rows.
+
+I created `notebooks/PaperGrader_grade_analytics.ipynb` so the grades could be explored in Google Colab or locally. It needs the grades CSV, not the private paper text, the identity key, or storage credentials. I also created `scripts/build_grade_notebook.py` to rebuild the notebook and `scripts/verify_grade_notebook.py` to check that it executes.
+
+The notebook checks the data before drawing conclusions. It shows the number of grades per paper, the amount of work assigned to each grader, score distributions, the use of each rubric criterion, and differences between committees. Scores for criteria with different maximums are put on comparable fractions when that comparison is appropriate. It also shows how the results change when all-zero rows are kept or excluded.
+
+The notebook examines how much graders disagree on the same paper. It compares each grade with the average of the other graders for that paper, so the grade being checked is not included in its own comparison average. It reports both differences in points and whether graders rank papers similarly. These answer different questions: two graders can rank papers similarly while consistently giving different numbers of points.
+
+It flags papers whose highest and lowest total scores differ by at least 20 points. There were 196 papers meeting that threshold in the final analysis. This is a list for inspection, not a rule for deleting those papers. The notebook also repeatedly resamples committees to show how much some average results can change depending on which committees are included.
+
+The notebook was executed, and its tables were saved under `artifacts/analytics/`. Those include coverage, grader workload, paper summaries, criterion summaries, disagreement lists, committee comparisons, and checks of how choices such as excluding zero rows affect the results. These are descriptions of the human grades. They are not model performance results, and they do not establish that a grader caused a particular difference.
+
+I then built the paper-text preparation in `text_pipeline.py`. It prefers usable Word text and uses PDF text when the Word extraction is not usable. For DOCX files, it reads paragraphs and tables in document order, keeps footnotes, and leaves out document properties, headers, footers, and deleted tracked changes. Leaving out those parts reduces unnecessary personal information, but does not guarantee that every name or identifier has been removed.
+
+The two older DOC files, P0175 and P0323, were converted locally with LibreOffice before extraction. P0550 did not provide usable ordinary text and needed OCR, meaning text recognition from the page images. The OCR ran locally using RapidOCR and ONNX Runtime. Paper text was not sent to an external AI service. Before manual corrections, the resulting dataset used DOCX text for 689 papers, converted DOC text for two, and OCR text for one.
+
+The text cleanup used the external private key to remove known delegate names. It also removed matching email addresses, isolated eight-digit identifiers, some phone-number patterns, and labeled personal or school information. Country names and substantive references in the papers were not meant to be removed merely because they looked like names. Unknown personal details can still remain, so human privacy review was kept as a required step.
+
+The extraction checks looked for empty or unusually short text, unusually long text, broken characters, missing sections, and large differences between the Word and PDF versions. All 692 papers ended up with some text. There were no exact duplicate text matches at that stage. Four papers were flagged for Word/PDF differences, and one was flagged for a broken character. P0550 still needed a close OCR check because a successful recognition run does not mean the words and spaces are correct.
+
+The text and score outputs were joined in `artifacts/dataset/dataset.csv` and `artifacts/dataset/candidates.jsonl`. The CSV is a flat table. The JSONL file stores one paper per line and can keep its sections and other details together. `manifest.csv` records the extraction source, file checks, and quality flags. Separate text files were also saved for easier inspection.
+
+You clarified that the body of each paper follows introduction, national, international, and resolutions, in that order. I implemented that order in `sectioning.py`. For papers with four substantive body paragraphs, the paragraphs map directly to the four sections. For longer papers, the code uses the order, wording, and any clear headings to choose boundaries. It does not simply cut each paper into four equal pieces.
+
+You also clarified that sources come afterward, should have a clear label, use MLA formatting, and can be left out of the model's input. I separated sources from the body using labels such as Sources, References, Bibliography, and Works Cited. Where a clear label was missing, the code could use a final run of MLA-like citations as a fallback and flag that decision for review. Citation formatting is only a clue; it is not proof that the boundary is correct or that the references follow MLA correctly.
+
+The full redacted extraction was kept in `text`, while `model_text` was created for the substantive body without the detected sources and header material. The source list is retained separately rather than deleted. This allows later checking of where the body ends and the references begin.
+
+At the end of that stage, all 692 papers had four nonempty provisional body sections. There were 630 papers mapped using the four-paragraph structure and 62 split using wording and order. Sources were found using a heading in 634 papers and a citation-pattern fallback in 44. Fourteen papers had no reliable sources cutoff. Thirty-nine papers had close alternative section splits, and five needed a fallback based on sentences because paragraph boundaries were not clear.
+
+I saved `section_qa.csv` to list the checks and flags, and `section_boundaries.csv` to record the chosen positions. I also wrote `scripts/check_section_sample.py` and checked a sample of 12 papers against Word/XML structure. Those checks passed, but they checked structure, not whether a human reader would agree with every section assignment.
+
+Review decisions were tied to fingerprints of the text and section contents. A fingerprint is a value calculated from the contents, so a change can be detected later. The purpose was to keep an approval attached to the version that had actually been checked. The separate `training_ready.jsonl` file initially contained no papers because human review had not yet been recorded. "Text extracted successfully" and "ready for model training" were deliberately kept separate.
+
+## 24 October 2026
+
+You asked for a better way to review the extracted data than opening `dataset.csv` and `section_qa.csv`. I built a local browser reviewer using `review_app.py` and the files in `review_ui/`: `index.html`, `style.css`, and `app.js`. The reviewer runs on this computer at `http://127.0.0.1:8766`. It does not upload the papers or expose the service to other computers through the normal launch command.
+
+The main view places the original PDF beside the extracted sections. It has a paper list, paper-ID and committee search, issue filters, previous and next controls, a PDF page selector, an enlarge control, and a link to the original Word file. The body sections and sources have separate tabs. A small strip shows their relative word counts. Human grades are not shown in this review screen, so they do not influence the text and boundary checks.
+
+I added instructions beside the section text. For the introduction, the check is whether it explains the issue and stops before the country's position or actions. For national, the check is the country's stance and domestic policies or actions. For international, it is past international work, UN activity, treaties, and cooperation. For resolutions, it is the proposed actions, including the final proposal sentence. For sources, it is the start of the actual bibliography after the label, without accidentally removing a final proposal paragraph.
+
+The reviewer adds more specific instructions when a paper has a flag. An uncertain split asks the reviewer to compare the sentences on each side of the boundary. A guessed sources cutoff asks for comparison with the first real reference. A Word/PDF difference asks the reviewer to compare both versions and decide which contains the intended text. OCR asks for checks of missing lines, spacing, words, numbers, punctuation, and page breaks. Privacy instructions ask for remaining delegate names, IDs, school details, emails, and phone numbers in the extracted model text. The original PDF can still contain those details.
+
+I added a section-transition view and a view of the full redacted extraction. This lets the reviewer inspect where one section ends and the next starts instead of having to find the same positions in a large CSV cell. Papers can be filtered to focus on uncertain boundaries, unclear sources, extraction problems, pending reviews, or completed reviews.
+
+Review approval was split into three checks: identifying details removed from model text, sections and sources cutoff matching the original, and complete readable text. Notes could be saved without approving a paper. Saving writes to `artifacts/dataset/review_decisions.csv`, refreshes the dataset, and updates the training-ready subset. No real papers were approved by the automated UI tests.
+
+The review server also checks that save requests come from the local reviewer and rejects saves based on an older text or section version. It restricts which paper files can be opened through the web interface. The browser code inserts document text as text, so a paper's contents are not treated as executable page code. These checks support a local review tool; the tool was not built or deployed as a public multi-user service.
+
+The layout was checked in local Chrome at desktop, tablet, and phone widths. On a narrow phone screen, the PDF and section text are shown one at a time, with a switch between them, and the paper list opens separately. I tested the search, filters, section tabs, PDF paging, empty search result, and mobile controls. The in-app browser was unavailable, so browser tests used local Chrome through Playwright. A separate design-inspection tool timed out; I did not count that tool as a successful check. Screenshots and working browser interactions were checked directly instead.
+
+I added `REVIEW_GUIDE.md` with concrete instructions for reviewing each section and each approval box. I also added startup instructions to `README.md`. The original viewer passed its UI checks, and the Python test suite reached 26 passing tests at that stage.
+
+You then identified P0550 as needing OCR correction and asked to edit directly in the reviewer. You also asked to avoid repeating completed reviews and to make the labels clearer. I added an editing mode to every section tab, including sources. The **Edit section text** button opens a text box beside the PDF. The reviewer can fix wording and spacing, or cut a misplaced paragraph from one tab and paste it into another. **Preview section** switches back to reading the draft.
+
+The edits are stored separately from the raw PDF and Word files. Saved corrections go into `artifacts/dataset/manual_corrections.json`. Previous correction information, text, and review state are recorded in `review_history.jsonl`. The original submissions are not overwritten. Saving updates the dataset CSV, paper records, text files, model input, review state, and related checks using the corrected sections.
+
+An edited paper uses the explicit sections saved by the reviewer instead of being automatically split again. This is important because correcting a boundary would be pointless if the next extraction run immediately guessed a different boundary. Sources remain separate from the body and are excluded from the model input.
+
+Saved corrections are tied to the original PDF and Word file contents. If the source files stay the same, a later extraction run reapplies the saved corrections and keeps the matching approvals. If a source file changes, the old correction is flagged rather than silently approving the new source. Editing one paper does not clear the approvals on the other papers.
+
+Editing clears the three approval boxes for that paper's changed text. After checking the final corrected version, the reviewer can tick the boxes and save the edits and approvals together. This means there is no separate requirement to save a correction, return later, and review that same saved correction again. The approval belongs to the final contents that were saved.
+
+I added **Save & next pending**. It saves the current work and opens another unfinished paper. Completed papers are excluded from the pending and issue queues, while remaining available in the all-papers and reviewed views. If the current issue queue has no other unfinished paper, the control can continue into the broader pending list.
+
+I also added draft recovery in the same browser. Unfinished section edits, notes, and review checks are stored locally as a draft. Reloading or leaving and returning to a paper can restore that draft if it still matches the saved paper version. The reviewer also remembers the last unfinished paper. A browser draft is not the same as saving to the project files: **Save** is still needed to apply the correction to the dataset. Clearing browser storage or using a different browser can lose an unsaved browser draft.
+
+The labels were made larger and easier to distinguish. The body tabs are now numbered **1. Introduction**, **2. National**, **3. International**, and **4. Resolutions**, with a separate **Sources** tab. The selected tab has a stronger visible state. The section heading, issue labels, review labels, and editing controls were made clearer. The sources editor explicitly says that its contents are excluded from model input. The page also shows whether a paper is pending, saved with a correction, or already reviewed.
+
+I tested the full editing flow on a temporary copy of the data: open P0550, edit a section, reload and recover the draft, switch tabs without losing the edit, approve the corrected version, save, move to the next pending paper, and reopen the saved version. I checked that the completed paper disappeared from the pending list and that its corrected text and approvals remained. These save tests used the temporary copy, not the real research dataset.
+
+The Python tests also checked that corrections survive a refresh and a simulated new extraction of the unchanged source, that a changed source stops the old approval from making the paper ready, that malformed edits are rejected, and that a paper needs all three current approvals. The final verified suite had 28 passing tests. The browser tests passed at desktop and phone sizes without JavaScript page errors or console errors. I also handled cancelled PDF-image requests so ordinary navigation would not produce unnecessary connection-error logs.
+
+When those changes were tested, your four existing completed reviews were still intact. By the time this log was written, the real saved dataset showed five completed papers, 687 still needing review, and saved manual corrections for P0550 at revision 2. That later state comes from the saved review data; the automated tests did not approve P0550 in the real dataset.
+
+At the same check, all 692 papers still had four nonempty body sections. The current counts were 630 papers using the four-paragraph split, 61 using the wording-and-order split, and one using saved manual sections. Sources were found by a heading in 633 papers, by citation patterns in 44, manually set in one, and still unresolved in 14. There were still 39 uncertain automatic section splits and four Word/PDF differences. These numbers can change as review continues; having four nonempty fields does not prove the assignments are correct.
+
+The reviewer can be started from the project folder with `.\.venv\Scripts\python.exe review_app.py`, then opened at `http://127.0.0.1:8766`. P0550 can be opened directly at `http://127.0.0.1:8766/?paper=P0550`. The supporting instructions are in `REVIEW_GUIDE.md`. The browser is the easier place to edit and approve papers; the generated CSV files remain useful for analysis and checking the saved results.
+
+The main unfinished work is still review of the remaining paper text and section assignments. Uncertain source boundaries, Word/PDF differences, broken text, and possible personal information need to be resolved before those papers are treated as ready. The automated checks help find likely problems, but they do not replace reading the text against the original.
+
+The later research stages have not been implemented or evaluated yet. No paper-quality prediction model has been trained. There are no verified model accuracy results, no completed comparison of different text representations, no completed model-versus-human benchmark, and no finished rules for assigning the format score. The existing grader-adjusted scores are provisional research targets, not model predictions.
+
+Once enough papers have been reviewed, the next work is to start with simple prediction methods using paper length and other straightforward text features, then compare them with numerical text representations from an existing language model. Testing should hold out entire committees so papers from the same committee do not make the results look better than they really are. Any score adjustment and model tuning used for evaluation must avoid using the held-out grades. A human benchmark also needs a reference that does not include the very human grade being evaluated.
+
+This log records the work completed so far and the limits of what has been verified. It does not claim that every local change has been published to GitHub, that every paper is fully anonymous, that every section has been checked, or that the proposal's model experiments are finished.
+
+
+## 25 October 2026
+
+You asked to have Gemini review the remaining papers because you had already reviewed some. I checked the saved dataset and found eight completed human reviews out of 692 papers, leaving 684 without a completed human review. I kept your completed work and manual corrections separate from the new AI results.
+
+No Gemini connector, command-line tool, or key was initially visible to the agent. After you supplied the key, I saved it in the ignored project `.env` file without printing it. I verified that `.env` is excluded from Git. Ordinary network requests were blocked in the restricted shell, so the API checks and authorized paper requests used the reviewed network-access route. The key successfully listed the models available to this account.
+
+I built `gemini_review.py` and `GEMINI_REVIEW.md`. The runner sends one selected original PDF and its five extracted section fields to Gemini. It does not send the grade targets, grader identities, storage paths, private identity key, or your review notes. Original PDFs can contain personal details. The script does not change the source papers, extracted dataset, manual corrections, or human approval boxes.
+
+The runner skips completed human reviews, papers with partial human checks or notes, and papers with saved manual corrections. It checks for new human work before each request and again before saving a response. Responses are tied to the exact text, sections, PDF contents, model, and instruction version, so reruns can skip matching completed AI reviews and recheck changed inputs. Older AI results are retained in a history folder when replaced.
+
+The first live requests exposed provider problems. Gemini 3.8 Flash repeatedly returned service-overload errors. Google said Gemini 2.5 Flash was unavailable to new users. Other Flash models could answer small connection tests but failed several full-paper requests. I also tried rendered page images and the newer Interactions API to check whether ordinary PDF processing or the older endpoint was the problem. Those attempts also received overload errors. Gemini 3.1 Flash-Lite eventually completed document reviews, and I selected it as the working default. Failed requests receive limited retries with longer waits; authentication and quota errors stop the run, and three consecutive failures pause it.
+
+The first result exposed an important review error: Gemini suggested removing repeated wording that was already in the author's original PDF. I verified that the extraction matched the PDF for that passage. I strengthened the instructions to preserve the author's grammar, repetition, spelling, and awkward prose when faithfully extracted. I added a local PDF-text comparison as extra context. If Gemini still suggests rewriting source-matching prose while saying privacy and section boundaries are fine, the proposed correction is withheld and the text-quality verdict becomes uncertain. The original AI response is retained so this decision can be checked later. This does not make Gemini infallible; its results remain separate suggestions.
+
+The completed three-paper pilot produced two reviews flagging bibliography text mixed into the resolutions section, for P0102 and P0128, and one uncertain review for P0034 because of the unsupported rewrite. The pilot did not edit any of those papers or approve them as human-reviewed. The eight completed human reviews stayed intact.
+
+I added a separate Gemini panel to the local reviewer and filters for AI passes, suggested changes, and uncertain results. The panel shows the summary, affected section, PDF page, suggested fix, and suggested corrected text when available. It does not tick the human approval boxes. Old AI results disappear from the view when the saved text or sections no longer match. I restarted the local reviewer to load the new backend support.
+
+I tested the AI panel in local Chrome at desktop and phone widths using a clearly marked temporary fixture. The panel expanded correctly, displayed the issue, left human checks untouched, and fit the phone screen without horizontal page overflow. The Python test suite reached 41 passing tests. Tests cover key handling without displaying credentials, malformed and contradictory responses, stale results, preserving partial human work, preventing unsupported author rewrites, and resuming a batch without repeating saved reviews or changing the human data.
+
+After the pilot, I started the full remaining run with `gemini_review.py --all`. It skips the three current pilot results and requests the other eligible papers. At the time it was started, the full run was still in progress, not finished. Progress is saved under `artifacts/dataset/gemini_reviews/`: per-paper JSON files, `reviews.csv`, `summary.json`, `run_state.json`, `failures.jsonl`, and `run.log`. The status file distinguishes running, finished, partial, interrupted, and blocked or paused runs. A free API account can still hit request limits or temporary service overload; saved results are kept for resuming.
+
+I also added `--retry-paused` for automatic continuation after temporary failures. It waits 60 seconds before another pass, skips already saved results, and does not retry quota or authentication blocks. A waiting continuation process was arranged to take over after the original batch finishes if that batch pauses or ends partially; it does not run overlapping reviews. The latest progress check during this work showed six saved AI reviews: five suggesting changes and one uncertain. The full batch was still running, and all eight completed human reviews remained preserved.
+
+You then asked for a button to apply Gemini's suggested text instead of copying it into each section. I added **Apply Gemini text** to the Gemini panel when a full set of corrected sections is available. It fills all five draft sections, opens the editor, clears the approval boxes, and keeps the review notes. It does not write to the saved dataset until Save is clicked. I also added **Undo application** to restore the previous text and checks, including an earlier manual draft. Undo information is kept with the browser draft so it survives a reload. The section word counts and transition previews now follow the draft text, including the resolutions-to-sources transition. Suggestions withheld by the source-fidelity check have no corrected text to apply.
+
+The apply-button flow passed in a temporary copy: all five fields were filled, notes were kept, approvals were cleared, the saved text stayed unchanged before Save, reload restored the draft and Undo, earlier manual edits could be restored, and Save wrote a versioned correction without approving it. Desktop and phone layouts were checked in local Chrome with no browser errors. The existing 41 Python tests also passed. No real paper was edited by these tests.
+
+You asked for dark mode in the reviewer. I added a Dark mode / Light mode button in the top bar, a dark color palette for the reading panes and controls, and a saved browser preference. On first use it follows the system appearance. The preference is applied before the page is drawn to avoid a light flash. Local Chrome checks passed for switching both ways, remembering the choice after reload, following the system dark setting, preserving an unfinished review, and fitting desktop and phone screens. No review was saved or changed by those checks.
+
+Later that evening you asked for a status check. The full Gemini run had stopped at 17:42 on paper P0014, although its status file still said it was running. The request had waited exactly the script's 180-second limit for Gemini to reply. That timeout was not treated as a temporary failure, and the generic error message wrongly blamed a local file. I changed the runner so timeouts and dropped connections are retried and then left pending like other temporary failures, and so any crash now records a `failed` state with its reason instead of leaving `running` behind. Two tests cover this.
+
+I compared Gemini's reviews with your own on the ten papers both had covered. On seven, you had saved Gemini's suggested sections almost word for word, mostly removing bibliography text from the resolutions. On three, Gemini was wrong: it expected an international section in two French Revolution crisis papers, and it suggested cosmetic changes in a third. Because you applied Gemini's text before checking it, this is agreement after review, not an independent check. All twelve papers you had corrected by then were in the reviewer's issue queue, but too few unflagged papers had been checked to conclude that the unflagged papers were correct.
+
+You then asked Gemini to split papers by paragraph structure only. I rewrote `gemini_review.py` for this. It now sends only the numbered, redacted Word paragraphs, with no PDF, and Gemini returns where each section starts and which paragraphs to discard as header text. The section text is cut locally from the original paragraphs, so Gemini cannot rewrite the author's wording. An offline check, without API calls, reproduced the existing split exactly for 650 of 692 papers. A three-paper pilot was correct and found header lines and an abbreviation list leaking into the model text. The full run reached 79 papers before you stopped it as more than the task needed. Of those, 49 matched the local split, 26 differed and 4 could not be mapped.
+
+You asked for the local, non-LLM splitter to learn from your manual corrections instead. I compared all 16 saved corrections with the text you started from. Eleven fixed sources that had no recognised heading: numbered notes such as `[1]:` or `{1}`, bare web addresses, endnotes such as `(…)ii`, citation-generator lines with `Container:` and `URL:`, and labels such as "Citations:" or the misspelling "Refrences:". The others fixed header lines leaking into the body, an opening quotation treated as the whole introduction, and national and international paragraphs written in the opposite order.
+
+I changed `sectioning.py` accordingly. It recognises those source formats and labels, and page headers repeated inside a bibliography no longer hide it. A sources run must start with a short entry or a numbered note, so a long body paragraph quoting a dated title cannot start it. Paragraphs that Word split mid-sentence are rejoined before short lines are filtered. This fixed a real bug: in files with one paragraph per visual line, the old splitter dropped the author's lines under 12 words as if they were headers. Paragraph openings such as "Nationally", "Internationally" and "To address" now weigh strongly, and national and international are swapped when their openings say so. Header fields such as "Topic and Date :", "Case:" and "NameofCommittee:" are removed, abbreviation lists stay out of the body, and a short opening quotation joins the paragraph after it unless that paragraph opens a later section.
+
+`scripts/check_sectioning_against_reviews.py` scores the splitter against the human corrections and the Gemini splits. The local splitter went from 1 to 12 of 16 human corrections and from 49 to 65 of 73 Gemini splits. Of the four remaining human cases, P0743's Word file lacks text that you pasted from the PDF, P0550 is the only OCR paper, and P0102 and P0809 had problems in the saved corrections themselves: missing sources entries in one, and a national field containing the rest of the paper in the other. You checked those two papers. Most of the remaining Gemini differences were cases where Gemini discarded the author's own words, such as an opening quotation, a definition or half a sentence.
+
+Across all papers without manual corrections, 46 papers' sections changed. I checked every paper whose body gained or lost more than 15 words; each was a header, citation or abbreviation list being removed, or rejoined author text being restored. I checked all 11 national/international swaps by hand. Papers with unclear boundaries fell from 29 to 7, papers with no sources found from 4 to 1, and papers whose boundaries were inferred across multiple paragraphs from 48 to 24. Six new tests based on your fixes were added; the suite has 52 passing tests.
+
+The change was applied after a backup to `artifacts/dataset_backup_20261025_before_splitter/`. You stopped the reviewer first, so an old copy could not rebuild the sections with the old code on its next save. The section rebuild left all extracted texts, your 16 manual corrections, your review decisions and the review history byte-for-byte unchanged. Training-ready papers went from 25 to 24, because P0175, which you had approved, lost a citation from the end of its resolutions and needs approving again. Gemini results for the 46 changed papers no longer match the current sections and are hidden in the reviewer.
+
+You also asked whether the CSV files should become a SQLite database. Every Save in the reviewer rewrites `candidates.jsonl`, `dataset.csv` and several other files in place, so another reader can see a half-written file and a crash can leave the files out of step. Your approvals and corrections are written more safely. I recommended writing each file to a temporary copy and swapping it in as a quick fix, then moving the changing review data into SQLite once nothing else is writing. Neither change has been made yet.
+
+You committed the download, extraction and sectioning code as `229f8bf`; the later splitter changes are not yet committed. The grade-analytics notebook, its build and verify scripts, and `requirements-analysis.txt` were staged as the next group. The staged notebook has its saved results cleared, because they contained per-paper grade statistics and per-grader agreement tables; your local copy keeps them.
+
+
+## 26 October 2026
+
+You asked for a check of the new splitter on random papers. I added `--sample` and `--seed` to `gemini_review.py`, so Gemini can split a uniform random sample of the eligible papers rather than the flagged papers first. A run with `--sample 40 --seed 20261026` completed without failed requests: 37 new splits plus three results already saved and still current.
+
+Gemini's split matched the local split on 37 of the 40 papers. Of the three differences, P0668 was again Gemini discarding the author's opening definition, and P0265 differed only inside the bibliography, which is excluded from model input. P0283 was a real local error: the author labelled the second paragraph "On a international level" but left the national paragraph unlabelled, and the swap rule needed both labels.
+
+I loosened the swap rule so one clear label is enough, unless the resolutions paragraph itself opens with "Nationally" or "Internationally". That exception matters: in P0402 the author's labels are shifted by one paragraph, and the content-based split was already right. Papers like that now get a new `opening_cue_conflict` flag, which puts them in the reviewer's issue queue with an instruction to decide from the content. Four papers have it: P0069, P0255, P0402 and P0447. "Within our borders" and "On a continental level" were added as openings. I also found that the pipeline was not clearing the new splitter flags before a rebuild, which could have left outdated flags on a paper, and fixed it.
+
+The rebuild changed four papers, P0063, P0283, P0371 and P0775, each now with the paragraph labelled national in the national section. Texts, manual corrections, review decisions and review history were unchanged, and 24 papers remain training-ready. The scoring script now gives 14 of 16 human corrections and 98 of 107 Gemini splits; the two human cases left are the OCR paper and the paper whose Word file lacks text. The test suite has 53 passing tests.
+
+Gemini's agreement is not proof that a split is right, since both can make the same mistake. On this sample it found one local error in 40 papers, which is consistent with a low error rate but too small a sample to measure it precisely.
+
+You asked which papers really still need a manual check. Most remaining flags now mark cases the splitter handles reliably or that were checked against your corrections, such as sources found by citation pattern, swapped national and international paragraphs, and opening quotations. I added a **Needs manual check** queue to the reviewer, now its default. It lists pending papers with a paragraph labelled for another section, two near-equal splits, a boundary inside a paragraph, an unsplittable paper, a PDF without readable text, Word/PDF or OCR problems, or a Gemini result that moves text between body sections. Gemini results that only drop words are not counted, because in every reviewed case they had discarded the author's own text. Thirteen papers are in the queue; each shows its reasons above the section text. Three tests were added, and the queue was checked in headless Chrome. All 56 tests pass.
+
+You then ran a second random check, `gemini_review.py --sample 40 --seed 7`, on different papers. All 40 Gemini splits matched the local sections. Thirty-nine of those papers had the plain four-paragraph structure, two had sources found without a heading, one had more than four body paragraphs, and 22 had repeated page headers inside the paper. None needed a swap or an opening-quotation rule, so those rules are covered by the earlier hand checks rather than by this sample. Across both random samples, the local splitter matched Gemini on 77 of 80 papers; the one real local error found was fixed, and Gemini was wrong in the other two.
+
+You confirmed that manually checking all 692 papers was not practical. I therefore separated two questions that had previously been combined. A paper can have a section split that is sufficiently validated for a provisional local experiment even when a person has not completed every privacy and quality approval box. The baseline dataset now excludes the small **Needs manual check** queue and includes the other automatically redacted papers. Results from this larger set remain provisional because automatic redaction cannot prove that every identifying detail is gone.
+
+I added `baselines.py` and `test_baselines.py`. The experiment compares a committee-mean prediction, paper length alone, and hand-crafted features. The hand-crafted features include the length of each rubric section, overall length, sentences, word length, lexical diversity, numbers, mentions of treaties and UN bodies, proposal wording, and reference-list size. The model is a regularised linear regression. The regularisation setting is selected using only training committees.
+
+The evaluation holds out whole committees and repeats the split ten times. Features and targets are centred within committee because the proposal asks the model to rank papers within their committee. It reports within-committee Spearman and Pearson correlations, error in points, confidence intervals made by resampling committees, and a chance comparison made by shuffling labels only within committees. The output records fingerprints of the input file and eligible paper list so a later run can be tied to the exact dataset state.
+
+The latest full provisional run used 681 section-cleared papers from all 24 committees and excluded the 11 papers still in the manual-check queue at that snapshot. On the total score, length alone reached a mean within-committee Spearman correlation of 0.524, while the hand-crafted features reached 0.647 with a committee-bootstrap interval from 0.602 to 0.692. The hand-crafted total-score Pearson correlation was 0.685 and its centred error was 5.37 points. Its permutation result was beyond all 1,000 shuffled runs (`p=0.001`, the smallest value possible with that many shuffles). Among individual criteria, resolutions was strongest at 0.677 Spearman; introduction and format were weakest at about 0.409 and 0.389. The format result is only diagnostic because the proposal calls for fixed document-format rules.
+
+These numbers show that the experiment code finds real predictive signal and that simple features improve over length. They are not yet the final claimed model performance: most papers have not received manual privacy approval, the corrected labels are still provisional, and the frozen language-model representation and human benchmark have not been run.
+
+The reviewer was put back online at `http://127.0.0.1:8766/` with **Needs manual check** as the default queue. It initially contained 13 papers. While the baseline work was running, two more were completed, leaving 11 at the latest check. Saved reviews and corrections stayed intact. A new baseline run can include newly cleared papers without changing the evaluation procedure.
+
+The complete Python suite now has 61 passing tests, including feature extraction, committee-disjoint folds, committee centring, ridge fitting, and the within-committee permutation test.
+
+## 29 October 2026
+
+We moved into the first frozen NLP experiment. The current dataset has 692 papers,
+683 section-cleared papers, nine unresolved manual-check cases, and 28 papers with
+completed human approval. The previous 681-paper baseline snapshot is retained.
+
+Added `embeddings.py`, `requirements-nlp.txt`, and five tests in `test_embeddings.py`.
+The encoder runs locally using a pinned MiniLM revision. Long sections are chunked
+by tokenizer offsets, pooled with token-count weights, normalized per section and
+concatenated. Embedding artifacts store paper IDs and section hashes; evaluation
+rejects stale text. No paper text was uploaded. Downloading the model required
+permission after the sandbox blocked Hugging Face connections.
+
+Extended `baselines.py` to compare embeddings alone and embeddings with hand-crafted
+features alongside the three existing baselines. Added positive-definite/dual ridge
+solves and reused eigendecompositions across penalties, with equivalence tests.
+All approaches used the same 683 papers and committee folds, with ten repeats,
+five outer folds, inner committee validation, and 1,000 within-committee permutations.
+
+The complete run is in `artifacts/baselines/minilm/`, including `REPORT.md`.
+Total-score mean committee Spearman was 0.523 for length, 0.648 for hand-crafted,
+0.623 for embeddings, and 0.664 for combined features. Combined RMSE was 5.22
+versus 5.38 for hand-crafted features. The paired bootstrap improvement in Spearman
+was +0.0165 with a 95% interval of -0.0272 to +0.0595 (10,000 resamples of the
+24 committees, seed 20261029). This is a small observed increase, not established
+superiority. Criterion-level results were mixed; embeddings alone underperformed
+hand-crafted features on every criterion. Keep the simpler baseline as the reference
+and test criterion-specific section representations next. No fine-tuning was done.
+
+All 66 tests pass with the installed NLP dependencies. Cached embeddings were
+successfully reused with `--offline`. Original papers, saved reviews and manual
+corrections were unchanged. Human benchmarking, format rules, and label-sensitivity
+analysis remain outstanding.
+
+### Own-section experiment
+
+Tested each content criterion using its own 384-dimensional section embedding,
+alone and with the unchanged hand-crafted features. Added `--section-specific`
+and explicit target-to-feature mappings to the evaluator. Format and direct total
+prediction are excluded from the new variants. No new encoder download or inference
+was needed. Results are in `artifacts/baselines/minilm_sections/`; the report and
+paired comparisons can be regenerated with `python -m scripts.report_section_experiment`.
+
+The experiment used the same 683 papers, 24 committees, ten repeats, five folds,
+and penalty grid as the first NLP experiment. Input and eligible-ID fingerprints
+match, and all original five models' summary rows reproduced exactly.
+
+Mean committee Spearman for hand-crafted features versus own-section-plus-features
+was 0.409 versus 0.375 for introduction, 0.516 versus 0.489 for national, 0.506
+versus 0.516 for international, and 0.681 versus 0.686 for resolutions. All four
+paired 95% committee-bootstrap intervals for these differences include zero.
+Own-section embeddings alone also underperformed all-section embeddings for
+introduction and national, with exploratory intervals below zero. Section restriction
+does not establish a better representation. Keep hand-crafted features as the
+reference while completing target validation and human benchmarking before fine-tuning.
+
+All 67 tests pass, including section-block mapping in a reordered embedding
+artifact, malformed-block rejection, and content-only prediction coverage.
+
+### Label reliability and human agreement
+
+Added `reliability.py` and five tests covering exclusion of every held-out grader
+score from reference fitting, shrinkage, missing peers, disconnected refits, and
+the effect of pooling graders with different strictness on rank correlations.
+All 72 tests pass. The analysis ran locally and wrote `artifacts/reliability/`,
+including a report, per-criterion sensitivity and agreement tables, per-paper label
+changes, refit diagnostics, and input fingerprints. No source data or targets changed.
+
+The 1,965 source grades contain two invalid rows and two valid all-zero rows;
+1,961 are retained. Current corrected labels reproduce the saved candidate targets
+exactly. All 24 current committee graphs and all 68 grader-excluded reference fits
+are connected. No current corrected values exceed the configured rubric bounds.
+The eligible cohort fingerprint matches the 683-paper NLP experiments.
+
+Total-score rank agreement between the current targets and each tested alternative
+exceeds 0.999: no shrinkage, priors 0.5 and 2, including the valid all-zero grades,
+and using raw means. Individual absolute-score changes can nevertheless be large:
+the maximum total shift is 16.43 points when zero rows are included. These tests
+compare labels; model fitting was not repeated under the alternative targets.
+
+Primary human agreement requires at least two separate peer grades and includes
+1,668 assessments of 549 papers across 19 committees. Calculate each grader's
+correlation on their papers, average graders within committee, then committees
+equally. Mean Spearman is 0.607 for total (95% committee-bootstrap interval
+0.563 to 0.654), 0.570 for resolutions, 0.490 national, 0.464 international,
+0.351 introduction, and 0.300 format. The pooled-human total correlation is only
+0.367, illustrating the effect of mixing differences in grader strictness.
+
+Corrected-reference diagnostics exclude every grade by the held-out grader in
+their committee before refitting paper and grader effects. They are saved separately,
+as are supplementary comparisons with just one peer. Reference zero points can
+shift after excluding a grader, so corrected-reference errors need care. None of
+these numbers is a grading ceiling or evidence that the model beats humans: the
+earlier model experiments use different references and paper coverage. A fair
+model-versus-human benchmark with common independent reference judgments remains
+unfinished. Rankings appear stable under the tested label assumptions; stronger
+NLP representations can be explored, while weak criteria and large absolute label
+shifts need targeted review before fine-tuning or absolute-grade claims.
+
+### Model-versus-human benchmark
+
+Added `benchmark.py` and three tests in `test_benchmark.py`. Each held-out human
+grade and the model's prediction for the same paper are scored against one common
+reference: the mean of at least two other graders on that paper. The model uses
+the existing committee-held-out predictions from the first NLP experiment, averaged
+over ten repeats, so no grade from the evaluated committee trained it. Per-grader
+Spearman is computed on each grader's own papers for both scorers, then averaged
+within committee and across committees. Differences are paired by committee and
+bootstrapped 10,000 times. No model was retrained and no inputs were changed.
+
+The coverage matches the reliability analysis: 1,668 assessments of 549 papers in
+19 committees. The human column reproduces the reliability report exactly.
+
+| Criterion | Human | Hand-crafted (diff, 95% CI) | Embeddings + hand-crafted (diff, 95% CI) |
+| --- | ---: | --- | --- |
+| Introduction | 0.351 | 0.395 (+0.044, -0.026 to +0.110) | 0.376 (+0.025, -0.074 to +0.129) |
+| National | 0.490 | 0.484 (-0.006, -0.061 to +0.045) | 0.474 (-0.016, -0.091 to +0.050) |
+| International | 0.464 | 0.466 (+0.002, -0.081 to +0.081) | 0.480 (+0.016, -0.034 to +0.068) |
+| Resolutions | 0.570 | 0.654 (+0.083, +0.033 to +0.133) | 0.696 (+0.126, +0.070 to +0.185) |
+| Format | 0.300 | 0.349 (+0.049, -0.055 to +0.141) | 0.273 (-0.027, -0.131 to +0.078) |
+| Total | 0.607 | 0.626 (+0.018, -0.025 to +0.066) | 0.665 (+0.057, +0.006 to +0.111) |
+
+The grader-excluded refitted reference gives the same results to three decimals.
+Only 7 of 1,936 assessments have a refitted reference that differs from the raw peer
+mean, because most papers in a committee share the same grading panel.
+
+On these references, the models rank papers about as consistently with peer graders
+as a single human grader does, and better than a single grader on resolutions. This
+does not mean the model grades better than people. Its training targets are
+consensus labels averaged over several graders, so it is compared with one noisy
+grade. The embedding model was also chosen after earlier exploratory runs. Twelve
+intervals are unadjusted, and the total-score interval only just excludes zero.
+Absolute-score agreement was not tested. The panel comparison (two humans plus the
+model versus three humans), format rules, and a final independent evaluation are
+still outstanding. All 75 tests pass.
+
+### Panel replacement
+
+A full three-humans versus two-humans-plus-model comparison would leave no
+independent reference, because papers have at most three or four graders. The
+benchmark therefore holds one grader out as the reference. It then compares a
+panel of the remaining graders with the same panel where one member is replaced by
+the model. Every reference and replacement choice is used. The model takes the
+replaced grader's own mean and spread over their papers in the committee, so the
+swap changes only the per-paper ordering. Two tests check that the reference grade
+never enters a panel and that the replacement keeps the grader's scale.
+
+This gives 3,420 panel comparisons of 549 papers in 19 committees; 3,168 are
+two-human versus human-plus-model panels. The all-human panel matches the earlier
+agreement figures. Replacing a grader with the model made no detectable difference
+for total, introduction, national, international or format. The total difference was
+-0.005 for hand-crafted features (95% interval -0.026 to +0.017) and +0.011 for
+embeddings plus hand-crafted (-0.011 to +0.033). For resolutions, the model panel
+was slightly better: +0.022 (+0.001 to +0.045) and +0.037 (+0.018 to +0.057).
+Adding the model to the smaller panel helped about as much as adding the second
+human: +0.074 and +0.090 for total, against +0.079 for the human.
+
+Within committee rankings, the model can stand in for one grader of a panel with
+little measurable loss. The same limits apply: the model was chosen after earlier
+exploratory runs, the intervals are unadjusted, only rankings are compared, and
+results stay provisional until privacy review and a final independent evaluation.
+All 77 tests pass.
+
+### Final model
+
+None of the evaluations used a fixed 70/15/15 split. With 24 committees, a 15% test
+set would hold only three or four committees. Each evaluation instead held out a
+fifth of the committees as the test set, chose the penalty by committee-held-out
+validation inside the remaining four fifths, and rotated this ten times. Those
+results estimate how the procedure performs on new committees. No single saved
+model existed yet.
+
+Added `final_model.py` and four tests in `test_final_model.py`. `train` fits the
+hand-crafted ridge model on all 683 section-cleared papers from 24 committees. It
+uses the same features, within-committee centering and penalty grid as the
+evaluation, with each criterion's penalty chosen by committee-held-out validation.
+The model was saved to `artifacts/model/handcrafted.json`. The chosen penalty was
+100 for every target except resolutions, which used 10. The largest total-score
+coefficients are resolutions length, lexical diversity, word count, mean word
+length, proposal wording and bibliography length.
+
+`score` ranks a batch of papers within each committee and reports predicted
+deviations from the batch, not absolute grades. Committees with a single paper are
+rejected. The tests cover a save/load round trip, ranking within a new committee,
+unaffected scores when every paper in a batch gains the same features, and format
+marked as diagnostic.
+
+Scoring the training papers gives a mean committee Spearman of 0.667 for total.
+The committee-held-out estimate was 0.648, so the model shows little overfitting.
+The 0.648 is the figure to quote; the fitted model has no test set of its own.
+All 81 tests pass.
+
+### Format rules
+
+You supplied the official AUBMUNC 2026 position paper guide through a temporary
+download link. It was saved only to the session scratchpad and read locally. Its
+format rules are: one page of content with references from page 2; Times New
+Roman 12; single spacing with a skipped line between paragraphs; 1-inch margins;
+justified text; a header with country, committee, topic and delegate ID; a coat of
+arms at the top right; four untitled sections; endnotes on actions; a
+"References:" page with at least eight MLA 9 sources; and third-person writing.
+The guide does not say how many of the five format points each rule is worth.
+
+Added `format_rules.py` and seven tests in `test_format_rules.py`. The checks read
+the original Word and PDF files. Word supplies declared settings, resolved through
+direct formatting, character styles, paragraph styles, document defaults and theme
+fonts. The PDF supplies the rendered result. Only pass/fail values and measurements
+are written; header text and IDs are not.
+
+Each check was compared with the rendered PDFs and corrected where they disagreed:
+
+- **Font:** 378 papers render in Times New Roman, but the Word lookup failed them.
+  Their text uses the theme's complex-script slot, which is empty, so Word falls
+  back to the theme's Arabic entry, Times New Roman. The PDF's named fonts now
+  decide the check, and Word decides only when the PDF fonts are unnamed. The two
+  agree on 657 of 667 papers.
+- **Spacing:** Word's automatic paragraph spacing renders as 14 pt and now counts
+  as a skipped line. Word's default 8-pt gap does not.
+- **Line spacing:** papers passing the single-spacing check render with a 13.8 pt
+  line pitch, and failing papers at 14.5 to 16 pt.
+- **Header:** many papers write "Country:" or a role label in special committees
+  (Role, Representation, News Outlet Name, Case for the ICC), so these variants are
+  accepted. The exact guide labels are recorded separately: 367 of 689 papers use
+  them. When Word has no header text, the top of the PDF is read.
+- **Endnotes:** 140 of 153 papers failing the endnote check show no superscript
+  markers on PDF page 1.
+- **Section titles:** a test showed that a title before the first body paragraph
+  was missed, and this was fixed. Three papers have titled sections.
+
+On 683 section-cleared papers, pass rates range from 60% for the blank line
+between paragraphs, 65% for single spacing and 67% for third person, up to 99% for
+size 12. The provisional score gives one point to each guide area (page layout,
+typography, header, structure, references), split among its checks. Its
+within-committee Spearman with the grader-corrected human format label is 0.299
+(95% interval 0.221 to 0.376). The mean is 4.36 of 5, against a human mean of 3.83.
+
+Human format grades follow some rules more than others. Passing papers score
+higher when the body fits on page 1, the text is justified, endnotes are present,
+and there is a references label with eight or more sources. The gaps are 0.28 to
+0.33 points. Graders barely reflected blank lines (+0.03), the top-right image
+(+0.07) or first-person pronouns (-0.05). The rules cannot tell a coat of arms
+from a flag, and they do not check MLA style. The point weights need confirming
+with the organisers. All 88 tests pass.
+
+### Grader-matched weights and the coat of arms
+
+You chose to weight the rules by what graders actually rewarded. The new score,
+`format_points_fitted`, starts at 5 and deducts a fixed penalty for each failed
+rule. The penalties are nonnegative least-squares coefficients of the human format
+label on the pass/fail checks, both centred within committee. A test confirms
+that known penalties are recovered regardless of committee leniency.
+
+The emblem check was rebuilt first. The original check counted only stored
+images, so it missed 22 of the 48 papers it reported as having no emblem. Their
+emblems were vector drawings, or tiled images whose largest tile sat outside the
+search area (two Moroccan coats of arms). The check now renders the top-right
+corner, blanks visible characters, and looks for a solid block of ink at least
+20 by 15 points. It matched a hand review of all 48 papers. Blanking whole text
+lines had erased one logo, because line boxes ran under it through trailing
+spaces, so only visible characters are blanked now. One paper is a phone scan,
+and its emblem check is left unknown.
+
+With the emblem measured properly, a missing emblem costs 0.37 points. The largest
+penalties are for section titles (0.61, three papers), Times New Roman (0.46), a
+missing emblem (0.37) and size 12 (0.31). Justified text, body on page 1,
+endnotes, the header and eight sources each cost 0.15 to 0.19. Graders gave no
+detectable extra deduction for margins, blank lines, third person or the
+references label.
+
+On held-out committees (five folds, ten repeats), the fitted penalties reach a
+mean committee Spearman of 0.347 (0.272 to 0.423). The equal-area score reaches
+0.308. The difference, +0.040 (-0.011 to +0.091), is not clearly above zero. Paper
+length alone reaches 0.347 on the same format labels, and the hand-crafted text
+model 0.384. Graders' format marks therefore partly reflect the paper's length or
+completeness, not only the guide's rules.
+
+A local image model can classify the emblem. `coat_of_arms.py` runs the pinned
+CLIP ViT-B/32 model on each emblem crop on CPU. It labels each crop as a coat of
+arms, flag, logo, page or photo. On 64 randomly sampled crops it agreed with a
+hand review on 63; the miss was South Korea's emblem, called a flag. All 36
+"flag" predictions across the 665 crops were reviewed by eye, and none was a
+flag. They were emblems with flag colours, from Turkey, South Korea, Iran,
+Switzerland and Guatemala. The logos were news channels in the news-network
+committee and club crests in UEFA, as those committees expect. No 2026 paper
+used a flag, so the classifier is kept as a review aid rather than a scored rule.
+
+All 91 tests pass.
+
+### Does the emblem match the paper's country?
+
+You asked whether a model can tell which emblem a paper needs. Each header names
+the country, so this is a matching problem. It was tested in the session
+scratchpad; no project code was added. The countries were read from the PDF
+headers of 625 of the 665 emblem crops and normalised from about 250 spellings to
+114 countries. Country names are not personal data; no other header text was kept.
+
+Asking CLIP by name ("the national coat of arms of Spain") among the 114
+countries put the paper's own country first for 353 of 624 emblems (57%) and in
+the top five for 500 (80%). That is too unreliable for scoring.
+
+Comparing images worked better. For the 589 papers from the 79 countries with at
+least two papers, the most similar emblem from another paper belonged to the same
+country in 567 cases (96%). The other 22 were reviewed by eye. Three are clearly
+wrong: P0398 (Portugal) uses Spain's coat of arms, P0113 (Ireland) uses the UK
+royal arms, and P0254 (Iran) uses the Iranian army insignia. P0056 (Iran) uses an
+unrelated app-style logo. Four use older or historical emblems that may be
+acceptable: Libya's 2011 hawk, Mexico's imperial arms, an Algerian seal and a
+Turkish crest. The other 14 are valid variants, including Syria's new 2025 eagle.
+
+This peer comparison cannot check the 36 papers from countries that appear only
+once, or committees that use logos, club crests or characters. A reference image
+per country would cover single-paper countries. Wrong emblems are rare, about four
+clear cases in 589, so the screen is best used to flag papers for review, not to
+deduct points automatically.
+
+### Grading a new paper
+
+You asked whether a new position paper can be graded yet. Before this step it
+could not. The model only scored papers already in the dataset format, and only
+as deviations from their committee batch. There was no single command that takes
+a paper's files and gives a grade.
+
+`grade.py` now does this. It takes a paper's Word file, its PDF, or both, and
+reads the text and sections with the same functions as the training pipeline. It
+grades the four content criteria with the saved model, placed against the 2026
+cohort. Format starts from 5 and loses the fitted penalty for each failed rule,
+then is moved onto the human format scale, because graders rarely award a full 5.
+The report gives each criterion with its typical error, the failed format rules,
+the rules that could not be checked, and any problem that sent training papers to
+manual review. With several papers it also ranks them. No paper text is written.
+
+To support this, `final_model.py train` now also saves the cohort's mean features
+and mean labels. The ranking penalties and coefficients are unchanged. The
+per-paper part of `format_rules.py` was moved into `paper_checks`, so that
+`grade.py` and the corpus run share it.
+
+`final_model.py evaluate` measures how good a lone grade is. It trains on four
+fifths of the committees, grades the papers of the rest as if they had no
+committee peers, and fits the format penalties on the training committees only.
+Over 683 papers in 24 committees:
+
+| | Model error | Cohort-average guess | One human vs the other graders | Model vs the other graders |
+| --- | ---: | ---: | ---: | ---: |
+| Introduction (15) | 1.2 | 1.3 | 1.9 | 1.6 |
+| National (20) | 1.8 | 2.0 | 2.6 | 2.3 |
+| International (20) | 2.0 | 2.2 | 2.6 | 2.4 |
+| Resolutions (40) | 3.7 | 4.5 | 4.6 | 4.5 |
+| Format (5) | 0.5 | 0.5 | 1.0 | 0.7 |
+| Total (100) | 8.0 | 9.1 | 9.6 | 9.7 |
+
+A lone grade is rough. The total is off by about 8 points out of 100, against 9 for
+giving every paper the cohort average. The model does most to improve on that
+guess for resolutions. Across committees, lone grades reach a Spearman of 0.39,
+against about 0.65 for ranks within one committee. Committee leniency and topic
+explain much of the spread in grades, and the text cannot show them. A single
+human grader is about as far from their colleagues as the model is. That is not a
+claim that the model grades as well as a person: each human grade includes the
+grader's own offset, and the model's smooth predictions are rewarded by an
+absolute-error measure.
+
+On 60 training papers graded from their original files, `grade.py` reproduced
+the stored pipeline. The content grades were within 0.06 points, and the failed
+format checks were identical. All 95 tests pass.
+
+### Correction: grading follows the proposal
+
+You asked whether leniency had been removed and whether the proposal had been
+followed. Grader leniency is removed within each committee: each grade is modelled
+as the paper's quality plus the grader's offset, and the labels are the corrected
+scores. Leniency across committees cannot be removed. None of the 69 graders in
+2026 marked papers in more than one committee, so a committee whose whole dais was
+lenient looks the same as a committee with stronger papers. The proposal says this
+in section 2.4 and gives the remedy: the model predicts each paper's position
+within its committee, and the user sets one grade distribution for the conference
+on which papers are placed by position.
+
+The previous step did not follow that. It graded lone papers against the whole
+2026 cohort, which brings committee leniency back in. That is why those grades
+were rough: the total was off by about 8 points, against 9 for guessing the
+average. That approach has been removed. `final_model.py` no longer has `grade` or
+`evaluate`, and their output file was deleted. The model now saves only the mean
+and spread of the 2026 corrected labels as a default distribution.
+
+`grade.py` is now the deployment tool described in the proposal. It takes one
+committee's papers, as files or a folder, and refuses a single paper. For each paper
+it reports:
+
+- **Standing:** the rank, and a likely rank range from the model's held-out
+  typical error (5.4 points on the total).
+- **Grade:** the paper's position placed on the conference distribution, using the
+  normal quantile at its mid-rank. You set the mean and spread with `--mean` and
+  `--sd`; the defaults are the 2026 values, 70.0 and 11.1.
+- **Criteria:** the paper's rank on each content criterion.
+- **Format:** the score from the fixed rules, with each failed rule and its penalty.
+
+Given the dais's grades, it adds the proposal's three flags:
+
+- **Strictness:** papers marked by a grader whose offset within the committee is
+  at least 9 points.
+- **Grader vs grader:** a paper whose graders are at least 28 points apart.
+- **Model vs consensus:** a paper where the model and the corrected dais consensus
+  are at least 10.8 points apart.
+
+The first two thresholds are the top tenth of 2026; the third is twice the
+model's typical error.
+
+On the 2026 Commission on Crime Prevention and Criminal Justice, 28 papers from
+the training data with their real grades, the ranks agreed with the corrected
+labels at a Spearman of 0.55. No flags were raised, because the three graders'
+offsets were within 1.6 points. The flags were also checked with synthetic grades.
+All 97 tests pass.
+
+Three other parts of the proposal are still open:
+
+- the gradient-boosted baseline on the hand-crafted features;
+- the baseline that reuses the predicted total as each criterion's estimate;
+- the error and subgroup checks.
+
+### How to tell which approach is better
+
+You asked how to decide between approaches. The rule used throughout this
+project is to fix the goal and the measure first. Every option is then run on the
+same held-out committees, and the per-committee differences are compared with a
+bootstrap interval. An option counts as better only if that interval excludes zero.
+
+For the two grading approaches, the within-committee order is identical. The
+cohort grade and the proposal's position grade differ only in where whole
+committees land. So the deciding question is whether the text explains why some
+committees received higher grades. It was tested in the scratchpad. A model was
+trained on the other committees, and each held-out committee's average predicted
+quality was compared with its average label, across all 24 committees. Committee
+average labels vary with a spread of 8.1 points. The text-predicted averages vary
+by only 1.8 points and are unrelated to them: Spearman 0.02, permutation p = 0.92
+with 10,000 shuffles.
+
+The text therefore gives no evidence that higher-graded committees wrote better
+papers. Their higher averages look like leniency or topic, which supports the
+proposal's design. This cannot prove that every committee was equally strong. That
+needs a grading design that links committees, such as a few anchor papers graded
+by members of every dais.

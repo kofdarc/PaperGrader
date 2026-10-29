@@ -8,9 +8,17 @@ PATTERNS = {
     'national': r'national (?:position|policy|policies|actions?)|country(?:\x27s)? (?:position|policy)|domestic (?:policy|actions?)',
     'international': r'international (?:position|policy|actions?|efforts)|past international actions?|international community',
     'resolutions': r'(?:proposed |possible |suggested )?(?:solutions|resolutions)|recommendations|proposals|future actions?',
-    'references': r'(?:following )?(?:references?|sources|resources)(?: page)?|bibliography|works? cited|works consulted(?: and additional sources)?',
+    'references': r'(?:following )?(?:ref(?:e)?r[ae]nces?|sources|resources|citations?)(?: page| list| used)?|'
+                  r'bibliography|end ?notes|foot ?notes|works? cited|works consulted(?: and additional sources)?',
 }
-META = re.compile(r'(?i)\b(?:committee|country|topic|delegation|delegate\s*(?:id|number)|position paper)\s*[:：]')
+# A sources label followed on the same line by the first citation, e.g. "Refrences: 1-Barcelona ...".
+SOURCES_LABEL = r'(?:Ref(?:e)?r[ae]nces?|Sources|Resources|Citations?|Bibliography|End ?notes|Foot ?notes|Works? Cited)'
+# Header fields, also when OCR dropped the spaces ("NameofCommittee:", "DelegateID:").
+META = re.compile(r'(?i)\b(?:committee|country(?:\s*name)?|topic(?:\s*and\s*date)?|name\s*of\s*(?:the\s*)?(?:committee|topic)|'
+                  r'outlet\W?s\s*official\s*name|case|representation|delegation|delegate\s*(?:name\s*and\s*id|name|id|number)|'
+                  r'position paper)\s*[:：]')
+NOTE_MARKER = re.compile(r'^\s*(?:\[\d{1,3}\]|\{\d{1,3}\})')
+NUMBERED = re.compile(r'^\s*\d{1,3}\s*[-.):]')
 
 
 def tokens(text):
@@ -34,26 +42,56 @@ def mla_signals(text):
         r'^[A-Z][\w’\x27-]+,\s+[A-Z][\w’\x27-]+.*\b(?:19|20)\d{2}\b', r'\bpp?\.\s*\d'])
 
 
+def citation_like(text):
+    """A short block that reads as a bibliography or endnote entry, in any common format."""
+    if len(tokens(text)) >= 90:
+        return False
+    if mla_signals(text) or NOTE_MARKER.match(text):
+        return True
+    if re.search(r'\b(?:Container|URL|Publisher)\s*:', text) or re.search(r'\bdoi\.org/|\bdoi:\s*10\.', text, re.I):
+        return True
+    # A web address without "http" or "www", e.g. "unctad.org/system/files/wir2025.pdf".
+    if re.search(r'\b[a-z0-9-]+\.(?:org|com|gov|int|net|edu|info|io)(?:\.[a-z]{2})?/\S+', text, re.I):
+        return True
+    # Endnotes such as '(FATF, Italy’s Biennial Update )ii.' or 'ii“Tunisia hosts ...”'.
+    if re.fullmatch(r'\s*\(.*\)\s*[ivxlc]{1,7}\.?\s*', text, re.S) or re.match(r'^\s*[ivxlc]{1,7}\s?[“"]', text):
+        return True
+    # '2 ‘‘Title’’ UN women;' or a short line that is only a quoted title.
+    if re.match(r'^\s*\d{1,3}\s?[“"‘\']', text) or (
+            len(tokens(text)) < 30 and re.fullmatch(r'\s*[“"].*[”"][\s.,;:]*', text, re.S)):
+        return True
+    # Numbered entries ("1-Title", "3. Author") need a second cue; numbered proposals are prose.
+    short_dated = len(tokens(text)) < 40 and re.search(r'\b(?:19|20)\d{2}\b\)?\.?\s*$', text)
+    return bool(short_dated or (NUMBERED.match(text) and len(tokens(text)) < 25 and not re.search(r'[.!?]\s+[A-Z]', text)))
+
+
 def source_boundary(text):
     offset = 0
     for line in text.splitlines(keepends=True):
         if heading(line) == 'references':
             return offset, offset + len(line), 'heading'
         # Also support an explicit label followed immediately by its first citation.
-        match = re.match(r'^\s*(?:References?|Sources|Resources|Bibliography|Works? Cited)\s*[:：]\s*', line, re.I)
+        match = re.match(r'^\s*' + SOURCES_LABEL + r'\s*[:：]\s*', line, re.I)
         if match:
             return offset, offset + match.end(), 'heading'
         # A repeated paper header may have swallowed a trailing references label.
-        match = re.search(r'\b(?:References|Sources|Bibliography|Works Cited)\s*[:：]\s*$', line, re.I)
+        match = re.search(r'\b' + SOURCES_LABEL + r'\s*[:：]\s*$', line, re.I)
         if match and META.search(line[:match.start()]):
             return offset + match.start(), offset + match.end(), 'heading'
         offset += len(line)
     # Conservative fallback: a terminal run of citation-like paragraphs, after body text.
     blocks = list(re.finditer(r'\S[\s\S]*?(?=\n\s*\n|\Z)', text))
     for i in range(2, len(blocks)):
-        tail = blocks[i:]
-        citation_like = [mla_signals(b.group()) >= 1 and len(tokens(b.group())) < 90 for b in tail]
-        if sum(citation_like) >= 2 and sum(citation_like) / len(tail) >= .7 and citation_like[0]:
+        # Page headers repeated between citation pages, and blocks with no words
+        # (e.g. a lone zero-width character), neither break nor start the run.
+        tail = [b for b in blocks[i:] if tokens(b.group()) and not metadata_block(b.group())]
+        if not tail or tail[0] is not blocks[i]:
+            continue
+        citation = [citation_like(b.group()) for b in tail]
+        # The run must open with a short entry, so a long bibliography cannot
+        # swallow a body paragraph that merely quotes a dated title.
+        if (sum(citation) >= 2 and sum(citation) / len(tail) >= .7 and citation[0] and
+                (len(tokens(tail[0].group())) < 40 or NOTE_MARKER.match(tail[0].group()))):
             start = i
             # Citation lists can themselves have rubric subheadings or short author
             # lines. Include these in the inferred bibliography, after four body blocks.
@@ -75,11 +113,60 @@ def metadata_block(text):
             bool(re.fullmatch(r'position paper(?:\s+\d+)?', text.strip(), re.I)))
 
 
+GLOSSARY = re.compile(r'(?i)\s*(?:list of )?(?:abbreviations?|acronyms|glossary)\s*[:：]?\s*')
+
+
+class Span:
+    """A run of paragraphs, quacking like the re.Match objects it replaces."""
+    def __init__(self, text, start, end):
+        self.string, self._start, self._end = text, start, end
+
+    def group(self):
+        return self.string[self._start:self._end]
+
+    def start(self):
+        return self._start
+
+    def end(self):
+        return self._end
+
+
+def continued_paragraphs(text):
+    """Rejoin paragraphs that Word split mid-sentence, e.g. one paragraph per visual line.
+
+    A paragraph that starts in lowercase or with a digit continues the previous
+    one when that one has no closing punctuation, or is a single short line.
+    Joining happens before short-line filtering, so author lines are never
+    mistaken for header lines.
+    """
+    spans = []
+    for match in re.finditer(r'\S[\s\S]*?(?=\n\s*\n|\Z)', text):
+        piece = match.group()
+        previous = spans[-1] if spans else None
+        if previous and re.match(r'[a-z0-9]', piece) and (
+                not re.search(r'[.!?:;”"’)\]]\W*$', previous.group()) or
+                (re.match(r'[a-z]', piece) and len(tokens(previous.group())) < 15)):
+            spans[-1] = Span(text, previous.start(), match.end())
+        else:
+            spans.append(Span(text, match.start(), match.end()))
+    return spans
+
+
 def body_blocks(text, end):
     """Keep offsets into original redacted text, with headings as hard anchors."""
     blocks, extras, pending, encountered = [], [], None, []
-    for match in re.finditer(r'\S[\s\S]*?(?=\n\s*\n|\Z)', text[:end]):
+    glossary = False
+    for match in continued_paragraphs(text[:end]):
         raw = match.group().strip()
+        # An abbreviations list is reference material, not author prose: keep it out of the body.
+        if GLOSSARY.fullmatch(raw.splitlines()[0]):
+            glossary = True
+            extras.append(raw)
+            continue
+        if glossary and len(tokens(raw)) < 20 and not heading(raw.splitlines()[0]):
+            extras.append(raw)
+            continue
+        glossary = False
         local = 0
         body_parts = []
         for line in raw.splitlines(keepends=True):
@@ -99,12 +186,32 @@ def body_blocks(text, end):
         if body_parts:
             value = ''.join(p[0] for p in body_parts).strip()
             if value:
-                if metadata_block(value) or (len(tokens(value)) < 12 and not pending):
+                # Short lines are header text, except a quotation, which is the author's epigraph.
+                if metadata_block(value) or (len(tokens(value)) < 12 and not pending and
+                                             not re.match(r'\s*[“"‘«]', value)):
                     extras.append(value)
                 else:
                     blocks.append(dict(text=value, start=body_parts[0][1], end=body_parts[-1][2], anchor=pending))
                     pending = None
     return blocks, extras, encountered
+
+
+# How a paragraph opens is the strongest structural cue ("Nationally, ...", "To address ...").
+OPENINGS = [
+    None,
+    r'(?:nationally|domestically|within (?:its|our|their) (?:own )?borders|on (?:a|the) (?:national|domestic) (?:level|front|scale|basis|stage)|'
+    r'at (?:a|the) (?:national|domestic) level|regarding (?:its )?national)',
+    r'(?:internationally|globally|on (?:an?|the) (?:international|global|continental|regional) (?:level|front|scale|basis|stage)|'
+    r'at (?:an?|the) (?:international|global|continental|regional) level|regarding international|beyond (?:its|our|their) borders)',
+    r'(?:in conclusion|moving forward|looking (?:ahead|forward|to the future)|(?:in order )?to (?:address|tackle|combat|solve|'
+    r'resolve|counter|mitigate|end|achieve|ensure|secure|help|move forward)\b)',
+]
+OPENING_BONUS = 4
+
+
+def opening(text):
+    start = text.lstrip(' “"\'‘(').lower()
+    return next((state for state, pattern in enumerate(OPENINGS) if pattern and re.match(pattern, start)), None)
 
 
 def affinities(text, country):
@@ -118,6 +225,9 @@ def affinities(text, country):
     score = [min(3, len(re.findall(p, text, flags=re.I))) for p in patterns]
     if country and re.search(r'(?<!\w)' + re.escape(country) + r'(?!\w)', text, re.I):
         score[1] += 1
+    cue = opening(text)
+    if cue is not None:
+        score[cue] += OPENING_BONUS
     return score
 
 
@@ -192,6 +302,13 @@ def split_ordered(text):
         if len(expanded) > len(blocks):
             diagnostics['flags'].append('sentence_boundaries_used')
             blocks = expanded
+    # A short opening quotation is an epigraph: it belongs with the paragraph that follows it.
+    # Never when the next paragraph opens a later section ("On a national level, ...").
+    if (len(blocks) > 4 and not blocks[0]['anchor'] and not blocks[1]['anchor'] and opening(blocks[1]['text']) is None and
+            len(tokens(blocks[0]['text'])) < 45 and re.match(r'\s*[“"‘«]', blocks[0]['text'])):
+        blocks[:2] = [dict(text=blocks[0]['text'] + '\n\n' + blocks[1]['text'], start=blocks[0]['start'],
+                           end=blocks[1]['end'], anchor=None)]
+        diagnostics['flags'].append('epigraph_merged')
     if len(blocks) < 4:
         diagnostics['flags'].append('insufficient_section_blocks')
         sections['unassigned'] = '\n\n'.join(extras + [b['text'] for b in blocks])
@@ -216,6 +333,24 @@ def split_ordered(text):
                                                end=group[-1]['end'], blocks=len(group),
                                                evidence=sum(evidence[j][state] for j in range(start, end))))
         start = end
+    # Some authors write the international paragraph first. Follow their explicit openings,
+    # also when only one of the two paragraphs is labelled ("On a international level, ...").
+    groups = [blocks[a:b] for a, b in zip((0,) + bounds[:-1], bounds)]
+    cues = [opening(group[0]['text']) for group in groups]
+    both = cues[1] == 2 and cues[2] == 1
+    # With one label only, a resolutions paragraph that opens "Internationally" means the
+    # author's labels are shifted by one, not swapped (P0402), so keep the order then.
+    one = (cues[1], cues[2]) in ((2, None), (None, 1)) and cues[3] not in (1, 2)
+    swapped = (both or one) and not groups[1][0]['anchor'] and not groups[2][0]['anchor']
+    if swapped:
+        sections['national'], sections['international'] = sections['international'], sections['national']
+        national, international = diagnostics['boundaries'][1:3]
+        national['section'], international['section'] = 'international', 'national'
+        diagnostics['flags'].append('national_international_swapped')
+        cues[1], cues[2] = cues[2], cues[1]
+    # A paragraph whose opening names another section needs a human look.
+    if any(cue is not None and cue != state for state, cue in enumerate(cues) if state):
+        diagnostics['flags'].append('opening_cue_conflict')
     sections['unassigned'] = '\n\n'.join(extras)
     all_anchored = all(blocks[start]['anchor'] == ORDER[state]
                        for state, start in enumerate((0,) + bounds[:-1]))

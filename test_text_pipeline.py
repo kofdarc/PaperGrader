@@ -103,6 +103,65 @@ class TextPipelineTests(unittest.TestCase):
     def test_mla_parenthetical_heading_is_recognized(self):
         from sectioning import heading
         self.assertEqual(heading('Works Cited (MLA 9th edition):'), 'references')
+        self.assertEqual(heading('Refrences:'), 'references')
+        self.assertEqual(heading('Citations:'), 'references')
+
+    # Cases below mirror fixes reviewers made by hand (P0466, P0809, P0606, P0177, P0008, P0099).
+    BODY = ['Background of the issue. ' * 15, 'On a national level, the country acted. ' * 12,
+            'Internationally, the country signed treaties. ' * 12, 'To address this, the country proposes action. ' * 12]
+
+    def test_numbered_notes_without_heading_are_sources(self):
+        notes = ['[1]: Turkey Labor Law (2003)', 'https://natlex.ilo.org/download/64083',
+                 '[2]: ILO Convention No. 190 (Violence and Harassment, Geneva)', 'https://www.ilo.org/normlex']
+        sections, _, diagnostics = split_sections('\n\n'.join(self.BODY + notes))
+        self.assertEqual(sections['resolutions'], self.BODY[3].strip())
+        self.assertIn('Turkey Labor Law', sections['references'])
+        self.assertEqual(diagnostics['references_boundary'], 'mla_pattern')
+
+    def test_repeated_page_header_inside_notes_does_not_hide_sources(self):
+        header = ['Country: The Republic of the Philippines', 'Committee: The World Health Organization (WHO)']
+        notes = ['[1]: World Health Organization. Surveillance System.', 'https://extranet.who.int/ssa',
+                 '[2] Philippines, Department of Justice. Report on Implementation. 2026, www.doj.gov.ph']
+        sections, _, _ = split_sections('\n\n'.join(header + self.BODY + header + notes + header + notes))
+        self.assertEqual(sections['resolutions'], self.BODY[3].strip())
+        self.assertNotIn('Country:', sections['introduction'])
+
+    def test_paragraph_split_by_line_breaks_is_rejoined_not_dropped(self):
+        lines = ['Internationally, the Dominion of Canada participated in the', 'project , Canada contributed genomes',
+                 'and ecological genome engineering for the world.']
+        sections, _, _ = split_sections('\n\n'.join(self.BODY[:2] + lines + self.BODY[3:]))
+        self.assertIn('project , Canada contributed genomes', sections['international'])
+        self.assertEqual(sections['unassigned'], '')
+
+    def test_abbreviation_list_stays_out_of_resolutions(self):
+        glossary = ['Abbreviations:', '[i] Sustainable Development Goals', '[ii] Convention on Women']
+        sections, _, diagnostics = split_sections('\n\n'.join(self.BODY + glossary + ['References:', 'Author. "Title." 2024.']))
+        self.assertNotIn('Sustainable Development Goals', diagnostics['model_text'])
+        self.assertEqual(sections['resolutions'], self.BODY[3].strip())
+
+    def test_explicit_openings_override_paragraph_order(self):
+        body = [self.BODY[0], self.BODY[2], self.BODY[1], self.BODY[3]]
+        sections, _, diagnostics = split_sections('\n\n'.join(body))
+        self.assertTrue(sections['national'].startswith('On a national level'))
+        self.assertTrue(sections['international'].startswith('Internationally'))
+        self.assertIn('national_international_swapped', diagnostics['flags'])
+
+    def test_labels_shifted_by_one_are_flagged_not_swapped(self):
+        # P0402: "Nationally" opens the international content and "Internationally" the proposals.
+        body = [self.BODY[0], 'Japan has taken a strong stance with national laws. ' * 12,
+                'Nationally, Japan pushes sustainability on the global arena. ' * 12,
+                'Internationally, Japan urges the international community to act. ' * 12]
+        sections, _, diagnostics = split_sections('\n\n'.join(body))
+        self.assertTrue(sections['national'].startswith('Japan has taken'))
+        self.assertNotIn('national_international_swapped', diagnostics['flags'])
+        self.assertIn('opening_cue_conflict', diagnostics['flags'])
+
+    def test_opening_quotation_joins_the_introduction(self):
+        quote = '“The power to control our genetic future is awesome.” - Jennifer Doudna'
+        stats = 'As of 2024, genetically modified crops were harvested widely. ' * 8
+        sections, _, _ = split_sections('\n\n'.join([quote, stats] + self.BODY[1:]))
+        self.assertTrue(sections['introduction'].startswith(quote))
+        self.assertTrue(sections['national'].startswith('On a national level'))
 
     def test_extraction_checks_handle_empty_and_different_versions(self):
         self.assertIn('empty_text', quality_flags(''))

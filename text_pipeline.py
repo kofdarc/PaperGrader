@@ -382,7 +382,8 @@ def refresh_sections(out):
                           'out_of_order_or_repeated_headings', 'insufficient_section_blocks',
                           'heading_constraints_conflict', 'sentence_boundaries_used',
                           'ambiguous_section_boundaries', 'inferred_multiple_paragraph_boundaries',
-                          'sources_unavailable'}
+                          'sources_unavailable', 'national_international_swapped', 'epigraph_merged',
+                          'opening_cue_conflict'}
     for record in records:
         pid = record['paper_id']
         correction = corrections.get(pid)

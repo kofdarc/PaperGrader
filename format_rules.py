@@ -1,0 +1,599 @@
+"""Rule-based format checks from the original Word and PDF files, following the AUBMUNC 2026 guide.
+
+Only measurements and pass/fail values are written. Header text, names and delegate IDs are read
+locally to detect labels but never saved.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import BadZipFile, ZipFile
+
+import numpy as np
+
+from baselines import bootstrap_interval, center_by_group, metrics_by_committee, read_jsonl, write_csv
+
+NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+      "a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+W = "{%s}" % NS["w"]
+
+# Guide section III: Times New Roman 12, single spacing, a skipped line between paragraphs,
+# 1-inch margins, justified. Tolerances absorb 2.5 cm margins and rounding in Word.
+MARGIN_TWIPS = (1410, 1470)
+SINGLE_LINE_MAX = 252          # "auto" line spacing in 240ths of a line; 240 is single
+EXACT_LINE_MAX = 300           # "exact"/"atLeast" spacing in twips (15 pt) for 12 pt text
+BLANK_LINE_TWIPS = 200         # 10 pt of paragraph spacing counts as a skipped line
+BODY_MIN_WORDS = 20
+MIN_SOURCES = 8
+MIN_ENDNOTES = 4
+SHARE = 0.9
+
+# Special committees may change the header (guide section V), so role labels count for the country field.
+HEADER_LABELS = {"country": r"country|representation|representative|role|news\s*outlet|delegation|character|judge|club",
+                 "committee": r"committee", "topic": r"topic|case|agenda",
+                 "delegate_id": r"delegate\s*id|\bid\s*(?:number|no\b)|delegate\s*number"}
+EXACT_LABELS = ["Country Name:", "Name of Committee:", "Name of Topic:", "Delegate ID:"]
+REFERENCE_LABEL = re.compile(r"^\s*(references|sources|works\s+cited|bibliography|citations|refrences)\s*:?\s*$", re.I)
+SECTION_TITLE = re.compile(r"^\s*(introduction|national(\s+actions?)?|international(\s+actions?)?|"
+                           r"resolutions?|proposed\s+solutions?|solutions?|recommendations?)\s*:?\s*$", re.I)
+SECTION_TITLE_PREFIX = re.compile(r"^\s*(introduction|national\s+actions?|international\s+actions?|resolutions?)\s*:", re.I)
+FIRST_PERSON = re.compile(r"\b(?:[Ww]e|[Oo]urs?|[Oo]urselves|us|[Mm]y|me)\b")
+MARKER = re.compile(r"^\s*(?:[ivxlc]+|\d+)\s*$", re.I)
+
+# Provisional point scheme: one point per guide area, split equally among that area's known checks.
+# The guide does not assign points to individual rules; confirm with the organisers before use.
+GROUPS = {"page_layout": ["body_on_first_page", "references_after_body"],
+          "typography": ["times_new_roman", "size_12", "single_spacing", "blank_line_between_paragraphs",
+                         "one_inch_margins", "justified"],
+          "header": ["header_fields", "image_top_right"],
+          "structure": ["untitled_sections", "endnotes", "third_person"],
+          "references": ["references_label", "min_sources"]}
+CHECKS = [check for checks in GROUPS.values() for check in checks]
+
+
+def format_points(row):
+    """Score out of 5; a group with no known checks is left out and the rest are rescaled."""
+    shares = []
+    for checks in GROUPS.values():
+        known = [row[c] for c in checks if isinstance(row.get(c), bool)]
+        if known:
+            shares.append(sum(known) / len(known))
+    return 5 * float(np.mean(shares)) if shares else float("nan")
+
+
+def check_matrix(rows):
+    """1 for pass, 0 for fail, NaN when a check could not be run."""
+    return np.asarray([[float(r[c]) if isinstance(r.get(c), bool) else np.nan for c in CHECKS] for r in rows])
+
+
+def fit_penalties(x, label, committees):
+    """Nonnegative points deducted per failed check, fitted to within-committee human format grades."""
+    from scipy.optimize import nnls
+    x = x.copy()
+    groups = np.asarray(committees)
+    for j in range(x.shape[1]):
+        # An unknown check carries no evidence: fill it with its committee's pass rate.
+        column = x[:, j]
+        overall = np.nanmean(column) if np.isfinite(column).any() else 1.0
+        for committee in set(committees):
+            mask = groups == committee
+            known = column[mask][np.isfinite(column[mask])]
+            column[mask & ~np.isfinite(column)] = known.mean() if len(known) else overall
+    centered = center_by_group(x, committees)
+    return nnls(centered, center_by_group(np.asarray(label, dtype=float)[:, None], committees)[:, 0])[0]
+
+
+def deducted_points(x, penalties):
+    """Start from 5 and deduct each failed check's penalty; unknown checks deduct nothing."""
+    failed = np.nan_to_num(1 - x, nan=0.0)
+    return np.clip(5 - failed @ penalties, 0, 5)
+
+
+def held_out_comparison(scored, x, label, seed, repeats=10, folds=5):
+    """Committee-held-out Spearman of fitted deductions, paired with the fixed equal-area points."""
+    from baselines import balanced_group_folds
+    committees = [r["committee"] for r in scored]
+    groups = np.asarray(committees)
+    fitted = defaultdict(list)
+    for repeat in range(repeats):
+        for held in balanced_group_folds(committees, folds, seed + repeat):
+            test = np.isin(groups, held)
+            penalties = fit_penalties(x[~test], label[~test], list(groups[~test]))
+            rows = [scored[i] for i in np.flatnonzero(test)]
+            for metric in metrics_by_committee(rows, label[test], deducted_points(x[test], penalties)):
+                fitted[metric["committee"]].append(metric["spearman"])
+    equal = {m["committee"]: m["spearman"] for m in metrics_by_committee(
+        scored, label, np.asarray([r["format_points"] for r in scored]))}
+    names = sorted(c for c in fitted if np.isfinite(equal.get(c, np.nan)))
+    fitted_mean = [float(np.nanmean(fitted[c])) for c in names]
+    diffs = [f - equal[c] for f, c in zip(fitted_mean, names)]
+    low, high = bootstrap_interval(fitted_mean, seed, 10000)
+    diff_low, diff_high = bootstrap_interval(diffs, seed + 1, 10000)
+    return dict(committees=len(names), fitted_spearman=float(np.mean(fitted_mean)), fitted_low=float(low),
+                fitted_high=float(high), equal_area_spearman=float(np.mean([equal[c] for c in names])),
+                fitted_minus_equal=float(np.mean(diffs)), difference_low=float(diff_low),
+                difference_high=float(diff_high), repeats=repeats, folds=folds)
+
+
+def words(text):
+    return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", text or "")
+
+
+def text_of(element):
+    return "".join(node.text or "" for node in element.iter(W + "t"))
+
+
+def val(element, path, attr="val"):
+    if element is None:
+        return None
+    found = element.find(path, NS)
+    return None if found is None else found.get(W + attr)
+
+
+class WordStyles:
+    """Resolve effective run and paragraph properties: direct, character style, paragraph style, defaults."""
+
+    def __init__(self, archive):
+        names = archive.namelist()
+        styles = ET.fromstring(archive.read("word/styles.xml")) if "word/styles.xml" in names else ET.Element("x")
+        self.styles = {s.get(W + "styleId"): s for s in styles.findall("w:style", NS)}
+        self.default_paragraph = next((s.get(W + "styleId") for s in styles.findall("w:style", NS)
+                                       if s.get(W + "type") == "paragraph" and s.get(W + "default") == "1"), None)
+        self.rpr_default = styles.find("w:docDefaults/w:rPrDefault/w:rPr", NS)
+        self.ppr_default = styles.find("w:docDefaults/w:pPrDefault/w:pPr", NS)
+        self.theme = {}
+        if "word/theme/theme1.xml" in names:
+            theme = ET.fromstring(archive.read("word/theme/theme1.xml"))
+            # Theme slots: majorHAnsi/majorAscii use the Latin font, majorBidi the complex-script font,
+            # majorEastAsia the East Asian font (likewise for minor).
+            for kind in ["major", "minor"]:
+                for script, slot in [("latin", ""), ("cs", "Bidi"), ("ea", "EastAsia")]:
+                    font = theme.find(f".//a:{kind}Font/a:{script}", NS)
+                    if font is not None and font.get("typeface"):
+                        self.theme[kind + slot] = font.get("typeface")
+                # An empty complex-script slot falls back to the per-script list; Arabic is Word's usual choice.
+                arabic = theme.find(f".//a:{kind}Font/a:font[@script='Arab']", NS)
+                if kind + "Bidi" not in self.theme and arabic is not None:
+                    self.theme[kind + "Bidi"] = arabic.get("typeface")
+
+    def chain(self, style_id):
+        output, seen = [], set()
+        while style_id and style_id in self.styles and style_id not in seen:
+            seen.add(style_id)
+            output.append(self.styles[style_id])
+            style_id = val(self.styles[style_id], "w:basedOn")
+        return output
+
+    def paragraph_levels(self, paragraph):
+        ppr = paragraph.find("w:pPr", NS)
+        style = val(ppr, "w:pStyle") or self.default_paragraph
+        return ppr, self.chain(style)
+
+    def paragraph_property(self, paragraph, path, attr):
+        ppr, styles = self.paragraph_levels(paragraph)
+        for element in [ppr] + [s.find("w:pPr", NS) for s in styles] + [self.ppr_default]:
+            value = val(element, path, attr)
+            if value is not None:
+                return value
+        return None
+
+    def run_property(self, paragraph, run, path, attrs):
+        _, styles = self.paragraph_levels(paragraph)
+        rpr = run.find("w:rPr", NS)
+        levels = [rpr] + [s.find("w:rPr", NS) for s in self.chain(val(rpr, "w:rStyle"))]
+        levels += [s.find("w:rPr", NS) for s in styles] + [self.rpr_default]
+        for element in levels:
+            for attr in attrs:
+                value = val(element, path, attr)
+                if value is not None:
+                    return attr, value
+        return None, None
+
+    def font(self, paragraph, run):
+        attr, value = self.run_property(paragraph, run, "w:rFonts", ["ascii", "hAnsi", "asciiTheme", "hAnsiTheme"])
+        if attr and attr.endswith("Theme"):
+            kind = "major" if value.startswith("major") else "minor"
+            slot = next((s for s in ["Bidi", "EastAsia"] if value.endswith(s)), "")
+            return self.theme.get(kind + slot) or self.theme.get(kind)
+        return value or "Times New Roman"  # Word's built-in fallback when nothing is declared
+
+    def size(self, paragraph, run):
+        _, value = self.run_property(paragraph, run, "w:sz", ["val"])
+        return int(value) / 2 if value else 10.0
+
+
+def word_checks(path):
+    result = {}
+    try:
+        archive = ZipFile(path)
+        document = ET.fromstring(archive.read("word/document.xml"))
+    except (BadZipFile, KeyError, ET.ParseError):
+        return result
+    styles = WordStyles(archive)
+    body = document.find("w:body", NS)
+    paragraphs = [p for p in body if p.tag == W + "p"]  # tables are excluded from body text checks
+    texts = [text_of(p).strip() for p in paragraphs]
+    label = next((i for i, t in enumerate(texts) if REFERENCE_LABEL.match(t)), None)
+    end = label if label is not None else len(paragraphs)
+    body_index = [i for i in range(end) if len(words(texts[i])) >= BODY_MIN_WORDS]
+    if not body_index:
+        return result
+
+    chars, fonts, sizes, justified = 0, Counter(), Counter(), 0
+    for i in body_index:
+        paragraph = paragraphs[i]
+        alignment = styles.paragraph_property(paragraph, "w:jc", "val") or "left"
+        for run in paragraph.iter(W + "r"):
+            n = len(text_of(run).strip())
+            if not n:
+                continue
+            chars += n
+            fonts[(styles.font(paragraph, run) or "").strip()] += n
+            sizes[styles.size(paragraph, run)] += n
+            justified += n * (alignment in ("both", "distribute"))
+    if chars:
+        result["times_new_roman_share"] = sum(n for f, n in fonts.items() if "times new roman" in f.lower()) / chars
+        result["size_12_share"] = sum(n for s, n in sizes.items() if abs(s - 12) < 0.26) / chars
+        result["justified_share"] = justified / chars
+        result["times_new_roman"] = result["times_new_roman_share"] >= SHARE
+        result["size_12"] = result["size_12_share"] >= SHARE
+        result["justified"] = result["justified_share"] >= SHARE
+
+    single = []
+    for i in body_index:
+        rule = styles.paragraph_property(paragraphs[i], "w:spacing", "lineRule") or "auto"
+        line = styles.paragraph_property(paragraphs[i], "w:spacing", "line")
+        line = int(line) if line else 240
+        single.append(line <= (SINGLE_LINE_MAX if rule == "auto" else EXACT_LINE_MAX))
+    result["single_spacing_share"] = float(np.mean(single))
+    result["single_spacing"] = result["single_spacing_share"] >= .75
+
+    def spacing(paragraph, side):
+        # Automatic spacing renders as 14 pt, a full skipped line at 12 pt.
+        if styles.paragraph_property(paragraph, "w:spacing", side + "Autospacing") in ("1", "true", "on"):
+            return 280
+        return int(styles.paragraph_property(paragraph, "w:spacing", side) or 0)
+
+    gaps = []
+    for left, right in zip(body_index, body_index[1:]):
+        after, before = spacing(paragraphs[left], "after"), spacing(paragraphs[right], "before")
+        empty = any(not texts[k] for k in range(left + 1, right))
+        gaps.append(empty or max(after, before) >= BLANK_LINE_TWIPS)
+    if gaps:
+        result["blank_line_share"] = float(np.mean(gaps))
+        result["blank_line_between_paragraphs"] = result["blank_line_share"] >= .75
+
+    margins = body.find("w:sectPr/w:pgMar", NS)
+    if margins is not None:
+        values = [int(float(margins.get(W + side, 0))) for side in ["top", "bottom", "left", "right"]]
+        result["margin_min_twips"], result["margin_max_twips"] = min(values), max(values)
+        result["one_inch_margins"] = all(MARGIN_TWIPS[0] <= v <= MARGIN_TWIPS[1] for v in values)
+
+    header_text = "\n".join(texts[:body_index[0]])
+    for name in archive.namelist():
+        if re.match(r"word/header\d*\.xml$", name):
+            header_text += "\n" + "\n".join(text_of(p) for p in ET.fromstring(archive.read(name)).iter(W + "p"))
+    found = {key: bool(re.search(pattern, header_text, re.I)) for key, pattern in HEADER_LABELS.items()}
+    result["header_fields_found"] = sum(found.values())
+    result["header_fields"] = all(found.values())
+    result["header_exact_labels"] = all(label_text in header_text for label_text in EXACT_LABELS)
+
+    body_texts = [t for t in texts[:end] if t]  # a title can precede the first body paragraph
+    result["section_titles"] = sum(bool(SECTION_TITLE.match(t) or SECTION_TITLE_PREFIX.match(t)) for t in body_texts)
+    result["untitled_sections"] = result["section_titles"] == 0
+
+    markers = 0
+    for i in range(body_index[0], end):
+        for run in paragraphs[i].iter(W + "r"):
+            if run.find("w:endnoteReference", NS) is not None or run.find("w:footnoteReference", NS) is not None:
+                markers += 1
+            elif val(run.find("w:rPr", NS), "w:vertAlign") == "superscript" and MARKER.match(text_of(run)):
+                markers += 1
+    result["endnote_markers"] = markers
+    result["endnotes"] = markers >= MIN_ENDNOTES
+
+    entries = 0
+    if label is not None:
+        result["references_label_exact"] = texts[label] == "References:"
+        entries = sum(len(words(t)) >= 3 for t in texts[label + 1:])
+    notes = 0
+    for part in ["word/endnotes.xml", "word/footnotes.xml"]:
+        if part in archive.namelist():
+            root = ET.fromstring(archive.read(part))
+            notes += sum(len(words(text_of(n))) >= 3 for n in root if int(n.get(W + "id", "0")) > 0)
+    result["reference_entries"] = max(entries, notes)
+    result["references_label"] = label is not None or notes >= MIN_SOURCES
+    result["min_sources"] = result["reference_entries"] >= MIN_SOURCES
+
+    pronouns = sum(len(FIRST_PERSON.findall(texts[i])) for i in body_index)
+    result["first_person_pronouns"] = pronouns
+    result["third_person"] = pronouns == 0
+    return result
+
+
+def normalized(text):
+    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
+def emblem_box(page, min_height=20, min_width=15, min_density=.1):
+    """Largest block of non-text ink in the top-right of the page, however it is stored.
+
+    Emblems can be raster images, many small tiles or vector drawings. The corner is rendered at
+    1 px per point, text spans are blanked, and nearby ink is joined. Thin rules and borders fail
+    the size and density limits.
+    """
+    import pymupdf
+    from scipy import ndimage
+    clip = pymupdf.Rect(.55 * page.rect.width, 0, page.rect.width, .2 * page.rect.height)
+    pix = page.get_pixmap(clip=clip, dpi=72, alpha=False)
+    pixels = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n).copy()
+    # Blank visible characters only: line boxes can run under an emblem through trailing spaces.
+    for block in page.get_text("rawdict", clip=clip)["blocks"]:
+        for line in block.get("lines", []):
+            for span in line["spans"]:
+                for char in span["chars"]:
+                    if char["c"].isspace():
+                        continue
+                    x0, y0, x1, y1 = (pymupdf.Rect(char["bbox"]) & clip) - (clip.x0, clip.y0, clip.x0, clip.y0)
+                    pixels[max(int(y0) - 1, 0):int(y1) + 2, max(int(x0) - 1, 0):int(x1) + 2] = 255
+    ink = pixels.min(axis=2) < 200
+    labels, count = ndimage.label(ndimage.binary_dilation(ink, iterations=2))
+    best = None
+    for index, region in enumerate(ndimage.find_objects(labels), start=1):
+        height, width = region[0].stop - region[0].start, region[1].stop - region[1].start
+        density = ink[region][labels[region] == index].mean()
+        if height >= min_height and width >= min_width and density >= min_density:
+            if best is None or height * width > best[0]:
+                best = (height * width, region)
+    if best is None:
+        return None
+    rows, cols = best[1]
+    return pymupdf.Rect(clip.x0 + cols.start, clip.y0 + rows.start, clip.x0 + cols.stop, clip.y0 + rows.stop)
+
+
+def pdf_checks(path, sections):
+    import pymupdf
+    result = {}
+    try:
+        document = pymupdf.open(path)
+    except Exception:
+        return result
+    flags = pymupdf.TEXT_DEHYPHENATE | pymupdf.TEXT_MEDIABOX_CLIP  # expand ligatures for matching
+    pages = [normalized(page.get_text(flags=flags)) for page in document]
+    result["pdf_pages"] = len(pages)
+    tail = normalized(sections.get("resolutions", "")).split()
+    end_page = None
+    # Find the latest six-word window of the resolutions that the PDF text contains.
+    for stop in range(len(tail), max(len(tail) - 40, 5), -1):
+        window = " ".join(tail[stop - 6:stop])
+        hits = [i for i, page in enumerate(pages) if window in page]
+        if hits:
+            end_page = hits[-1] + 1
+            break
+    if end_page:
+        result["body_end_page"] = end_page
+        result["body_on_first_page"] = end_page == 1
+    label_page = next((i + 1 for i, page in enumerate(document)
+                       if any(REFERENCE_LABEL.match(line) for line in page.get_text(flags=flags).splitlines())), None)
+    if label_page is None:
+        # Without a standalone label, locate the first reference entry instead.
+        head = normalized(sections.get("references", "")).split()
+        for start in range(0, max(len(head) - 6, 0), 3):
+            window = " ".join(head[start:start + 6])
+            hits = [i for i, page in enumerate(pages) if window in page]
+            if hits:
+                label_page = hits[0] + 1
+                break
+    if label_page and end_page:
+        result["references_start_page"] = label_page
+        result["references_after_body"] = label_page > end_page
+    first = document[0]
+    width, height = first.rect.width, first.rect.height
+    top = first.get_text(clip=pymupdf.Rect(0, 0, width, .35 * height))
+    result["pdf_header_fields_found"] = sum(bool(re.search(p, top, re.I)) for p in HEADER_LABELS.values())
+    images = [pymupdf.Rect(info["bbox"]) & first.rect for info in first.get_image_info()]
+    if any(b.width * b.height > .4 * width * height for b in images):
+        result["page_is_image"] = True  # a flattened page hides any emblem; leave the check unknown
+    else:
+        box = emblem_box(first)
+        result["image_top_right"] = box is not None
+        if box is not None:
+            result["top_right_image_box"] = [round(v, 1) for v in box]
+            result["top_right_image_aspect"] = box.width / max(box.height, 1e-6)
+    spans = Counter()
+    for block in first.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            for span in line["spans"]:
+                if span["text"].strip():
+                    spans[span["font"]] += len(span["text"])
+    total = sum(spans.values())
+    named = sum(n for f, n in spans.items() if not f.startswith("CIDFont"))
+    if total and named / total > .5:
+        result["pdf_times_share"] = sum(n for f, n in spans.items() if "times" in f.lower()) / total
+    return result
+
+
+DESCRIPTIONS = {
+    "body_on_first_page": "Four sections end on page 1 (PDF)",
+    "references_after_body": "References start on a later page than the body (PDF)",
+    "times_new_roman": "Times New Roman for at least 90% of body text (PDF fonts; Word if unnamed)",
+    "size_12": "12 pt for at least 90% of body text (Word)",
+    "single_spacing": "Single line spacing (Word; matches 13.8 pt PDF line pitch)",
+    "blank_line_between_paragraphs": "Empty paragraph or at least 10 pt between body paragraphs (Word)",
+    "one_inch_margins": "All margins 1 inch, within 2.5 to 2.6 cm (Word)",
+    "justified": "Justified alignment for at least 90% of body text (Word)",
+    "header_fields": "Country or role, committee, topic and delegate ID labels (Word or PDF top)",
+    "image_top_right": "An emblem in the top-right of page 1, raster or vector (PDF)",
+    "untitled_sections": "No section titles such as \"Introduction\" in the body (Word)",
+    "endnotes": "At least four endnote markers in the body (Word)",
+    "references_label": "A references label or Word endnote list (Word)",
+    "min_sources": "At least eight reference entries (Word)",
+    "third_person": "No first-person pronouns in the body (Word)",
+}
+
+
+def write_report(output, summary, agreement, rows, penalties, comparison):
+    exact = [r for r in rows if isinstance(r.get("header_exact_labels"), bool)]
+    lines = ["# Format rules", "",
+             "Checks follow the AUBMUNC 2026 Delegates' Position Paper Guide and read the original Word and PDF "
+             "files locally. Only measurements and pass/fail values are saved; header text, names and IDs are not.", "",
+             "Each paper gets up to 5 points, one per guide area (page layout, typography, header, structure, "
+             "references). Each area's point is split equally among its checks. The guide does not assign "
+             "points to individual rules, so this weighting is provisional.", "",
+             f"On {agreement['papers']} section-cleared papers in {agreement['committees']} committees, the mean "
+             f"rule score is {agreement['mean_points']:.2f} of 5, against a mean human format label of "
+             f"{agreement['mean_human_format']:.2f}. The within-committee Spearman correlation with the "
+             f"grader-corrected human format label is {agreement['mean_spearman']:.3f} "
+             f"(95% committee bootstrap {agreement['spearman_low']:.3f} to {agreement['spearman_high']:.3f}).", "",
+             "| Check | Rule | Known | Pass rate | Human format gap, pass − fail |",
+             "| --- | --- | ---: | ---: | ---: |"]
+    for r in summary:
+        lines.append(f"| {r['check']} | {DESCRIPTIONS[r['check']]} | {r['known']} | {r['pass_rate']:.0%} | "
+                     f"{r['label_gap_pass_minus_fail']:+.2f} |")
+    lines += ["", "The gap is the mean within-committee-centered human format label of passing papers minus "
+              "failing papers. Checks with few failures (size 12, untitled sections, Times New Roman) have "
+              "large but imprecise gaps.", "",
+              f"{sum(r['header_exact_labels'] for r in exact)} of {len(exact)} papers use the guide's exact header "
+              "labels; the header check also accepts close variants and special-committee role labels.", "",
+              "## Penalties fitted to graders", "",
+              "`format_points_fitted` starts at 5 and deducts a fixed penalty for each failed check. Penalties "
+              "are nonnegative least-squares coefficients of the within-committee human format label on the "
+              "within-committee pass/fail indicators. Unknown checks deduct nothing.", "",
+              f"Fitted on training committees only and scored on held-out committees ({comparison['folds']} folds, "
+              f"{comparison['repeats']} repeats), the mean committee Spearman is {comparison['fitted_spearman']:.3f} "
+              f"({comparison['fitted_low']:.3f} to {comparison['fitted_high']:.3f}), against "
+              f"{comparison['equal_area_spearman']:.3f} for the equal-area points. The paired difference is "
+              f"{comparison['fitted_minus_equal']:+.3f} ({comparison['difference_low']:+.3f} to "
+              f"{comparison['difference_high']:+.3f}). The penalties below are refitted on all committees.", "",
+              "| Check | Points deducted when failed |", "| --- | ---: |"]
+    for check, penalty in sorted(penalties.items(), key=lambda item: -item[1]):
+        lines.append(f"| {check} | {penalty:.2f} |")
+    lines += ["", f"The mean fitted score is {comparison['mean_points']:.2f} of 5. Penalties set the ranking within "
+              "committee; graders' lower average reflects committee leniency and deductions outside these "
+              "rules. Penalties for checks with few failures (untitled sections, size 12, Times New Roman) rest "
+              "on a handful of papers. A zero penalty means graders gave no detectable extra deduction for that "
+              "rule once the others are counted, not that the rule is unimportant.", "",
+              "## Validation", "",
+              "Word and PDF font detection agree on about 98% of papers with named PDF fonts. Papers passing "
+              "the Word single-spacing check render with a 13.8 pt PDF line pitch; failing papers render at "
+              "14.5 to 16 pt. Of papers failing the endnote check, most show no superscript markers on PDF page 1. "
+              "The emblem check matched a hand review of all 48 papers an image-only check had missed.", "",
+              "## Limits", "",
+              "The emblem check does not decide whether the emblem is a coat of arms; coat_of_arms.py classifies "
+              "it with a local CLIP model for review, and no 2026 paper used a flag. "
+              "MLA 9 style and citation validity are not checked. Word's default 8 pt paragraph spacing does not "
+              "count as a skipped line. Legacy .doc files are not parsed, so their Word checks are unknown. "
+              "Human format grades may also reflect penalties outside this list."]
+    (output / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def paper_checks(word, pdf, sections):
+    """Every check for one paper; Word supplies declared formatting, the PDF what graders saw."""
+    row = {}
+    if word is not None and Path(word).exists():
+        row.update(word_checks(word))
+    if pdf is not None and Path(pdf).exists():
+        row.update(pdf_checks(pdf, sections))
+    if "pdf_times_share" in row:
+        # The rendered PDF is what graders saw; Word is used only when the PDF fonts are unnamed.
+        row["font_source"] = "pdf"
+        row["times_new_roman"] = row["pdf_times_share"] >= SHARE
+    elif "times_new_roman" in row:
+        row["font_source"] = "word"
+    if "pdf_header_fields_found" in row:
+        # Headers drawn as images or text boxes can be missing from the Word text but visible in the PDF.
+        row["header_fields"] = max(row.get("header_fields_found", 0), row["pdf_header_fields_found"]) == 4
+    known = [row[c] for c in CHECKS if isinstance(row.get(c), bool)]
+    row["checks_known"] = len(known)
+    row["checks_passed"] = sum(known)
+    row["format_points"] = format_points(row)
+    return row
+
+
+def run(args):
+    output = Path(args.output)
+    output.mkdir(parents=True, exist_ok=True)
+    candidates = read_jsonl(args.candidates)
+    from review_app import manual_check_reasons
+    rows = []
+    for record in candidates:
+        pid = record["paper_id"]
+        word = Path(args.word_dir) / f"{pid}.docx"
+        pdf = Path(args.pdf_dir) / f"{pid}.pdf"
+        row = dict(paper_id=pid, committee=record["committee"], section_cleared=not manual_check_reasons(record),
+                   word_available=word.exists(), pdf_available=pdf.exists())
+        row.update(paper_checks(word, pdf, record.get("sections") or {}))
+        row["format_label"] = record["targets"]["crit5_format"]
+        rows.append(row)
+
+    # How each rule relates to the human format grades, within committee.
+    scored = [r for r in rows if r["section_cleared"]]
+    committees = [r["committee"] for r in scored]
+    label = center_by_group([[r["format_label"]] for r in scored], committees)[:, 0]
+    x = check_matrix(scored)
+    comparison = held_out_comparison(scored, x, label, args.seed)
+    penalties = fit_penalties(x, label, committees)
+    for row, value in zip(rows, deducted_points(check_matrix(rows), penalties)):
+        row["format_points_fitted"] = float(value)
+    fields = list(dict.fromkeys(k for r in rows for k in r))
+    write_csv(output / "checks.csv", rows, fields)
+    write_csv(output / "penalties.csv", [dict(check=c, penalty=float(p)) for c, p in zip(CHECKS, penalties)],
+              ["check", "penalty"])
+    summary = []
+    for check in CHECKS:
+        known = [i for i, r in enumerate(scored) if isinstance(r.get(check), bool)]
+        passed = [i for i in known if scored[i][check]]
+        failed = [i for i in known if not scored[i][check]]
+        summary.append(dict(check=check, known=len(known), pass_rate=len(passed) / len(known) if known else float("nan"),
+                            label_gap_pass_minus_fail=float(label[passed].mean() - label[failed].mean())
+                            if passed and failed else float("nan")))
+    points = np.asarray([r["format_points"] for r in scored])
+    keep = np.isfinite(points)
+    metrics = metrics_by_committee([scored[i] for i in np.flatnonzero(keep)], label[keep], points[keep])
+    values = [m["spearman"] for m in metrics]
+    low, high = bootstrap_interval(values, args.seed, 10000)
+    agreement = dict(papers=int(keep.sum()), committees=len(metrics),
+                     mean_spearman=float(np.nanmean(values)), spearman_low=float(low), spearman_high=float(high),
+                     mean_points=float(points[keep].mean()),
+                     mean_human_format=float(np.mean([r["format_label"] for r in scored])))
+    write_csv(output / "rule_summary.csv", summary, list(summary[0]))
+    fitted = np.asarray([r["format_points_fitted"] for r in scored])
+    comparison["mean_points"] = float(fitted.mean())
+    write_report(output, summary, agreement, rows, dict(zip(CHECKS, penalties.tolist())), comparison)
+    metadata = dict(guide="AUBMUNC 2026 Delegates' Position Paper Guide", groups=GROUPS,
+                    format_points_vs_human_format=agreement, penalties=dict(zip(CHECKS, penalties.tolist())),
+                    fitted_penalties_held_out=comparison,
+                    thresholds=dict(margin_twips=MARGIN_TWIPS, single_line_max=SINGLE_LINE_MAX,
+                                    exact_line_max=EXACT_LINE_MAX, blank_line_twips=BLANK_LINE_TWIPS,
+                                    body_min_words=BODY_MIN_WORDS, min_sources=MIN_SOURCES,
+                                    min_endnotes=MIN_ENDNOTES, share=SHARE),
+                    inputs={args.candidates: hashlib.sha256(Path(args.candidates).read_bytes()).hexdigest()},
+                    notes=["Word supplies declared formatting; the PDF supplies rendered page placement and images.",
+                           "Header labels are detected locally; no header text, names or IDs are written.",
+                           "The top-right emblem is found from rendered ink with text blanked, so raster, tiled and "
+                           "vector emblems count; whether it is a coat of arms is reviewed with coat_of_arms.py.",
+                           "Unknown checks (missing or legacy files, unmatched text) are left blank and excluded "
+                           "from format_points.",
+                           "format_points uses equal guide areas; format_points_fitted uses penalties fitted to "
+                           "graders, which the guide does not define."])
+    (output / "run.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    print(json.dumps(agreement, indent=2))
+    print(json.dumps(comparison, indent=2))
+    print(json.dumps(dict(zip(CHECKS, penalties.round(3).tolist())), indent=2))
+    for r in summary:
+        print(f"{r['check']:32s} known {r['known']:4d}  pass {r['pass_rate']:.2f}  "
+              f"label gap {r['label_gap_pass_minus_fail']:+.2f}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--candidates", default="artifacts/dataset/candidates.jsonl")
+    parser.add_argument("--word-dir", default="data/word")
+    parser.add_argument("--pdf-dir", default="data/pdfs")
+    parser.add_argument("--output", default="artifacts/format")
+    parser.add_argument("--seed", type=int, default=20261029)
+    run(parser.parse_args())
