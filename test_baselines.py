@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 
-from baselines import (balanced_group_folds, center_by_group, extract_features,
-                       fit_ridge, within_committee_permutation_test)
+from baselines import (TARGETS, balanced_group_folds, center_by_group, extract_features,
+                       fit_ridge, special_predictions, within_committee_permutation_test)
 
 
 class BaselineTests(unittest.TestCase):
@@ -51,6 +51,30 @@ class BaselineTests(unittest.TestCase):
         self.assertAlmostEqual(observed, 1.0)
         self.assertLess(high, observed)
         self.assertLessEqual(p_value, 0.02)
+
+    def proposal_data(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=(120, 3))
+        total = x[:, 0] + .1 * rng.normal(size=120)
+        # Criteria share the total's signal at different scales; format is unrelated noise.
+        y = np.column_stack([.15 * total, .2 * total, .2 * total, .4 * total, rng.normal(size=120), total])
+        return x, y, np.ones(120), np.asarray([f"C{i % 6}" for i in range(120)])
+
+    def test_reused_total_rescales_one_prediction_per_criterion(self):
+        x, y, w, groups = self.proposal_data()
+        prediction, chosen = special_predictions("total_reused", x[:100], x[100:], y[:100], w[:100], groups[:100],
+                                                 [0.1, 1], 1)
+        self.assertEqual(prediction.shape, (20, len(TARGETS)))
+        np.testing.assert_allclose(prediction[:, 3] / prediction[:, 5], .4, rtol=.05)
+        self.assertLess(abs(prediction[:, 4]).max(), abs(prediction[:, 5]).max() / 3)
+
+    def test_gradient_boosting_learns_a_threshold(self):
+        x, y, w, groups = self.proposal_data()
+        y = np.column_stack([np.where(x[:, 1] > 0, 1.0, -1.0)] * len(TARGETS))
+        prediction, chosen = special_predictions("handcrafted_gbm", x[:100], x[100:], y[:100], w[:100],
+                                                 groups[:100], [1], 1)
+        self.assertTrue(all(c.startswith("depth") for c in chosen))
+        self.assertGreater(np.corrcoef(prediction[:, 0], y[100:, 0])[0, 1], .9)
 
 
 if __name__ == "__main__":
