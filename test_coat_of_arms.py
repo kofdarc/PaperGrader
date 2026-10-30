@@ -24,6 +24,14 @@ class CountryNameTests(unittest.TestCase):
     def test_names_are_matched_as_whole_words(self):
         self.assertEqual(canonical_country("Arirang TV"), "Arirang Tv")  # contains "iran"
 
+    def test_delegations_and_representations_are_standardised_like_countries(self):
+        for header, expected in [("Delegation: The French Republic", "France"),
+                                 ("Representation: Kingdom of Spain", "Spain")]:
+            document = pymupdf.open()
+            page = document.new_page()
+            page.insert_text((72, 60), header + "\nName of Committee: WHO")
+            self.assertEqual(header_country(page), expected)
+
     def test_outlets_and_clubs_are_never_mapped_to_countries(self):
         for header, expected in [("Country Name: Republic of Portugal", "Portugal"),
                                  ("News Outlet: NHK World-Japan", "Nhk World Japan"),
