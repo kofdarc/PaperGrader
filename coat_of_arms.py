@@ -82,7 +82,8 @@ def header_country(page):
     match = COUNTRY_LABEL.search(text)
     if not match:
         return None
-    if re.match(r"country|name", match["label"], re.I):
+    # A delegation or representation usually is a country; outlets and clubs are kept as written.
+    if re.match(r"country|name|delegation|representation", match["label"], re.I):
         return canonical_country(match["value"])
     return clean_name(match["value"]).title() or None
 
