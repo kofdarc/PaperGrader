@@ -77,3 +77,36 @@ counts correlate about 0.5 with the existing reference-length features.
 .\.venv\Scripts\python.exe citations.py
 .\.venv\Scripts\python.exe baselines.py --citations artifacts/citations/features.csv --output artifacts/baselines/citations --alphas 0.1,1,10,100,1000,10000 --skip-proposal-baselines
 ```
+
+## Narrow checklist questions (pilot)
+
+`slm_extract.py` asks the same Qwen2.5-3B six narrow questions from the guide-based checklist on 20
+random International Monetary Fund papers (seed 20261030), instead of a grade. Each counted item
+must come with a quote sharing at least 75% of its words with the section, and duplicates count
+once. The questions are introduction stance, national actions, international actions,
+recommendations, and how many recommendations include oversight or a risk with a response.
+
+The reference labels came from Claude (claude.ai) using a fixed prompt with the same definitions, not
+from a person, so this measures agreement with a stronger model.
+
+| Question | Reference mean | Qwen mean | Exact | Within one | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Introduction stance (0/1) | 0.60 | 0.04 | accuracy 0.45 | | 0.34 |
+| National actions | 3.50 | 3.85 | 0.55 | 0.70 | 0.64 |
+| International actions | 2.60 | 4.30 | 0.25 | 0.60 | 0.14 |
+| Recommendations | 4.30 | 5.70 | 0.25 | 0.60 | 0.21 |
+| With oversight | 2.10 | 0.70 | 0.25 | 0.50 | 0.35 |
+| With risk | 2.35 | 0.20 | 0.10 | 0.35 | 0.23 |
+
+Only national actions is usable. Qwen overcounts international actions and recommendations. It
+lists named organisations and already-taken measures, for example three "recommendations" for a
+paper whose solutions section only lists past national policy. It also rarely grants oversight or
+risk. The stance question answered No on almost every paper. A reworded question ("does this
+introduction say what the country supports, believes, proposes or is committed to") reached
+accuracy 0.70 and Spearman 0.58. Always answering Yes scores 0.60, and the wording was chosen on
+these same 20 papers, so the gain is small and optimistic.
+
+```powershell
+.\.venv\Scripts\python.exe slm_extract.py run --offline
+.\.venv\Scripts\python.exe slm_extract.py compare --labels artifacts/slm_extract/labels.csv
+```

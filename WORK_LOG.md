@@ -883,3 +883,157 @@ boosting settings were chosen by an inner 4-fold committee split of the training
 committees only. The final model refits on all 683 section-cleared papers, so its
 expected accuracy is the cross-validated estimate. Models were compared on these
 same committees, so a clean test needs the next conference.
+
+## 30–31 October 2026
+
+This session tested alternatives to the deployed hand-crafted ridge model. Full results and
+reproduction commands are in `docs/model_alternatives.md`. All of it is exploratory, because every
+run reused the committees from model selection.
+
+### What the deployed model is
+
+The deployed model is linear. It is ridge regression on 15 hand-crafted counts: words per section
+and overall, sentence count, mean word length, lexical diversity, digit count, treaty, UN-body and
+proposal mentions, and reference length, URL and entry counts. Each criterion and the total gets
+its own model. Features and targets are centred within each committee, and the model is trained
+against the grader-corrected scores. It is supervised: nothing is learned without grades. "Hand-
+crafted" means a person chose what to count, rather than having a network learn the features.
+
+### bge-m3 embeddings
+
+You asked to try an encoder other than MiniLM. `embeddings.py` gained `--model`, `--revision` and
+`--output`, and was run with `BAAI/bge-m3`, which reads each whole section in one pass.
+
+| Model | Total Spearman | Change from hand-crafted (0.648) |
+| --- | ---: | --- |
+| bge-m3 alone | 0.626 | |
+| bge-m3 + hand-crafted | 0.638 | -0.009 (-0.059 to +0.032) |
+| MiniLM + hand-crafted | 0.664 | +0.016 (-0.028 to +0.060) |
+
+bge-m3 did not help.
+
+### Local small language model as a grader
+
+You asked to test option 3, a local small language model grading against the rubric, on one
+committee only. `slm_grade.py` runs Qwen2.5-3B-Instruct on the CPU with the `gemini_compare.py`
+rubric wording. It takes about 24 s per paper. `scripts/slm_one_committee.py` compares it on the
+International Monetary Fund's 46 papers:
+
+- On the content total, it scored 0.225 against the corrected labels. The ridge model scored 0.547.
+- Against the other two graders, it scored 0.214. A single human scored 0.566.
+
+Its scores bunch near the top (median 82.8 of 95). A 3B model cannot grade the rubric. Gemini,
+which matched the ridge model, is much larger.
+
+### Endnote placement
+
+You noted that endnote marks appear in the Word files but are lost during extraction. `citations.py`
+reads the marks from each Word file. These are Word note references and typed superscript numbers.
+It then assigns each marked sentence to its section.
+
+- 563 of 690 Word papers have marks, with a median of 9.
+- It builds 13 features: notes per section, the share of each section's sentences that are cited,
+  and the cited share of factual national and international sentences. The last one measures the
+  guide's rule that every action needs an endnote.
+- `baselines.py --citations` adds these features. Alone they score 0.383 on the total. Added to
+  hand-crafted, the total is 0.656 (+0.008, -0.005 to +0.021).
+- The largest gains are on national (+0.012) and international (+0.015). Neither is established.
+- Mark counts correlate about 0.5 with the existing reference-length features.
+
+`test_citations.py` covers the reader with four tests.
+
+### Recommendation and commit
+
+You asked what to do next. I recommended four steps:
+
+1. Stop chasing Spearman. Further gains are below what 24 committees can detect. Instead, finish
+   Stage 0 of `docs/decision_case.md`: the padding test, CPU timing, flag precision and the freeze.
+2. Use the guide's rules as feedback for chairs.
+3. Pilot narrow language-model questions on about 20 papers against hand labels.
+4. Commit everything, including the negative results.
+
+You asked to commit and then do step 3. Commit d44e820 on the new branch `model-alternatives` records
+the bge-m3, SLM grader and endnote work. Uncommitted changes from another session (README, this log,
+`gemini_compare.py` and its test) were left out of that commit.
+
+### Narrow-question pilot (in progress)
+
+`slm_extract.py` asks Qwen2.5-3B six narrow questions from your guide-based checklist:
+
+- whether the introduction states the country's position
+- how many concrete national actions there are
+- how many international actions there are
+- how many recommendations there are
+- how many of those recommendations include oversight
+- how many of those recommendations name a risk
+
+Each counted item must come with a quote. The quote must share at least 75% of its words with the
+section, and duplicate quotes count once. Without these checks, unsupported items would count.
+
+Three prompt designs failed before the current one:
+
+- The model wrote malformed JSON. It now writes one line per item.
+- Exact four-word quotes rejected light paraphrases. The rule is now 75% shared words.
+- Asked inside the list, oversight and risk came back "yes" for every item. Each is now a separate
+  yes/no question.
+
+`test_slm_extract.py` has four tests. The sample is 20 random IMF papers (seed 20261030).
+
+The first run was stopped by Claude Code after 9 of 20 papers because the computer was low on
+memory. The model needs about 12 GB. The run was not at fault. On your "continue" it was restarted,
+with 13.3 GB free, and resumes from the saved papers.
+
+For the reference answers, you asked for a prompt to give Claude instead of labelling by hand.
+`artifacts/slm_extract/review_packet.txt` holds the sections of the 20 papers. It is git-ignored and
+must not be published. Two cautions:
+
+- Pasting the packet into Claude sends student papers to an outside service, as the Gemini
+  comparison did. The deployed tool must still run locally.
+- Claude's labels are a reference from a stronger model, not hand labels. Checking a few of its
+  answers yourself, using the quotes it gives, keeps the comparison honest.
+
+Still to do:
+
+- Finish the run.
+- Save the labels as `labels.csv`.
+- Run `slm_extract.py compare --labels labels.csv`.
+- Record the agreement here.
+- Commit the pilot.
+
+### Narrow-question pilot results (31 October)
+
+The run finished all 20 papers. You supplied labels from Claude, made with the prompt above. They are
+saved as `artifacts/slm_extract/labels.csv`. You did not say whether you corrected any of them, so the
+comparison measures how far Qwen agrees with Claude.
+
+| Question | Claude mean | Qwen mean | Exact | Within one | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Introduction stance (0/1) | 0.60 | 0.04 | accuracy 0.45 | | 0.34 |
+| National actions | 3.50 | 3.85 | 0.55 | 0.70 | 0.64 |
+| International actions | 2.60 | 4.30 | 0.25 | 0.60 | 0.14 |
+| Recommendations | 4.30 | 5.70 | 0.25 | 0.60 | 0.21 |
+| With oversight | 2.10 | 0.70 | 0.25 | 0.50 | 0.35 |
+| With risk | 2.35 | 0.20 | 0.10 | 0.35 | 0.23 |
+
+Only the national action count is close enough to use.
+
+- Qwen overcounts international actions and recommendations. P0508's solutions section only lists
+  measures Mexico had already taken. Claude counted 0 recommendations; Qwen counted 3.
+- It almost never credits oversight or risk.
+- It answered No on the stance question for 18 of 20 papers, including P0165 ("The Portuguese
+  Republic is committed to supporting stronger financial oversight").
+
+Two rewordings of the stance question were tried on the same 20 introductions:
+
+- Asking what the country "supports, believes, proposes or is committed to" reached accuracy 0.70
+  and Spearman 0.58.
+- Asking for a stance sentence with examples reached 0.60 and 0.55.
+
+Always answering Yes would score 0.60, and the wording was chosen on these papers, so it is not a
+real improvement. The committed code still uses the original question, so the results above
+reproduce.
+
+Conclusion: a 3B local model cannot reliably answer the checklist questions, apart from counting
+national actions. This matches the grading result. Checklist feedback for chairs should come from
+rules, such as sentence counts, endnote coverage and source counts, or from a larger local model,
+tested the same way.
