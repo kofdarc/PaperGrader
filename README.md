@@ -634,16 +634,18 @@ at a time.
 ## Gemini comparison
 
 ```powershell
-.\.venv\Scripts\python.exe gemini_compare.py --size 10 --seed 20261030
+.\.venv\Scripts\python.exe gemini_compare.py --committees 10 --per-committee 12 --seed 20261030
 ```
 
-`gemini_compare.py` picks one standard committee at random, then a random sample
-of its section-cleared papers. For each paper, Gemini checks the local section
-split, using the same paragraph split as `gemini_review.py`, and grades the four
+`gemini_compare.py` picks standard committees at random, then random
+section-cleared papers from each. For each paper, Gemini checks the local section
+split, using the same paragraph split and validation as `gemini_review.py`, and grades the four
 content sections against the 2026 criterion maximums (15 / 20 / 20 / 40). No
 official criterion descriptors are on file, so the rubric wording comes from the
 criterion names. Gemini receives only the four body sections plus the committee,
-topic and country. Its rankings are compared with the model's committee-held-out
-predictions and the grader-corrected labels. Results go to `artifacts/gemini_compare/`.
+topic and country. Within each committee, its rankings are compared with the model's
+committee-held-out predictions and the grader-corrected labels, and, as in
+`benchmark.py`, with a single held-out human against the other graders' mean.
+Results go to `artifacts/gemini_compare/`.
 Gemini's reasons are saved there, and the script does not print them. Requests use
 the Gemini API key in `.env` and count against that account's quota.

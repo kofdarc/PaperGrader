@@ -1,4 +1,4 @@
-"""Small check of Gemini against the model and the chairs on randomly chosen papers from one committee.
+"""Check Gemini against the model and the chairs on random papers from random committees.
 
 For each paper Gemini (1) checks the local section split, using gemini_review.py's paragraph split, and
 (2) grades the four content sections against the AUBMUNC 2026 criterion maxima. The rubric wording is
@@ -6,9 +6,14 @@ written from the criterion names, because no official descriptors are on file. F
 rules. Gemini receives only the four body sections plus the committee, topic and country: no header,
 grades, grader IDs or file paths.
 
-The three scorers are compared by rank within the sample: Gemini's content total, the model's
-committee-held-out prediction (averaged over repeats, so the model never saw this committee), and the
-grader-corrected label. Papers come from one committee because the model only ranks within a committee.
+The model only ranks within a committee, so papers are sampled per committee and every comparison is a
+within-committee rank correlation, averaged over committees with committee-bootstrap intervals:
+
+- Gemini, the model and the grader-corrected label against each other, on the content total and on each
+  criterion. The model's scores are committee-held-out predictions averaged over repeats.
+- Gemini, the model and one held-out human against the mean of the other graders, as in benchmark.py,
+  so Gemini is judged against the human it might stand in for.
+
 Gemini's reasons are saved to the output folder and never printed.
 """
 
@@ -22,12 +27,13 @@ from pathlib import Path
 
 import numpy as np
 
-from baselines import spearman
-from benchmark import averaged_predictions
+from baselines import bootstrap_interval, spearman, write_csv
+from benchmark import averaged_predictions, grader_correlations
 from error_analysis import SPECIAL_COMMITTEES
-from gemini_review import (DEFAULT_MODEL, build_result, current_result, load_key, payload, read_records,
-                           request_review)
-from papergrader import DEFAULT_MAX
+from gemini_review import (DEFAULT_MODEL, APIError, build_result, current_result, load_key, paragraphs, payload,
+                           read_records, request_review, validate_split)
+from papergrader import DEFAULT_MAX, inspect, read_csv
+from reliability import human_references
 from review_app import manual_check_reasons
 
 CONTENT = ["crit1_intro", "crit2_national", "crit3_international", "crit4_resolutions"]
@@ -82,25 +88,58 @@ def validate_grade(value):
     return scores
 
 
-def choose(records, committees_allowed, size, seed):
+def choose(records, committees_allowed, committees, per_committee, seed):
+    """Random committees with enough section-cleared papers, then random papers within each."""
     by_committee = defaultdict(list)
     for record in records:
         if record["committee"] in committees_allowed and not manual_check_reasons(record):
             by_committee[record["committee"]].append(record)
     rng = random.Random(seed)
-    committee = rng.choice(sorted(c for c, members in by_committee.items() if len(members) >= size))
-    return committee, rng.sample(sorted(by_committee[committee], key=lambda r: r["paper_id"]), size)
+    names = sorted(c for c, members in by_committee.items() if len(members) >= per_committee)
+    chosen = rng.sample(names, min(committees, len(names)))
+    return {c: rng.sample(sorted(by_committee[c], key=lambda r: r["paper_id"]), per_committee) for c in chosen}
 
 
-def labels(path, pids):
-    """Grader-corrected labels (centred within the full committee) and the model's averaged predictions."""
-    actual = defaultdict(dict)
-    with open(path, encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream):
-            if row["paper_id"] in pids and row["model"] == "handcrafted":
-                actual[row["paper_id"]][row["target"]] = float(row["actual_centered"])
-    predicted = averaged_predictions(path, ["handcrafted"])
-    return actual, {pid: {t: predicted[("handcrafted", t, pid)] for t in [*CONTENT, "total"]} for pid in pids}
+def checked_split(record, value, result=None):
+    """gemini_review's validation: an out-of-order or out-of-range split is unusable, not a disagreement."""
+    if result is not None and result.get("status") == "invalid":
+        return result
+    try:
+        validate_split(value, len(paragraphs(record)))
+    except ValueError as exc:
+        return dict(status="invalid", summary=f"Gemini's split was unusable: {exc}.", issues=[], split=value)
+    return result if result is not None else build_result(record, value)
+
+
+def ask(key, model, body, waits=(60, 120, 240)):
+    """request_review, waiting out rate limits instead of stopping the run."""
+    for wait in (*waits, None):
+        try:
+            return request_review(key, model, body)[0]
+        except APIError as exc:
+            if exc.status != 429 or wait is None:
+                raise
+            print(f"Rate limited; waiting {wait} seconds...", flush=True)
+            time.sleep(wait)
+
+
+def summarise(per_committee, names, baseline, seed, compared=None):
+    """Mean over committees with bootstrap intervals, and each compared name minus the baseline, paired by
+    committee. A committee where a scorer is constant has no correlation and is left out of that mean."""
+    committees = sorted(per_committee)
+    rows = []
+    for j, name in enumerate(names):
+        values = [per_committee[c][name] for c in committees]
+        low, high = bootstrap_interval(values, seed + j, 10000)
+        row = dict(scorer=name, committees=int(np.isfinite(values).sum()), mean=float(np.nanmean(values)),
+                   low=float(low), high=float(high))
+        if name != baseline and name in (compared or names):
+            diffs = [per_committee[c][name] - per_committee[c][baseline] for c in committees]
+            low, high = bootstrap_interval(diffs, seed + j + 50, 10000)
+            row.update(minus=float(np.nanmean(diffs)), minus_low=float(low), minus_high=float(high),
+                       ahead=int(sum(d > 0 for d in diffs if np.isfinite(d))))
+        rows.append(row)
+    return rows
 
 
 def run(args):
@@ -113,79 +152,131 @@ def run(args):
     if Path(args.countries).is_file():
         with open(args.countries, encoding="utf-8", newline="") as stream:
             countries = {r["paper_id"]: r.get("country", "") for r in csv.DictReader(stream)}
-    predicted_ids = set()
     with open(args.predictions, encoding="utf-8", newline="") as stream:
         predicted_ids = {r["paper_id"] for r in csv.DictReader(stream)}
-    standard = {r["committee"] for r in records if r["paper_id"] in predicted_ids} - SPECIAL_COMMITTEES
-    committee, sample = choose([r for r in records if r["paper_id"] in predicted_ids], standard, args.size, args.seed)
-    print(f"Committee chosen at random (seed {args.seed}): {committee}; {len(sample)} papers.", flush=True)
+    usable = [r for r in records if r["paper_id"] in predicted_ids]
+    standard = {r["committee"] for r in usable} - SPECIAL_COMMITTEES
+    sample = choose(usable, standard, args.committees, args.per_committee, args.seed)
+    total = sum(map(len, sample.values()))
+    print(f"{len(sample)} committees chosen at random (seed {args.seed}), {total} papers.", flush=True)
     key = load_key(args.env_file)
     reviews = Path(args.dataset) / "gemini_reviews"
-    rows = []
-    for i, record in enumerate(sample, 1):
-        pid = record["paper_id"]
-        saved_path = output / f"{pid}.json"
-        saved = json.loads(saved_path.read_text(encoding="utf-8")) if saved_path.is_file() else {}
-        cached = reviews / f"{pid}.json"
-        if saved.get("split_sha") == [record["text_sha256"], record["sections_sha256"]] and saved.get("split"):
-            split = saved["split"]
-        elif cached.is_file() and current_result(json.loads(cached.read_text(encoding="utf-8")), record, args.model):
-            split = json.loads(cached.read_text(encoding="utf-8"))["result"]
-        else:
-            split = build_result(record, request_review(key, args.model, payload(record))[0])
-            time.sleep(args.pause)
-        if saved.get("grade_version") == VERSION and saved.get("grade_sha") == record["sections_sha256"] \
-                and saved.get("model") == args.model:
-            grade = saved["grade"]
-        else:
-            value = request_review(key, args.model, grade_payload(record, topics.get(pid, ""), countries.get(pid)))[0]
-            grade = dict(scores=validate_grade(value),
-                         reasons={t: str(value.get(f"{SECTION_OF[t]}_reason", ""))[:500] for t in CONTENT})
-            time.sleep(args.pause)
-        saved_path.write_text(json.dumps(dict(
-            paper_id=pid, committee=committee, model=args.model, split_sha=[record["text_sha256"], record["sections_sha256"]],
-            split=split, grade_version=VERSION, grade_sha=record["sections_sha256"], grade=grade),
-            ensure_ascii=False, indent=2), encoding="utf-8")
-        rows.append(dict(paper_id=pid, split_status=split["status"],
-                         split_sections=" ".join(issue["section"] for issue in split.get("issues", [])),
-                         **{f"gemini_{t}": grade["scores"][t] for t in CONTENT},
-                         gemini_content=sum(grade["scores"].values())))
-        print(f"{i}/{len(sample)} {pid}: split {split['status']}, Gemini content {rows[-1]['gemini_content']}/85",
-              flush=True)
+    rows, done = [], 0
+    for committee, members in sample.items():
+        for record in members:
+            done += 1
+            pid = record["paper_id"]
+            saved_path = output / f"{pid}.json"
+            saved = json.loads(saved_path.read_text(encoding="utf-8")) if saved_path.is_file() else {}
+            cached = reviews / f"{pid}.json"
+            if saved.get("split_sha") == [record["text_sha256"], record["sections_sha256"]] and saved.get("split"):
+                split = checked_split(record, saved["split"].get("split"), saved["split"])
+            elif cached.is_file() and current_result(json.loads(cached.read_text(encoding="utf-8")), record, args.model):
+                split = json.loads(cached.read_text(encoding="utf-8"))["result"]
+            else:
+                value = ask(key, args.model, payload(record))
+                split = checked_split(record, value)
+                time.sleep(args.pause)
+            if saved.get("grade_version") == VERSION and saved.get("grade_sha") == record["sections_sha256"] \
+                    and saved.get("model") == args.model:
+                grade = saved["grade"]
+            else:
+                value = ask(key, args.model, grade_payload(record, topics.get(pid, ""), countries.get(pid)))
+                grade = dict(scores=validate_grade(value),
+                             reasons={t: str(value.get(f"{SECTION_OF[t]}_reason", ""))[:500] for t in CONTENT})
+                time.sleep(args.pause)
+            saved_path.write_text(json.dumps(dict(
+                paper_id=pid, committee=committee, model=args.model,
+                split_sha=[record["text_sha256"], record["sections_sha256"]], split=split,
+                grade_version=VERSION, grade_sha=record["sections_sha256"], grade=grade),
+                ensure_ascii=False, indent=2), encoding="utf-8")
+            rows.append(dict(paper_id=pid, committee=committee, split_status=split["status"],
+                             split_sections=" ".join(issue["section"] for issue in split.get("issues", [])),
+                             gemini=grade["scores"]))
+            print(f"{done}/{total} {pid}: split {split['status']}, Gemini content {sum(grade['scores'].values())}/85",
+                  flush=True)
+    analyse(args, output, rows)
 
-    pids = [r["paper_id"] for r in rows]
-    actual, predicted = labels(args.predictions, set(pids))
+
+def analyse(args, output, rows):
+    pids = {r["paper_id"] for r in rows}
+    actual = defaultdict(dict)
+    with open(args.predictions, encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row["paper_id"] in pids and row["model"] == "handcrafted":
+                actual[row["paper_id"]][row["target"]] = float(row["actual_centered"])
+    predictions = averaged_predictions(args.predictions, ["handcrafted"])
+    targets = [*CONTENT, "content"]
+    scores = defaultdict(dict)
     for row in rows:
         pid = row["paper_id"]
-        row.update(chairs_content=sum(actual[pid][t] for t in CONTENT), chairs_total=actual[pid]["total"],
-                   model_content=sum(predicted[pid][t] for t in CONTENT), model_total=predicted[pid]["total"])
-    scorers = ["gemini_content", "model_content", "chairs_content"]
-    ranks = {s: (-np.asarray([r[s] for r in rows])).argsort().argsort() + 1 for s in scorers}
-    for i, row in enumerate(rows):
-        row.update({f"{s.split('_')[0]}_rank": int(ranks[s][i]) for s in scorers})
-    agreement = {}
-    for a, b in [("gemini", "model"), ("gemini", "chairs"), ("model", "chairs")]:
-        agreement[f"{a}_vs_{b}_content"] = float(spearman([r[f"{a}_content"] for r in rows], [r[f"{b}_content"] for r in rows]))
         for t in CONTENT:
-            left = [r[f"gemini_{t}"] for r in rows] if a == "gemini" else [predicted[r["paper_id"]][t] for r in rows]
-            right = ([actual[r["paper_id"]][t] for r in rows] if b == "chairs" else [predicted[r["paper_id"]][t] for r in rows])
-            agreement[f"{a}_vs_{b}_{t}"] = float(spearman(left, right))
-    fields = ["paper_id", "split_status", "split_sections", "gemini_rank", "model_rank", "chairs_rank",
-              *[f"gemini_{t}" for t in CONTENT], "gemini_content", "model_content", "chairs_content", "chairs_total",
-              "model_total"]
-    with open(output / "comparison.csv", "w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(sorted(rows, key=lambda r: r["chairs_rank"]))
-    summary = dict(committee=committee, seed=args.seed, model=args.model, papers=len(rows), rubric_max=DEFAULT_MAX[:4],
-                   split_statuses={s: sum(r["split_status"] == s for r in rows) for s in {r["split_status"] for r in rows}},
-                   spearman=agreement)
+            scores[pid][("gemini", t)] = row["gemini"][t]
+            scores[pid][("model", t)] = predictions[("handcrafted", t, pid)]
+            scores[pid][("chairs", t)] = actual[pid][t]
+        for scorer in ["gemini", "model", "chairs"]:
+            scores[pid][(scorer, "content")] = sum(scores[pid][(scorer, t)] for t in CONTENT)
+
+    # 1. Gemini, the model and the chairs' corrected labels against each other, within each committee.
+    pairs = [("gemini", "chairs"), ("model", "chairs"), ("gemini", "model")]
+    by_committee = defaultdict(list)
+    for row in rows:
+        by_committee[row["committee"]].append(row["paper_id"])
+    agreement, committee_rows = [], []
+    for i, target in enumerate(targets):
+        per_committee = {}
+        for committee, members in by_committee.items():
+            per_committee[committee] = {f"{a}_vs_{b}": float(spearman([scores[p][(a, target)] for p in members],
+                                                                    [scores[p][(b, target)] for p in members]))
+                                        for a, b in pairs}
+            committee_rows.append(dict(target=target, committee=committee, papers=len(members), **per_committee[committee]))
+        for row in summarise(per_committee, [f"{a}_vs_{b}" for a, b in pairs], "model_vs_chairs", args.seed + 100 * i,
+                             compared=["gemini_vs_chairs"]):
+            agreement.append(dict(target=target, **row))
+
+    # 2. One held-out human, the model and Gemini against the mean of the other graders.
+    _, valid = inspect(read_csv(Path(args.data) / "grades.csv"), read_csv(Path(args.data) / "papers.csv"))
+    comparisons, _ = human_references([(r, v) for r, v in valid if any(v)])
+    held = [r for r in comparisons if r["paper_id"] in pids and r["peer_count"] >= 2]
+    benchmark = []
+    for i, target in enumerate(targets):
+        index = CONTENT.index(target) if target in CONTENT else slice(0, 4)
+        truth = np.asarray([np.sum(r["raw_peer"][index]) for r in held])
+        held_scores = {"human": np.asarray([np.sum(r["human"][index]) for r in held]),
+                       "model": np.asarray([scores[r["paper_id"]][("model", target)] for r in held]),
+                       "gemini": np.asarray([scores[r["paper_id"]][("gemini", target)] for r in held])}
+        per_committee = grader_correlations(held, truth, held_scores)
+        for row in summarise(per_committee, ["human", "model", "gemini"], "human", args.seed + 1000 + 100 * i):
+            benchmark.append(dict(target=target, assessments=len(held), **row))
+
+    fields = ["target", "scorer", "committees", "mean", "low", "high", "minus", "minus_low", "minus_high", "ahead"]
+    write_csv(output / "agreement.csv", agreement, fields)
+    write_csv(output / "benchmark.csv", benchmark, ["target", "assessments", *fields[1:]])
+    write_csv(output / "committees.csv", committee_rows, ["target", "committee", "papers", *[f"{a}_vs_{b}" for a, b in pairs]])
+    write_csv(output / "papers.csv", [dict(paper_id=r["paper_id"], committee=r["committee"], split_status=r["split_status"],
+                                           split_sections=r["split_sections"],
+                                           **{f"gemini_{t}": r["gemini"][t] for t in CONTENT},
+                                           **{f"{s}_content": scores[r["paper_id"]][(s, "content")]
+                                              for s in ["gemini", "model", "chairs"]}) for r in rows],
+              ["paper_id", "committee", "split_status", "split_sections", *[f"gemini_{t}" for t in CONTENT],
+               "gemini_content", "model_content", "chairs_content"])
+    statuses = defaultdict(int)
+    for row in rows:
+        statuses[row["split_status"]] += 1
+    summary = dict(committees=sorted(by_committee), seed=args.seed, model=args.model, papers=len(rows),
+                   per_committee=args.per_committee, rubric_max=DEFAULT_MAX[:4], split_statuses=dict(statuses),
+                   held_out_assessments=len(held))
     (output / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    for row in sorted(rows, key=lambda r: r["chairs_rank"]):
-        print(f"{row['paper_id']}  chairs {row['chairs_rank']:>2}  model {row['model_rank']:>2}  gemini {row['gemini_rank']:>2}"
-              f"  gemini {row['gemini_content']:>2}/85 ({', '.join(str(row[f'gemini_{t}']) for t in CONTENT)})"
-              f"  split {row['split_status']}{' [' + row['split_sections'] + ']' if row['split_sections'] else ''}")
+    show = lambda r: (f"{r['target']:20s} {r['scorer']:16s} {r['mean']:+.3f} [{r['low']:+.3f}, {r['high']:+.3f}]"
+                      + (f"  minus baseline {r['minus']:+.3f} [{r['minus_low']:+.3f}, {r['minus_high']:+.3f}] "
+                         f"ahead {r['ahead']}/{r['committees']}" if "minus" in r else ""))
+    print("\nWithin-committee Spearman (differences are from model_vs_chairs):")
+    for r in agreement:
+        print(show(r))
+    print("\nAgainst the other graders' mean (differences are from the held-out human):")
+    for r in benchmark:
+        print(show(r))
 
 
 if __name__ == "__main__":
@@ -196,7 +287,8 @@ if __name__ == "__main__":
     parser.add_argument("--predictions", default="artifacts/baselines/minilm/predictions.csv")
     parser.add_argument("--env-file", default=".env")
     parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--size", type=int, default=10)
+    parser.add_argument("--committees", type=int, default=10)
+    parser.add_argument("--per-committee", type=int, default=12)
     parser.add_argument("--seed", type=int, default=20261030)
     parser.add_argument("--pause", type=float, default=2)
     parser.add_argument("--output", default="artifacts/gemini_compare")

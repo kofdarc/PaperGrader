@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from gemini_compare import CONTENT, choose, grade_payload, validate_grade
+from gemini_compare import CONTENT, choose, grade_payload, summarise, validate_grade
 
 
 def record(pid, committee, method="ordered_paragraphs"):
@@ -25,13 +25,23 @@ class GeminiCompareTests(unittest.TestCase):
         self.assertEqual(set(sent["sections"]), {"introduction", "national", "international", "resolutions"})
         self.assertIn("0-40", body["systemInstruction"]["parts"][0]["text"])
 
-    def test_sample_comes_from_one_allowed_committee_and_is_repeatable(self):
-        records = [record(f"P{i}", "A" if i < 12 else "B") for i in range(20)]
-        committee, sample = choose(records, {"A"}, 10, seed=3)
-        self.assertEqual(committee, "A")
-        self.assertEqual(len({r["paper_id"] for r in sample}), 10)
-        self.assertEqual([r["paper_id"] for r in sample], [r["paper_id"] for r in choose(records, {"A"}, 10, 3)[1]])
+    def test_samples_come_from_allowed_committees_and_are_repeatable(self):
+        records = [record(f"P{i}", "ABC"[i // 12]) for i in range(36)] + [record("Q1", "D")]
+        sample = choose(records, {"A", "B", "D"}, committees=5, per_committee=10, seed=3)
+        self.assertEqual(sorted(sample), ["A", "B"])  # C is not allowed; D is too small
+        self.assertTrue(all(len({r["paper_id"] for r in members}) == 10 for members in sample.values()))
+        again = choose(records, {"A", "B", "D"}, committees=5, per_committee=10, seed=3)
+        self.assertEqual({c: [r["paper_id"] for r in m] for c, m in sample.items()},
+                         {c: [r["paper_id"] for r in m] for c, m in again.items()})
         self.assertEqual(len(CONTENT), 4)
+
+    def test_summary_skips_committees_without_a_correlation(self):
+        per_committee = {"A": dict(x=0.5, y=0.2), "B": dict(x=float("nan"), y=0.4), "C": dict(x=0.7, y=0.3)}
+        rows = {r["scorer"]: r for r in summarise(per_committee, ["x", "y"], "y", seed=1)}
+        self.assertAlmostEqual(rows["x"]["mean"], 0.6)
+        self.assertEqual(rows["x"]["committees"], 2)
+        self.assertAlmostEqual(rows["x"]["minus"], 0.35)
+        self.assertNotIn("minus", rows["y"])
 
 
 if __name__ == "__main__":
