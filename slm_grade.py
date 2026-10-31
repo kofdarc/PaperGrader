@@ -52,13 +52,20 @@ def prompt(record, section, topic, country):
             f"Rating (1-9):")
 
 
-def score_papers(args, records, topics, countries):
+def load_model(args):
+    """Local tokenizer and frozen model on CPU; weights cache under artifacts/models."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     torch.set_num_threads(args.threads)
     kwargs = dict(revision=args.revision, cache_dir="artifacts/models", local_files_only=args.offline)
     tokenizer = AutoTokenizer.from_pretrained(args.model, **kwargs)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32, **kwargs).eval()
+    return tokenizer, model
+
+
+def score_papers(args, records, topics, countries):
+    import torch
+    tokenizer, model = load_model(args)
     digits = [tokenizer.encode(str(d), add_special_tokens=False) for d in range(1, 10)]
     if any(len(d) != 1 for d in digits):
         raise ValueError("Digits are not single tokens for this tokenizer")
