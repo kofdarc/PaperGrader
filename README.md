@@ -135,8 +135,12 @@ proposed pilot.
 Python 3.10+.
 
 ```bash
-python -m pip install -r requirements-analysis.txt -r requirements-text.txt
+python -m pip install -r requirements-analysis.txt
 ```
+
+OCR for scanned papers is optional (`requirements-text.txt`). Its `rapidocr-onnxruntime`
+pin currently cannot be installed on Python 3.13, so use Python 3.10–3.12 for it.
+
 
 ```bash
 python -m unittest -v
@@ -175,7 +179,7 @@ documented in the **[technical guide](docs/TECHNICAL.md)**.
 | `reliability.py`, `benchmark.py`, `error_analysis.py` | Label reliability, model vs human benchmark, subgroup errors |
 | `gemini_review.py` | Optional second-opinion review of section splits ([guide](GEMINI_REVIEW.md)) |
 | `notebooks/` | Grade analytics notebook (runs in Colab) |
-| `docs/` | Technical guide, decision case, images |
+| `docs/` | Technical guide, decision case, [course project brief](docs/EECE490_Project_Announcement.pdf), images |
 
 ## Privacy and limits
 
