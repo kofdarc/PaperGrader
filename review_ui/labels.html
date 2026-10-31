@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PaperGrader label check</title><script src="/labels.js"></script><link rel="stylesheet" href="/style.css"></head>
+<body data-ui>
+<header class="topbar"><div class="brand"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 1h14l6 6v22H3zM17 1v7h6M7 13h12M7 17h12M7 21h9"/></svg>PaperGrader <span>Check Claude’s labels</span></div><div class="topbar-actions"><a href="/">Section review</a><button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button><div id="progress">Loading…</div></div></header>
+<div class="app-shell">
+<aside id="queue"><div class="queue-tools"><label for="filter">Papers</label><select id="filter"><option value="all">All pilot papers</option><option value="pending">Not yet checked</option><option value="done">Checked</option><option value="changed">Checked, with changes</option></select><p id="queue-count" class="muted"></p></div><nav id="paper-list" aria-label="Pilot papers"></nav><div class="local-note">Local only. Answers save to artifacts/slm_extract/labels_reviewed.csv.</div></aside>
+<main id="workspace"><div id="load-error" role="alert" hidden></div>
+<section class="paper-header"><div><button id="queue-toggle" class="mobile-control">Papers</button><h1 id="paper-title">Label check</h1><dl class="paper-context"><div><dt>Committee</dt><dd id="committee"></dd></div><div><dt>Topic</dt><dd id="topic"></dd></div></dl></div><div class="paper-actions"><button id="previous">Previous</button><button id="next">Next</button></div></section>
+<p id="review-state" role="status"></p>
+<div class="question">Claude’s answers are filled in. Read each section and change any answer you disagree with.</div>
+<div id="label-blocks"></div>
+<section class="review-panel"><div><h2>Your check</h2><p class="muted">Confirming saves every answer on this paper, changed or not. You can come back and change it later.</p></div><form id="label-form"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" maxlength="2000" placeholder="For example: Claude counted the IMF loan twice."></textarea><div class="save-row"><p id="save-status" role="status"></p><div class="save-actions"><button type="submit" id="save">Confirm</button><button type="submit" id="save-next" class="primary">Confirm &amp; next unchecked</button></div></div></form></section>
+</main></div>
+</body></html>
