@@ -30,7 +30,7 @@ ranks papers **within one committee** and raises flags for a human to check.
 
 ## What it does
 
-| | |
+| Feature | What it does |
 | --- | --- |
 | 🧾 **Extracts and splits papers** | Reads Word and PDF files, then splits each paper into the four rubric sections plus sources. OCR is used for scanned papers. |
 | 🔒 **Protects delegate privacy** | Redacts names, IDs, emails and phone numbers locally. File names are anonymised (`P0123`), and nothing is uploaded. |
