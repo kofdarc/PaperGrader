@@ -1,12 +1,14 @@
 # EECE 490/690 course materials (Fall 2026–27)
 
-Lecture slides and notes by Dr. Ammar Mohanna, kept here as **plain-text Markdown** so
-people and coding agents can read and search them. Each file has one `## Page N`
-section per slide or page. Figures, plots and images are not included.
+The available lecture slides and notes by Dr. Ammar Mohanna are included as both
+original PDFs and **plain-text Markdown** so people and coding agents can read and
+search the material. Each Markdown file has one `## Page N` section per slide or
+page. The PDFs preserve the original figures, plots, and images that are not included
+in the Markdown text.
 
-The original PDFs (about 71 MB) are not committed. A local copy can sit next to each
-`.md` file, and `.gitignore` excludes it. The originals are in the course folder on
-John's OneDrive: `UNIVERSIDAD/EECE/490-690/<chapter>/<file>.pdf`.
+This directory contains the 17 lecture and notes PDFs represented in the table below
+(about 71 MB), alongside their Markdown text extractions. C2's slides are image-based,
+so its OCR text may contain misread or merged words; use the PDF for the original.
 
 | Chapter | File | Pages | Text source |
 | --- | --- | ---: | --- |
