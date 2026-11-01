@@ -159,6 +159,11 @@ Open the review workspace on an existing dataset:
 python review_app.py
 ```
 
+For a guided tour of the whole project in charts, open
+[`notebooks/PaperGrader_Visual_Workbook.ipynb`](notebooks/PaperGrader_Visual_Workbook.ipynb) in Google Colab
+and choose **Runtime → Run all**. It needs no data or keys: Part A charts the real aggregate results, and
+Part B rebuilds each method live on a simulated cohort. Rebuild it with `python scripts/build_visual_workbook.py --execute`.
+
 Every step, including dataset building, OCR, embeddings, reliability and benchmarks, is
 documented in the **[technical guide](docs/TECHNICAL.md)**.
 
@@ -174,7 +179,7 @@ documented in the **[technical guide](docs/TECHNICAL.md)**.
 | `format_rules.py`, `coat_of_arms.py` | Format rules and emblem matching |
 | `reliability.py`, `benchmark.py`, `error_analysis.py` | Label reliability, model vs human benchmark, subgroup errors |
 | `gemini_review.py` | Optional second-opinion review of section splits ([guide](GEMINI_REVIEW.md)) |
-| `notebooks/` | Grade analytics notebook (runs in Colab) |
+| `notebooks/` | Grade analytics notebook and the **visual workbook** (both run in Colab) |
 | `docs/` | Technical guide, decision case, images |
 
 ## Privacy and limits
