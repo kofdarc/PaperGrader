@@ -511,8 +511,8 @@ and its nearest neighbour among other papers' emblems and 198 Wikidata reference
 **The 15 format checks** (from the AUBMUNC 2026 guide): `body_on_first_page` (four sections
 end on page 1), `references_after_body` (references start on a later page),
 `times_new_roman`, `size_12`, `single_spacing`, `blank_line_between_paragraphs`,
-`one_inch_margins`, `justified` (each true for at least 90% of the body text, or all of
-the page), `header_fields` (country or role, committee, topic and delegate ID labels),
+`one_inch_margins`, `justified` (the font, size and justified checks need at least 90% of
+the body text to comply), `header_fields` (country or role, committee, topic and delegate ID labels),
 `image_top_right` (an emblem in the top-right corner), `untitled_sections` (no "Introduction"
 style titles), `endnotes` (at least four markers), `references_label`, `min_sources` (at
 least eight entries) and `third_person` (no *we / our / my / me / us*).
