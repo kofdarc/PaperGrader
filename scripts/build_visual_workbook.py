@@ -197,7 +197,7 @@ box(6.7, 3.2, 1.9, 0.9, 'Split sections', BLUE, 'intro→nat→intl→res')
 box(9.0, 3.2, 1.9, 0.9, 'Human review', YELLOW, 'local web app')
 box(0.1, 1.6, 1.8, 0.9, 'Raw grades', INK2, '1,961 rows')
 box(2.3, 1.6, 3.0, 0.9, 'Grader-offset labels', ORANGE, 'quality + grader offset')
-box(6.7, 1.6, 1.9, 0.9, 'Features', BLUE, 'hand-crafted + MiniLM')
+box(6.7, 1.6, 1.9, 0.9, 'Features', BLUE, 'text features + MiniLM')
 box(9.0, 1.6, 1.9, 0.9, 'Ridge model', BLUE, 'committee-held-out')
 box(0.1, 0.1, 3.0, 0.9, 'Format rules + emblem', AQUA, 'Word/PDF rules · CLIP')
 box(11.2, 0.85, 1.7, 1.2, 'grade.py', VIOLET, 'ranks · grades\n· flags')
@@ -330,17 +330,47 @@ is chosen by inner validation on the training committees only, and the split is 
 10 times over 5 folds. Agreement is the mean within-committee Spearman between predictions
 and grader-corrected labels.
 
-| Feature family | What it contains |
+### The 15 text features
+
+Counts and ratios measured on the four body sections (introduction, national,
+international, resolutions). The names are the exact names in `baselines.py`.
+
+| # | Feature | What it measures |
+| ---: | --- | --- |
+| 1 | `words_introduction` | Words in the introduction |
+| 2 | `words_national` | Words in the national-position section |
+| 3 | `words_international` | Words in the international-action section |
+| 4 | `words_resolutions` | Words in the proposed-resolutions section |
+| 5 | `word_count` | Total words across the four body sections |
+| 6 | `sentence_count` | Sentences in the body (runs of `.` `!` `?`) |
+| 7 | `mean_word_length` | Average letters per word |
+| 8 | `lexical_diversity` | Different words (ignoring capitals) ÷ √(total words): varied vocabulary, less tied to length |
+| 9 | `digit_count` | Digit characters in the body: dates, statistics, resolution numbers |
+| 10 | `treaty_mentions` | *treaty, convention, protocol, agreement*, or *resolution* + a number |
+| 11 | `un_body_mentions` | *United Nations, UN*, UNSC, UNGA, UNHRC, UNODC, UNICEF, UNESCO, WHO, ILO, IMF, *World Bank* |
+| 12 | `proposal_mentions` | Proposal wording in the resolutions only: *propose, recommend, urge, call upon, establish, create, implement* |
+| 13 | `reference_word_count` | Words in the reference list |
+| 14 | `reference_url_count` | Web addresses in the reference list |
+| 15 | `reference_entries` | Non-empty lines in the reference list, a rough count of sources |
+
+Features 1–9 describe length and style, 10–12 count signs of specific, well-sourced
+content, and 13–15 describe the bibliography. One quirk: feature 11 also counts the
+ordinary word *who*, because WHO is in the pattern and capitals are ignored.
+
+### The other two inputs
+
+| Input | What it contains |
 | --- | --- |
-| Length | total word count only |
-| Hand-crafted (15) | words per section, sentences, mean word length, root type-token ratio, digits, treaty and UN mentions, proposal wording, reference entries, words and URLs |
-| MiniLM embeddings | `all-MiniLM-L6-v2`, each section chunked under 256 tokens, token-weighted mean pooling, L2-normalised, 4 × 384 = 1,536 dims |
+| **Sentence embeddings** (tested, not deployed) | `all-MiniLM-L6-v2` applied to each of the four sections: 4 × 384 = 1,536 numbers. Chunked under 256 tokens, token-weighted mean pooling, scaled to length 1 |
+| **Format checks** (a separate rule-based score) | 15 pass/fail checks on the Word and PDF files, listed in section A6 |
+
+The full reference is `docs/FEATURES.md` in the repository.
 ''')
 
 code(r'''
 #@title Total-score model comparison (real)
 models = pd.DataFrame({
-    'model': ['Paper length', 'MiniLM embeddings', 'Boosted trees\n(hand-crafted)', 'Ridge, hand-crafted\n(deployed)', 'Embeddings +\nhand-crafted'],
+    'model': ['Paper length', 'MiniLM embeddings', 'Boosted trees\n(text features)', 'Ridge, text features\n(deployed)', 'Embeddings +\ntext features'],
     'rho':   [0.523, 0.623, 0.639, 0.648, 0.664]})
 colors = [MUTED, ALT, ALT, MODEL, ALT]
 fig, axes = plt.subplots(1, 2, figsize=(14, 4.4), gridspec_kw={'width_ratios': [1.25, 1]})
@@ -355,7 +385,7 @@ ax.set_title('Simple features already carry the signal')
 subtitle(ax, 'Permutation test: beyond all 1,000 within-committee shuffles (p = 0.001)')
 
 ax = axes[1]
-labels = ['Embeddings + hand-crafted\nvs ridge', 'Boosted trees\nvs ridge']
+labels = ['Embeddings + text features\nvs ridge', 'Boosted trees\nvs ridge']
 forest(ax, labels, [0.0165, -0.009], [-0.0272, -0.027], [0.0595, 0.010], color=[ALT, ALT])
 ax.set_xlabel('Paired difference in Spearman (95% committee bootstrap)')
 ax.set_title('Neither alternative is reliably better'); subtitle(ax, 'Both intervals include zero, so the simpler ridge stays')
@@ -416,8 +446,8 @@ bench = pd.DataFrame({
 fig, axes = plt.subplots(1, 2, figsize=(15, 4.8))
 ax = axes[0]; x = np.arange(6); w = 0.27
 ax.bar(x - w, bench.human, w - 0.02, color=HUMAN, label='One human')
-ax.bar(x, bench.hand, w - 0.02, color=MODEL, label='Hand-crafted model (deployed)')
-ax.bar(x + w, bench.comb, w - 0.02, color=ALT, label='Embeddings + hand-crafted')
+ax.bar(x, bench.hand, w - 0.02, color=MODEL, label='Text-feature model (deployed)')
+ax.bar(x + w, bench.comb, w - 0.02, color=ALT, label='Embeddings + text features')
 ax.set_xticks(x, bench.criterion, rotation=0); ax.set_ylim(0, 0.85); ax.legend(loc='upper left', fontsize=9)
 ax.grid(axis='x', visible=False); ax.set_ylabel('Spearman vs mean of other graders')
 ax.set_title('The model ranks about as consistently as one grader')
@@ -426,8 +456,8 @@ ax = axes[1]
 lab = [f'{c}' for c in bench.criterion]
 yy = np.arange(6)[::-1]
 ax.axvline(0, color=MUTED, ls='--', lw=1)
-for off, col, lo, hi, c, name in [(0.16, 'hand', 'hand_lo', 'hand_hi', MODEL, 'Hand-crafted'),
-                                   (-0.16, 'comb', 'comb_lo', 'comb_hi', ALT, 'Emb. + hand-crafted')]:
+for off, col, lo, hi, c, name in [(0.16, 'hand', 'hand_lo', 'hand_hi', MODEL, 'Text features'),
+                                   (-0.16, 'comb', 'comb_lo', 'comb_hi', ALT, 'Emb. + text features')]:
     d = bench[col] - bench.human
     ax.hlines(yy + off, bench[lo], bench[hi], color=c, lw=2.2)
     ax.scatter(d, yy + off, color=c, s=55, edgecolor=SURFACE, lw=1.5, zorder=3, label=name)
@@ -441,8 +471,8 @@ code(r'''
 #@title Panel replacement: swap one of the panel's graders for the model (real, 3,420 comparisons)
 fig, axes = plt.subplots(1, 2, figsize=(15, 3.9), gridspec_kw={'width_ratios': [1.2, 1]})
 ax = axes[0]
-forest(ax, ['Total · hand-crafted', 'Total · emb. + hand-crafted',
-            'Resolutions · hand-crafted', 'Resolutions · emb. + hand-crafted'],
+forest(ax, ['Total · text features', 'Total · emb. + text features',
+            'Resolutions · text features', 'Resolutions · emb. + text features'],
        [-0.005, 0.011, 0.022, 0.037], [-0.026, -0.011, 0.001, 0.018], [0.017, 0.033, 0.045, 0.057],
        color=[MODEL, ALT, MODEL, ALT])
 ax.axvspan(-0.05, -0.03, color=RED, alpha=0.07); ax.text(-0.04, -0.5, 'losses\nruled out', fontsize=8.5, color=RED, ha='center')
@@ -450,7 +480,7 @@ ax.set_xlim(-0.055, 0.075)
 ax.set_xlabel('Panel with model minus all-human panel (Spearman vs held-out grader)')
 ax.set_title('Replacing a grader costs at most ≈0.03 in agreement')
 ax = axes[1]
-vals = [0.079, 0.074, 0.090]; names = ['Add a 2nd human', 'Add the hand-crafted\nmodel', 'Add emb. +\nhand-crafted']
+vals = [0.079, 0.074, 0.090]; names = ['Add a 2nd human', 'Add the text-feature\nmodel', 'Add emb. +\ntext features']
 ax.bar(names, vals, color=[HUMAN, MODEL, ALT], width=0.55)
 for i, v in enumerate(vals): ax.text(i, v + 0.003, f'+{v:.3f}', ha='center', color=INK2)
 ax.set_ylim(0, 0.11); ax.grid(axis='x', visible=False); ax.set_ylabel('Gain in total-score agreement')
@@ -477,6 +507,15 @@ graders actually marked format within committees.
 The emblem check uses **CLIP ViT-B/32** (C7). Each paper's top-right emblem is embedded,
 and its nearest neighbour among other papers' emblems and 198 Wikidata reference arms
 (C5, similarity search) is checked against the country in the header.
+
+**The 15 format checks** (from the AUBMUNC 2026 guide): `body_on_first_page` (four sections
+end on page 1), `references_after_body` (references start on a later page),
+`times_new_roman`, `size_12`, `single_spacing`, `blank_line_between_paragraphs`,
+`one_inch_margins`, `justified` (each true for at least 90% of the body text, or all of
+the page), `header_fields` (country or role, committee, topic and delegate ID labels),
+`image_top_right` (an emblem in the top-right corner), `untitled_sections` (no "Introduction"
+style titles), `endnotes` (at least four markers), `references_label`, `min_sources` (at
+least eight entries) and `third_person` (no *we / our / my / me / us*).
 ''')
 
 code(r'''
@@ -629,8 +668,10 @@ or any parameter and rerun to see how the conclusions hold up.
 ## B0 · The simulated cohort
 
 Each simulated paper has a hidden quality $q \sim N(0,1)$. Its five criterion scores load
-on $q$ plus criterion-specific variation, and its 15 measurable features (section lengths,
-lexical diversity, treaty mentions…) are noisy functions of those scores. Committees
+on $q$ plus criterion-specific variation, and its measurable text features (section lengths,
+lexical diversity, treaty mentions…) are noisy functions of those scores. The simulation
+uses 13 of the 15 real text features; it leaves out `reference_word_count` and
+`reference_url_count`, the two reference-list size counts. Committees
 differ in **topic**, which shifts some features, and in **leniency** (SD 8.1 points). Each
 grader has a personal **offset** plus per-grade noise. The settings were tuned so that one
 human agrees with peers at about 0.6 and length alone ranks at about 0.5, as in the real
@@ -846,7 +887,7 @@ paragraphs. The real features are computed per rubric section of each paper.
 ''')
 
 code(r'''
-#@title The hand-crafted feature extractor (verbatim regexes from baselines.py)
+#@title The text-feature extractor (verbatim regexes from baselines.py)
 WORD_RE = re.compile(r"\b[^\W_]+(?:['’-][^\W_]+)*\b", re.UNICODE)
 SENTENCE_RE = re.compile(r"[.!?]+(?:\s|$)")
 TREATY_RE = re.compile(r"\b(?:treaty|treaties|convention|protocol|agreement|resolution\s+\d+)\b", re.I)
@@ -1172,7 +1213,7 @@ ax.axvline(0, color=RED, lw=1.5); ax.axvline(-0.05, color=RED, lw=1, ls=':'); ax
 ax.set_xlabel('Bootstrap distribution of mean(model − human)')
 ax.set_title(f'Difference {(m - h).mean():+.3f}, 95% CI {diff_ci[0]:+.3f} to {diff_ci[1]:+.3f}')
 plt.tight_layout(); plt.show()
-print(f'human {h.mean():.3f} | model {m.mean():.3f}   (real cohort: human 0.607, hand-crafted model 0.626)')
+print(f'human {h.mean():.3f} | model {m.mean():.3f}   (real cohort: human 0.607, text-feature model 0.626)')
 ''', hide=True)
 
 code(r'''
@@ -1391,7 +1432,7 @@ md(r'''
 | Chapter | Idea from the course | Where it lives in PaperGrader |
 | --- | --- | --- |
 | **C1** ML in the real world | Frame the decision, not the metric; costs of errors | Replace the *third* grade only; hours-saved formula; awards stay human (A1, A8, B10) |
-| **C2** Preparing data | Cleaning, exclusions, leakage-safe scaling, feature engineering | Redaction, sectioning, offset-corrected labels, within-committee centring, 15 hand-crafted features (A2, A3, B2, B3) |
+| **C2** Preparing data | Cleaning, exclusions, leakage-safe scaling, feature engineering | Redaction, sectioning, offset-corrected labels, within-committee centring, 15 text features (A2, A3, B2, B3) |
 | **C3** EDA | Look first; distributions, correlations, Simpson-type traps | Committee levels, criterion correlation, disagreement, pooled vs per-grader agreement (B1, B2) |
 | **C4** Supervised learning | Ridge, trees, bias–variance, metrics | Ridge vs boosted trees vs reused total; RMSE and Spearman (A4, B5) |
 | **C4.1** Would you trust it? | Baselines, errors that matter, new-distribution evidence | Human benchmark, panel replacement, top-*k*, subgroup residuals, shadow pilot (A5, A7, B8, B9) |

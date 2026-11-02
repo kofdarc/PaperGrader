@@ -235,9 +235,17 @@ locally before training; automatic personal-name removal is not implemented.
 
 ## Baseline modeling
 
-`baselines.py` evaluates three starting points: the committee mean, paper length,
-and a small set of hand-crafted features such as section lengths, lexical
-diversity, treaty and UN references, proposal wording, and bibliography size.
+`baselines.py` evaluates three starting points: the committee mean, paper length, and
+the **15 text features**. The text features are: words in each of the four sections
+(`words_introduction`, `words_national`, `words_international`, `words_resolutions`),
+`word_count`, `sentence_count`, `mean_word_length`, `lexical_diversity`, `digit_count`,
+`treaty_mentions`, `un_body_mentions`, `proposal_mentions`, `reference_word_count`,
+`reference_url_count` and `reference_entries`. **[docs/FEATURES.md](FEATURES.md) defines each
+one**, along with the sentence embeddings and the format checks.
+
+The model key in result files and commands is still spelled `handcrafted` (for example
+`--model handcrafted` and `artifacts/model/handcrafted.json`), from before the features were
+renamed. It means the text-feature model.
 It also runs the two other baselines named in the proposal:
 
 - `handcrafted_gbm` fits gradient-boosted trees on the same features. Tree depth
@@ -320,8 +328,8 @@ normalized per section, then the four section vectors are concatenated. Empty
 sections have zero vectors. References and headers are excluded from the encoder.
 No encoder weights are trained on papers or labels.
 
-The experiment compares committee mean, length, hand-crafted features, embeddings,
-and embeddings plus hand-crafted features on the same eligible papers and folds.
+The experiment compares committee mean, length, text features, embeddings,
+and embeddings plus text features on the same eligible papers and folds.
 All four section vectors are available for every prediction target. Ridge penalties
 and feature scaling are fitted using training committees. Committee centering uses
 the unlabeled held-out committee's feature distribution; this is a batch ranking
@@ -345,12 +353,12 @@ To compare each content criterion's own section against all four section embeddi
 ```
 
 This adds own-section embeddings alone and own-section embeddings with the same
-hand-crafted features, for the four content criteria. Total and format have no
+text features, for the four content criteria. Total and format have no
 own-section variant. `target_feature_sets` in `run.json` records the exact columns
 used for each criterion. The report includes paired committee bootstrap comparisons;
 these are exploratory intervals without adjustment for multiple comparisons.
 The completed run is in `artifacts/baselines/minilm_sections/REPORT.md`. The first
-own-section experiment did not establish an improvement over hand-crafted features.
+own-section experiment did not establish an improvement over text features.
 
 ## Label reliability and human agreement
 
@@ -379,7 +387,7 @@ benchmark or a model performance ceiling. The report explains coverage and limit
 .\.venv\Scripts\python.exe final_model.py score new_papers.jsonl --output artifacts/model/scores.csv
 ```
 
-`train` fits the hand-crafted ridge model on every section-cleared paper and saves
+`train` fits the text-feature ridge model on every section-cleared paper and saves
 `artifacts/model/handcrafted.json`. It stores feature names, scaling, one penalty
 per criterion chosen by committee-held-out validation, coefficients, and input
 fingerprints. It also stores the mean and spread of the 2026 grader-corrected
@@ -555,7 +563,7 @@ committees, or of fewer than three committees, is not judged. Committees are
 compared by rank agreement instead. The largest errors are listed by paper ID for
 reading by hand. Results are in `artifacts/error_analysis/`; no text is written.
 
-Findings for the hand-crafted total, from 683 papers in 24 committees:
+Findings for the text-feature total, from 683 papers in 24 committees:
 
 - **P5 delegations:** these papers are under-rated by 1.6 points (interval +0.4 to
   +2.8, 71 papers). Graders scored them higher than their measurable features

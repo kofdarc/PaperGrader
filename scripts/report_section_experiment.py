@@ -50,7 +50,7 @@ def report(directory):
              f"{run['papers']} papers, {run['committees']} committees, {run['folds']} outer folds, "
              f"{run['repeats']} repeats; same eligible papers and folds for every variant.", "",
              "Mean within-committee Spearman correlation:", "",
-             "| Criterion | Hand-crafted | All sections | Own section | All + features | Own + features |",
+             "| Criterion | Text features | All sections | Own section | All + features | Own + features |",
              "| --- | ---: | ---: | ---: | ---: | ---: |"]
     for target in TARGETS[:4]:
         values = [float(summary[(m, target)]["mean_spearman"]) for m in models]
@@ -64,11 +64,11 @@ def report(directory):
                      f"{r['mean_delta']:+.3f} | {r['low']:+.3f} to {r['high']:+.3f} |")
     gains = [r for r in paired if r["reference"] == "handcrafted" and r["low"] > 0]
     if not gains:
-        lines += ["", "None of the own-section-plus-features comparisons against hand-crafted "
-                  "features has a paired interval wholly above zero. Keep hand-crafted features "
+        lines += ["", "None of the own-section-plus-features comparisons against the text features "
+                  "has a paired interval wholly above zero. Keep the text features "
                   "as the reference; this experiment does not establish a better representation."]
     lines += ["", "The own-section variants use only the corresponding section's embedding block. "
-              "The combined variant retains all original hand-crafted features, isolating the "
+              "The combined variant retains all original text features, isolating the "
               "effect of restricting embeddings. Format and total are excluded from these two variants.", "",
               "These are exploratory, unadjusted intervals across multiple comparisons. They do not "
               "constitute a final independent model evaluation. Automatic privacy checks and corrected "

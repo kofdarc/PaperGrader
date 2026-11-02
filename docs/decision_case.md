@@ -74,10 +74,10 @@ at all**, even as one of three grades.
 
 ### 2.3 Evidence that the replacement does not lose quality
 
-All values are mean within-committee Spearman on held-out committees, with paired
+The text features are defined in [FEATURES.md](FEATURES.md). All values are mean within-committee Spearman on held-out committees, with paired
 95% committee-bootstrap intervals (19 committees with at least three graders).
 
-| Comparison (total score) | Hand-crafted model (deployed) | Embeddings + hand-crafted |
+| Comparison (total score) | Text-feature model (deployed) | Embeddings + text features |
 | --- | --- | --- |
 | One human vs other graders | 0.607 | 0.607 |
 | Model vs the same other graders | 0.626 (+0.018, −0.025 to +0.066) | 0.665 (+0.057, +0.006 to +0.111) |

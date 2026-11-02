@@ -1,4 +1,4 @@
-"""Train and apply the final hand-crafted ridge model for within-committee paper ranking."""
+"""Train and apply the final text-feature ridge model for within-committee paper ranking."""
 
 import argparse
 import csv

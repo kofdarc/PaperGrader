@@ -48,7 +48,7 @@ flowchart LR
     B --> C["Redact personal<br/>information"]
     C --> D["Split into rubric<br/>sections"]
     D --> E{{"Human review<br/>workspace"}}
-    E --> F["Hand-crafted features<br/>+ MiniLM embeddings"]
+    E --> F["Text features<br/>+ MiniLM embeddings"]
     G["Raw grades"] --> H["Grader-offset<br/>corrected labels"]
     H --> I
     F --> I["Ridge model<br/>(committee-held-out)"]
@@ -64,7 +64,7 @@ flowchart LR
 2. **Labels** (`papergrader.py prepare`): each criterion is modelled as paper quality plus
    a constant grader offset, estimated within each committee.
 3. **Models** (`baselines.py`, `embeddings.py`): compares the committee mean, paper length,
-   hand-crafted features, boosted trees and frozen sentence embeddings. Every comparison
+   text features, boosted trees and frozen sentence embeddings. Every comparison
    holds out **whole committees**, so the model is always tested on committees it has
    never seen.
 4. **Grading** (`grade.py`): scores a whole committee folder and writes a report with
@@ -103,7 +103,7 @@ automatically when the pipeline runs again.
 All numbers are **committee-held-out**: the model never saw any paper from the committee
 it is scored on. Agreement is measured as Spearman rank correlation within each committee.
 
-<p align="center"><img src="docs/images/benchmark.png" alt="Bar chart: one human grader 0.607, hand-crafted model 0.626, embeddings plus hand-crafted 0.665" width="85%"></p>
+<p align="center"><img src="docs/images/benchmark.png" alt="Bar chart: one human grader 0.607, text-feature model 0.626, embeddings plus text features 0.665" width="85%"></p>
 
 When judged against the same peer graders, the deployed model ranks papers **about as
 consistently as a single human grader does**. On panels with three graders, replacing one
@@ -129,6 +129,13 @@ grader with the model changed panel agreement by between −0.026 and +0.017.
 
 See the [decision case](docs/decision_case.md) for costs, flag thresholds and the
 proposed pilot.
+
+## What the model looks at
+
+The model uses 15 **text features** measured on the four body sections (section lengths,
+vocabulary variety, treaty and UN mentions, proposal wording and reference-list size), plus
+15 pass/fail **format checks**. Frozen sentence embeddings (1,536 numbers per paper) were
+tested and not deployed. [`docs/FEATURES.md`](docs/FEATURES.md) defines every one of them.
 
 ## Quick start
 
@@ -177,6 +184,7 @@ documented in the **[technical guide](docs/TECHNICAL.md)**.
 | `baselines.py`, `embeddings.py` | Committee-held-out model comparisons |
 | `final_model.py`, `grade.py` | Trains the final model and grades a committee |
 | `format_rules.py`, `coat_of_arms.py` | Format rules and emblem matching |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | **Every feature the model uses, defined in plain words** |
 | `reliability.py`, `benchmark.py`, `error_analysis.py` | Label reliability, model vs human benchmark, subgroup errors |
 | `gemini_review.py` | Optional second-opinion review of section splits ([guide](GEMINI_REVIEW.md)) |
 | `notebooks/` | Grade analytics notebook and the **visual workbook** (both run in Colab) |

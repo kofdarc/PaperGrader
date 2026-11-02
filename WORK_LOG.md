@@ -226,11 +226,11 @@ You then ran a second random check, `gemini_review.py --sample 40 --seed 7`, on 
 
 You confirmed that manually checking all 692 papers was not practical. I therefore separated two questions that had previously been combined. A paper can have a section split that is sufficiently validated for a provisional local experiment even when a person has not completed every privacy and quality approval box. The baseline dataset now excludes the small **Needs manual check** queue and includes the other automatically redacted papers. Results from this larger set remain provisional because automatic redaction cannot prove that every identifying detail is gone.
 
-I added `baselines.py` and `test_baselines.py`. The experiment compares a committee-mean prediction, paper length alone, and hand-crafted features. The hand-crafted features include the length of each rubric section, overall length, sentences, word length, lexical diversity, numbers, mentions of treaties and UN bodies, proposal wording, and reference-list size. The model is a regularised linear regression. The regularisation setting is selected using only training committees.
+I added `baselines.py` and `test_baselines.py`. The experiment compares a committee-mean prediction, paper length alone, and text features. The text features include the length of each rubric section, overall length, sentences, word length, lexical diversity, numbers, mentions of treaties and UN bodies, proposal wording, and reference-list size. The model is a regularised linear regression. The regularisation setting is selected using only training committees.
 
 The evaluation holds out whole committees and repeats the split ten times. Features and targets are centred within committee because the proposal asks the model to rank papers within their committee. It reports within-committee Spearman and Pearson correlations, error in points, confidence intervals made by resampling committees, and a chance comparison made by shuffling labels only within committees. The output records fingerprints of the input file and eligible paper list so a later run can be tied to the exact dataset state.
 
-The latest full provisional run used 681 section-cleared papers from all 24 committees and excluded the 11 papers still in the manual-check queue at that snapshot. On the total score, length alone reached a mean within-committee Spearman correlation of 0.524, while the hand-crafted features reached 0.647 with a committee-bootstrap interval from 0.602 to 0.692. The hand-crafted total-score Pearson correlation was 0.685 and its centred error was 5.37 points. Its permutation result was beyond all 1,000 shuffled runs (`p=0.001`, the smallest value possible with that many shuffles). Among individual criteria, resolutions was strongest at 0.677 Spearman; introduction and format were weakest at about 0.409 and 0.389. The format result is only diagnostic because the proposal calls for fixed document-format rules.
+The latest full provisional run used 681 section-cleared papers from all 24 committees and excluded the 11 papers still in the manual-check queue at that snapshot. On the total score, length alone reached a mean within-committee Spearman correlation of 0.524, while the text features reached 0.647 with a committee-bootstrap interval from 0.602 to 0.692. The text-feature total-score Pearson correlation was 0.685 and its centred error was 5.37 points. Its permutation result was beyond all 1,000 shuffled runs (`p=0.001`, the smallest value possible with that many shuffles). Among individual criteria, resolutions was strongest at 0.677 Spearman; introduction and format were weakest at about 0.409 and 0.389. The format result is only diagnostic because the proposal calls for fixed document-format rules.
 
 These numbers show that the experiment code finds real predictive signal and that simple features improve over length. They are not yet the final claimed model performance: most papers have not received manual privacy approval, the corrected labels are still provisional, and the frozen language-model representation and human benchmark have not been run.
 
@@ -251,20 +251,20 @@ concatenated. Embedding artifacts store paper IDs and section hashes; evaluation
 rejects stale text. No paper text was uploaded. Downloading the model required
 permission after the sandbox blocked Hugging Face connections.
 
-Extended `baselines.py` to compare embeddings alone and embeddings with hand-crafted
+Extended `baselines.py` to compare embeddings alone and embeddings with text features
 features alongside the three existing baselines. Added positive-definite/dual ridge
 solves and reused eigendecompositions across penalties, with equivalence tests.
 All approaches used the same 683 papers and committee folds, with ten repeats,
 five outer folds, inner committee validation, and 1,000 within-committee permutations.
 
 The complete run is in `artifacts/baselines/minilm/`, including `REPORT.md`.
-Total-score mean committee Spearman was 0.523 for length, 0.648 for hand-crafted,
+Total-score mean committee Spearman was 0.523 for length, 0.648 for text features,
 0.623 for embeddings, and 0.664 for combined features. Combined RMSE was 5.22
-versus 5.38 for hand-crafted features. The paired bootstrap improvement in Spearman
+versus 5.38 for text features. The paired bootstrap improvement in Spearman
 was +0.0165 with a 95% interval of -0.0272 to +0.0595 (10,000 resamples of the
 24 committees, seed 20261029). This is a small observed increase, not established
 superiority. Criterion-level results were mixed; embeddings alone underperformed
-hand-crafted features on every criterion. Keep the simpler baseline as the reference
+text features on every criterion. Keep the simpler baseline as the reference
 and test criterion-specific section representations next. No fine-tuning was done.
 
 All 66 tests pass with the installed NLP dependencies. Cached embeddings were
@@ -275,7 +275,7 @@ analysis remain outstanding.
 ### Own-section experiment
 
 Tested each content criterion using its own 384-dimensional section embedding,
-alone and with the unchanged hand-crafted features. Added `--section-specific`
+alone and with the unchanged text features. Added `--section-specific`
 and explicit target-to-feature mappings to the evaluator. Format and direct total
 prediction are excluded from the new variants. No new encoder download or inference
 was needed. Results are in `artifacts/baselines/minilm_sections/`; the report and
@@ -285,13 +285,13 @@ The experiment used the same 683 papers, 24 committees, ten repeats, five folds,
 and penalty grid as the first NLP experiment. Input and eligible-ID fingerprints
 match, and all original five models' summary rows reproduced exactly.
 
-Mean committee Spearman for hand-crafted features versus own-section-plus-features
+Mean committee Spearman for text features versus own-section-plus-features
 was 0.409 versus 0.375 for introduction, 0.516 versus 0.489 for national, 0.506
 versus 0.516 for international, and 0.681 versus 0.686 for resolutions. All four
 paired 95% committee-bootstrap intervals for these differences include zero.
 Own-section embeddings alone also underperformed all-section embeddings for
 introduction and national, with exploratory intervals below zero. Section restriction
-does not establish a better representation. Keep hand-crafted features as the
+does not establish a better representation. Keep text features as the
 reference while completing target validation and human benchmarking before fine-tuning.
 
 All 67 tests pass, including section-block mapping in a reordered embedding
@@ -351,7 +351,7 @@ bootstrapped 10,000 times. No model was retrained and no inputs were changed.
 The coverage matches the reliability analysis: 1,668 assessments of 549 papers in
 19 committees. The human column reproduces the reliability report exactly.
 
-| Criterion | Human | Hand-crafted (diff, 95% CI) | Embeddings + hand-crafted (diff, 95% CI) |
+| Criterion | Human | Text features (diff, 95% CI) | Embeddings + text features (diff, 95% CI) |
 | --- | ---: | --- | --- |
 | Introduction | 0.351 | 0.395 (+0.044, -0.026 to +0.110) | 0.376 (+0.025, -0.074 to +0.129) |
 | National | 0.490 | 0.484 (-0.006, -0.061 to +0.045) | 0.474 (-0.016, -0.091 to +0.050) |
@@ -389,8 +389,8 @@ This gives 3,420 panel comparisons of 549 papers in 19 committees; 3,168 are
 two-human versus human-plus-model panels. The all-human panel matches the earlier
 agreement figures. Replacing a grader with the model made no detectable difference
 for total, introduction, national, international or format. The total difference was
--0.005 for hand-crafted features (95% interval -0.026 to +0.017) and +0.011 for
-embeddings plus hand-crafted (-0.011 to +0.033). For resolutions, the model panel
+-0.005 for text features (95% interval -0.026 to +0.017) and +0.011 for
+embeddings plus text features (-0.011 to +0.033). For resolutions, the model panel
 was slightly better: +0.022 (+0.001 to +0.045) and +0.037 (+0.018 to +0.057).
 Adding the model to the smaller panel helped about as much as adding the second
 human: +0.074 and +0.090 for total, against +0.079 for the human.
@@ -411,7 +411,7 @@ results estimate how the procedure performs on new committees. No single saved
 model existed yet.
 
 Added `final_model.py` and four tests in `test_final_model.py`. `train` fits the
-hand-crafted ridge model on all 683 section-cleared papers from 24 committees. It
+text-feature ridge model on all 683 section-cleared papers from 24 committees. It
 uses the same features, within-committee centering and penalty grid as the
 evaluation, with each criterion's penalty chosen by committee-held-out validation.
 The model was saved to `artifacts/model/handcrafted.json`. The chosen penalty was
@@ -510,7 +510,7 @@ references label.
 On held-out committees (five folds, ten repeats), the fitted penalties reach a
 mean committee Spearman of 0.347 (0.272 to 0.423). The equal-area score reaches
 0.308. The difference, +0.040 (-0.011 to +0.091), is not clearly above zero. Paper
-length alone reaches 0.347 on the same format labels, and the hand-crafted text
+length alone reaches 0.347 on the same format labels, and the text-feature
 model 0.384. Graders' format marks therefore partly reflect the paper's length or
 completeness, not only the guide's rules.
 
@@ -652,7 +652,7 @@ All 97 tests pass.
 
 Three other parts of the proposal are still open:
 
-- the gradient-boosted baseline on the hand-crafted features;
+- the gradient-boosted baseline on the text features;
 - the baseline that reuses the predicted total as each criterion's estimate;
 - the error and subgroup checks.
 
@@ -729,7 +729,7 @@ On P0398, P0679 and P0010 it flagged the first two and passed the third.
 
 `error_analysis.py` takes the held-out predictions from a baselines run. It looks
 for groups of papers the model under- or over-rates, with intervals that resample
-whole committees. Results for the hand-crafted total (683 papers):
+whole committees. Results for the text-feature total (683 papers):
 
 - **P5:** P5 delegations' papers are under-rated by 1.6 points (+0.4 to +2.8), the
   only subgroup whose interval excludes zero. Graders gave these papers more than
@@ -754,7 +754,7 @@ entirely in one committee. Levels like these are now marked "not judged".
 ### The two remaining proposal baselines
 
 `baselines.py` now also runs the two baselines named in the proposal. The first
-is gradient-boosted trees on the hand-crafted features, with tree depth and rounds
+is gradient-boosted trees on the text features, with tree depth and rounds
 chosen inside the training committees only. The second reuses the predicted total
 as each criterion's estimate. The full run used the same 10 repeats and committee
 splits as the earlier frozen-embedding experiment. The ridge model's total result

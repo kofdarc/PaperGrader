@@ -537,7 +537,7 @@ def main():
     parser.add_argument("--skip-proposal-baselines", action="store_true",
                         help="Leave out the gradient-boosted and reused-total baselines (faster)")
     parser.add_argument("--section-specific", action="store_true",
-                        help="Also test each content criterion's own section, with/without hand-crafted features")
+                        help="Also test each content criterion's own section, with/without text features")
     args = parser.parse_args()
     if args.embeddings:
         from threadpoolctl import threadpool_limits
