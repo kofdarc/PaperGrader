@@ -173,7 +173,13 @@ data, test on data never used for model choice, and stage the risk.
 
 - Compute top-*k* agreement (section 2.2, done) and flag precision and stability (section 3.2).
 - Measure inference time and memory per paper on a CPU laptop, against the
-  proposal's constraint of **under 10 seconds per paper of up to 1,500 words**.
+  proposal's constraint of **under 10 seconds per paper of up to 1,500 words**. Done
+  3 November with `scripts/time_grading.py` on an Intel Core Ultra 7 155H laptop, using one
+  thread to approximate a weaker machine. Over 109 papers, the 95th percentile is 0.50 s
+  for the deployed model and 0.82 s with MiniLM for the blend. The maximum is 7.3 s, for the one
+  old `.doc` paper converted through LibreOffice. Sections repeated to 1,200 to 1,800 words
+  add at most 0.8 s. Peak memory is 1.1 GB. CLIP loads once per run, in 18 s from a cold
+  disk.
 - Measure the misuse risk: the model's largest weights are on resolutions length, word
   count and lexical diversity. Pad held-out papers with filler or repeated keywords and
   report how far their ranks rise.

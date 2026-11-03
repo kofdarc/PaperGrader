@@ -1378,3 +1378,30 @@ against the fixed equal blend.
 This is the first alternative to clear the comparison rule. It is still optimistic, because the
 decision to blend and the choice of MiniLM were made after seeing these committees. The deployed
 model has not been changed. Details are in `docs/model_alternatives.md`.
+
+### CPU time per paper
+
+`scripts/time_grading.py` times each `grade.py` stage per paper from the original files: text
+extraction, sectioning, format checks, the CLIP emblem check and scoring. It also times MiniLM
+section embeddings, which the blend would add. The machine is an Intel Core Ultra 7 155H laptop
+with 32 GB. The sample was 100 random papers plus the 10 longest.
+
+| | All 22 threads | One thread |
+| --- | ---: | ---: |
+| Deployed, median | 0.28 s | 0.25 s |
+| Deployed, 95th percentile | 0.49 s | 0.50 s |
+| With MiniLM, 95th percentile | 0.60 s | 0.82 s |
+| Slowest paper | 7.3 s | 7.3 s |
+
+- The slowest is P0175, the old `.doc` file converted through LibreOffice. Two image-heavy PDFs,
+  P0745 and P0317, take 3 to 5 s to extract text from.
+- The longest 2026 body is 708 words. Sections repeated to 1,200 to 1,800 words took at most 0.8 s
+  for sectioning and MiniLM on one thread.
+- Peak memory is 1.1 GB.
+- Models load once per run, not per paper. CLIP took 18 s from a cold disk and 0.3 to 3.4 s
+  afterwards. MiniLM takes 0.2 s.
+
+Both models meet the proposal's 10-second limit at the 95th percentile by more than a factor of
+ten. On a machine two or three times slower, the `.doc` conversion could exceed 10 s, but that is
+one paper in 692. The test ran on one laptop only. The script should be rerun on the machine used
+at the next conference.
