@@ -350,6 +350,19 @@ these are exploratory intervals without adjustment for multiple comparisons.
 The completed run is in `artifacts/baselines/minilm_sections/REPORT.md`. The first
 own-section experiment did not establish an improvement over hand-crafted features.
 
+To test blending the hand-crafted and MiniLM + hand-crafted rankings:
+
+```powershell
+.\.venv\Scripts\python.exe blend.py
+```
+
+`blend.py` refits both ridge models on the same outer folds as `artifacts/baselines/minilm`
+and checks that their predictions match that run. Within each outer fold, it chooses the blend
+weight from inner committee-held-out predictions on the training committees only. Results go to
+`artifacts/baselines/blend/`, with the chosen weights in `weights.csv`. Its `predictions.csv` can
+be passed to `benchmark.py` and `awards.py` with `--models handcrafted,blend_nested`. Results are
+in `docs/model_alternatives.md`.
+
 ## Label reliability and human agreement
 
 ```powershell

@@ -1360,3 +1360,21 @@ classification fixed in advance: the model trails a human by more on economic, f
 legal topics (H1), and low grade spread lowers both model and human rho (H2). Neither is a
 success rule. The analysis scripts were run from the session scratchpad on the saved held-out
 predictions; nothing was retrained and no project code changed.
+
+### Nested blend test
+
+`blend.py` tests the 50/50 blend from the rho notebook with the weight chosen inside each outer
+fold, from inner committee-held-out predictions on the training committees. Both models' outer
+predictions reproduce the saved MiniLM run to 3e-14. `test_blend.py` adds three tests, including
+one showing that held-out labels reach neither the weight nor the predictions.
+
+On the total, the nested blend scored 0.693 against 0.648, +0.045 (+0.019 to +0.073), ahead in 19
+of 24 committees. National (+0.032), international (+0.043) and resolutions (+0.033) have
+intervals above zero; introduction (+0.009) and format (-0.007) do not. Against one held-out human
+it is +0.078 (+0.037 to +0.122) on the total. Replacing one panel grader with it changes panel
+agreement by +0.018 (-0.004 to +0.038). Choosing the weight in the training folds cost under 0.01
+against the fixed equal blend.
+
+This is the first alternative to clear the comparison rule. It is still optimistic, because the
+decision to blend and the choice of MiniLM were made after seeing these committees. The deployed
+model has not been changed. Details are in `docs/model_alternatives.md`.
