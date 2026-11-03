@@ -182,7 +182,16 @@ data, test on data never used for model choice, and stage the risk.
   disk.
 - Measure the misuse risk: the model's largest weights are on resolutions length, word
   count and lexical diversity. Pad held-out papers with filler or repeated keywords and
-  report how far their ranks rise.
+  report how far their ranks rise. Done 3 November with `scripts/padding_test.py`: **both
+  models are easily gamed.** Adding 100 words of generic filler to the resolutions raises a
+  paper by 28 percentile points within its committee with the deployed model, and by 21 with
+  the blend. With 300 words, 85% of papers outside the top 3 enter it (62% with the blend).
+  Keyword stuffing and pasting the resolutions twice work about as well; ten fake references
+  add 10 to 13 points. No manipulation ever lowered a rank. The blend resists by about a
+  quarter, because its MiniLM half barely changes when text is repeated, but its counts half
+  does not resist. Consequences: the model must stay hidden from delegates and
+  never grade alone; padded papers should be caught by the model-vs-consensus flag, and
+  a repetition or boilerplate check is needed before any assisted use.
 - **Freeze** the model, features, thresholds and success rules below in a tagged commit.
   Nothing changes after this point.
 

@@ -1424,3 +1424,33 @@ You asked to convert the `.doc` files once and require `.docx` from now on.
 The dataset was not rebuilt. On the next rebuild, the two papers' source will read `docx`
 instead of `converted_doc`, and their Word hashes in the manifest will change. Neither paper has
 a manual correction, and P0175's approval is tied to its text, which does not change.
+
+### Padding test
+
+`scripts/padding_test.py` changes each held-out paper one at a time, with the rest of its committee
+as written. It then measures how far the paper's rank rises within the committee. The models are
+the committee-held-out total-score models from the first evaluation repeat. They reproduce the
+saved predictions to 2e-14, and the recomputed MiniLM vectors match the artifact to 8e-8. The
+blend uses the equal weight.
+
+| Change (683 papers) | Deployed: percentile points gained | Blend | Deployed: enter top 3* | Blend |
+| --- | ---: | ---: | ---: | ---: |
+| 100 words of generic filler in resolutions | 28 | 21 | 39% | 22% |
+| 300 words of filler | 45 | 38 | 85% | 62% |
+| About 100 words of keyword stuffing | 47 | 42 | 92% | 72% |
+| Resolutions pasted twice | 31 | 26 | 57% | 44% |
+| Ten fake references | 13 | 9 | 13% | 10% |
+
+\* Share of papers not already in the committee's top 3 that move into it.
+
+All committee-bootstrap intervals are within about ±2 points of these means. No change lowered any
+paper's rank. With 100 words of filler, papers starting in the middle of their committee gained
+most (31 to 42 points); papers in the top quarter gained 10.
+
+Both models reward length and keyword counts regardless of what the words say. The blend resists
+by about a quarter, because a repeated or generic passage barely moves a section's MiniLM vector,
+but its counts half rewards padding as much as the deployed model. Graders presumably would not
+reward boilerplate, but the model cannot tell it apart. The decision case's rule that delegates
+must not know what the model rewards is therefore essential. Before assisted grading, the tool
+also needs a repetition and boilerplate check, and padded papers should trigger the
+model-vs-consensus flag.
