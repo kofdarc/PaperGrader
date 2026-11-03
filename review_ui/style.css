@@ -29,3 +29,21 @@
 :root[data-theme=dark] input::placeholder,:root[data-theme=dark] textarea::placeholder{color:#a8afab}
 @media(max-width:700px){.topbar{height:auto;min-height:56px;padding:8px 12px;gap:8px;flex-wrap:wrap}.topbar-actions{gap:8px}#theme-toggle{font-size:12px;min-height:44px;padding:6px 10px}#progress{max-width:140px;font-size:11px}.brand{font-size:13px}}
 .manual-check-note{color:var(--warning);background:var(--warning-bg);padding:8px 10px;border-radius:4px;font-weight:600}
+
+/* Label check: each section beside the questions about it. */
+.topbar-actions>a{font-size:13px;white-space:nowrap}
+.label-block{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:24px;padding:20px 0;border-top:1px solid var(--border)}
+.label-block:first-child{border-top:0}
+.label-side{display:flex;flex-direction:column;gap:14px}
+.label-question{border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.label-question p{font-size:13px;margin-top:6px}
+.label-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.label-head label{font-size:15px;font-weight:600}
+.label-head input,.label-head select{width:84px;min-height:40px;border:1px solid var(--control);border-radius:6px;background:var(--surface);padding:6px 8px;font-size:16px;font-variant-numeric:tabular-nums}
+.label-changed{border-color:var(--warning);background:var(--warning-bg)}
+.label-changed .label-head input,.label-changed .label-head select{border-color:var(--warning)}
+.link-button{display:none;border:0;background:none;padding:0;min-height:28px;margin-top:6px;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.label-changed .link-button{display:inline-block;color:var(--warning)}
+@media(max-width:900px){.label-block{grid-template-columns:1fr;gap:14px}}
+.paper-context{margin:8px 0 0;display:grid;gap:4px;font-size:15px}.paper-context div{display:flex;gap:10px;align-items:baseline}
+.paper-context dt{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;min-width:84px}.paper-context dd{margin:0;font-weight:500}

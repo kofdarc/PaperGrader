@@ -10,9 +10,8 @@ Everything runs locally and no paper text is written.
 
 import argparse
 import csv
+import functools
 import json
-import shutil
-import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +22,7 @@ from final_model import score
 from format_rules import CHECKS, check_matrix, deducted_points, paper_checks
 from papergrader import CRITERIA, fit_offsets
 from review_app import MANUAL_CHECKS
-from text_pipeline import SECTIONS, compare_texts, convert_legacy, extract_docx, extract_pdf, quality_flags, \
+from text_pipeline import SECTIONS, compare_texts, extract_docx, extract_pdf, quality_flags, \
     split_sections, words
 
 CONTENT = ["crit1_intro", "crit2_national", "crit3_international", "crit4_resolutions"]
@@ -54,26 +53,27 @@ GRADER_SPREAD = 28.0
 
 
 def collect(paths):
-    """Pair files by name: paper.docx and paper.pdf are one paper. A folder contributes its paper files."""
+    """Pair files by name: paper.docx and paper.pdf are one paper. A folder contributes its paper files.
+
+    Word papers must be .docx; a legacy .doc is refused with a request to resave it.
+    """
     papers = {}
     expanded = []
     for path in map(Path, paths):
         expanded += sorted(p for p in path.iterdir() if p.suffix.lower() in (".docx", ".doc", ".pdf"))             if path.is_dir() else [path]
     for path in expanded:
-        kind = {".docx": "word", ".doc": "word", ".pdf": "pdf"}.get(path.suffix.lower())
+        if path.suffix.lower() == ".doc":
+            raise SystemExit(f"{path.name} is a legacy .doc file; resave it as .docx in Word and add it again.")
+        kind = {".docx": "word", ".pdf": "pdf"}.get(path.suffix.lower())
         if kind is None or not path.is_file():
-            raise SystemExit(f"Not a .docx, .doc or .pdf file: {path}")
+            raise SystemExit(f"Not a .docx or .pdf file: {path}")
         papers.setdefault(path.stem, {})[kind] = path
     return papers
 
 
-def read_paper(files, workdir):
+def read_paper(files):
     """Text for the content model, with the same Word-first rule as the training pipeline."""
     word, pdf, flags = files.get("word"), files.get("pdf"), []
-    if word is not None and word.suffix.lower() == ".doc":
-        soffice = shutil.which("soffice") or next(
-            (p for p in ["C:/Program Files/LibreOffice/program/soffice.exe"] if Path(p).is_file()), None)
-        word = convert_legacy(word, Path(workdir), soffice)
     word_text = extract_docx(word)[0] if word is not None else ""
     pdf_text = extract_pdf(pdf)[0] if pdf is not None else ""
     use_word = len(words(word_text)) >= 50 or len(words(pdf_text)) < 50
@@ -140,17 +140,37 @@ def read_grades(path, names):
     return rows
 
 
+@functools.lru_cache(maxsize=None)
+def clip_model(cache_dir):
+    """Load CLIP once per process, so a running app does not reload it for every batch."""
+    from coat_of_arms import load_clip
+    return load_clip(cache_dir)
+
+
 def emblem_reviews(papers, checks, bank_path, cache_dir):
     """Match each top-right emblem to the header's country with the saved bank (coat_of_arms.py)."""
-    from coat_of_arms import load_bank, load_clip, review_new
-    bank, clip, results = load_bank(bank_path), None, []
+    from coat_of_arms import load_bank, review_new
+    bank, results = load_bank(bank_path), []
     for (name, files), check in zip(sorted(papers.items()), checks):
         if not files.get("pdf") or not check.get("top_right_image_box"):
             results.append(None)
             continue
-        clip = clip or load_clip(cache_dir)
-        results.append(review_new(files["pdf"], check["top_right_image_box"], bank, clip))
+        results.append(review_new(files["pdf"], check["top_right_image_box"], bank, clip_model(cache_dir)))
     return results
+
+
+def load_inputs(model_path, format_run_path, evaluation_path):
+    """The saved model, the format penalties and the model's held-out typical error on the total."""
+    model = json.loads(Path(model_path).read_text(encoding="utf-8"))
+    if "label_mean" not in model:
+        raise SystemExit("The saved model has no conference distribution; rerun: python final_model.py train")
+    format_run = json.loads(Path(format_run_path).read_text(encoding="utf-8"))
+    error = None
+    if Path(evaluation_path).is_file():
+        with open(evaluation_path, encoding="utf-8", newline="") as stream:
+            error = next((float(r["mean_rmse"]) for r in csv.DictReader(stream)
+                          if r["model"] == "handcrafted" and r["target"] == "total"), None)
+    return model, format_run, error
 
 
 def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_bank=None,
@@ -158,17 +178,16 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
     if len(papers) < 2:
         raise SystemExit("Supply a whole committee: the model ranks papers within their committee.")
     records, checks, rows = [], [], []
-    with tempfile.TemporaryDirectory() as workdir:
-        for name, files in sorted(papers.items()):
-            text, word, flags = read_paper(files, workdir)
-            sections, _, diagnostics = split_sections(text)
-            flags += quality_flags(text) + diagnostics["flags"]
-            if any(not sections[s].strip() for s in SECTIONS[:4]):
-                flags.append("missing_rubric_sections")
-            records.append(dict(paper_id=name, committee="batch", sections=sections))
-            checks.append(paper_checks(word, files.get("pdf"), sections))
-            rows.append(dict(paper=name, files="+".join(sorted(files)), words=len(words(text)),
-                             review=list(dict.fromkeys(MANUAL_CHECKS[f] for f in flags if f in MANUAL_CHECKS))))
+    for name, files in sorted(papers.items()):
+        text, word, flags = read_paper(files)
+        sections, _, diagnostics = split_sections(text)
+        flags += quality_flags(text) + diagnostics["flags"]
+        if any(not sections[s].strip() for s in SECTIONS[:4]):
+            flags.append("missing_rubric_sections")
+        records.append(dict(paper_id=name, committee="batch", sections=sections))
+        checks.append(paper_checks(word, files.get("pdf"), sections))
+        rows.append(dict(paper=name, files="+".join(sorted(files)), words=len(words(text)),
+                         review=list(dict.fromkeys(MANUAL_CHECKS[f] for f in flags if f in MANUAL_CHECKS))))
     scored = score(model, records)
     deviations = {t: [s[f"{t}_deviation"] for s in scored] for t in TARGETS}
     grade = place(deviations["total"], mean, sd)
@@ -247,17 +266,9 @@ def main():
     parser.add_argument("--cache-dir", default="artifacts/models")
     parser.add_argument("--output", help="Optional CSV of ranks, grades, checks and flags (no paper text)")
     args = parser.parse_args()
-    model = json.loads(Path(args.model).read_text(encoding="utf-8"))
-    if "label_mean" not in model:
-        raise SystemExit("The saved model has no conference distribution; rerun: python final_model.py train")
+    model, format_run, error = load_inputs(args.model, args.format_run, args.evaluation)
     mean = model["label_mean"]["total"] if args.mean is None else args.mean
     sd = model["label_sd"]["total"] if args.sd is None else args.sd
-    format_run = json.loads(Path(args.format_run).read_text(encoding="utf-8"))
-    error = None
-    if Path(args.evaluation).is_file():
-        with open(args.evaluation, encoding="utf-8", newline="") as stream:
-            error = next((float(r["mean_rmse"]) for r in csv.DictReader(stream)
-                          if r["model"] == "handcrafted" and r["target"] == "total"), None)
     papers = collect(args.files)
     grades = read_grades(args.grades, papers) if args.grades else None
     rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir)

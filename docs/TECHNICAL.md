@@ -8,7 +8,9 @@ extraction and sectioning, and committee-held-out baseline evaluation.
 
 ## Review papers visually
 
-For a separate AI review of unfinished papers, see [Gemini review instructions](../GEMINI_REVIEW.md).
+Gemini is not part of PaperGrader. It was tried twice as an outside check (the split review in
+[Gemini review instructions](../GEMINI_REVIEW.md) and the comparison below). No label, feature, model
+or result the project relies on comes from it, and the proposal keeps papers local.
 
 ```powershell
 .\.venv\Scripts\python.exe review_app.py
@@ -38,9 +40,10 @@ python text_pipeline.py --identity-key 'C:\path\outside\the\repo\key_papers.csv'
 
 Use the existing private paper identity key; never copy it into this project.
 The pipeline extracts Word body and table paragraphs in order, keeps footnotes,
-excludes headers/footers, document properties and deleted tracked changes, converts
-legacy `.doc` with local LibreOffice when available, and falls back to PDF only
-when Word text is unusable. It freshly extracts PDFs for comparison and flags large
+excludes headers/footers, document properties and deleted tracked changes, and
+falls back to PDF only when Word text is unusable. Word files must be `.docx`. The two
+2026 papers submitted as legacy `.doc` (P0175, P0323) were converted once with LibreOffice;
+the `.docx` copies are in `data/word/` and the originals in `artifacts/backups/legacy_doc/`. It freshly extracts PDFs for comparison and flags large
 Word/PDF differences, empty/short/long text, broken characters, and missing sections.
 PDF parser warnings are counted per paper rather than printed as a large log.
 
@@ -184,12 +187,11 @@ Use the same local R2 environment variables described below, then run:
 python download_papers.py --format word
 ```
 
-This selects 700 Word files (698 `.docx`, two legacy `.doc`) using at least two
-usable grades, saves them as `data/word/Pxxxx.docx` or `.doc`, and writes separate
-`data/word_download_manifest.csv` and `data/word_download_results.csv` files.
-DOCX downloads must contain a readable Word XML document in an OOXML package.
-Legacy DOC validation checks the OLE container signature only; those files still
-need conversion before text extraction. Filenames are pseudonymous, but document
+This selects 700 Word files using at least two usable grades, saves them as
+`data/word/Pxxxx.docx`, and writes separate `data/word_download_manifest.csv` and
+`data/word_download_results.csv` files. DOCX downloads must contain a readable Word XML
+document in an OOXML package. A legacy `.doc` is recorded as `legacy_doc_not_accepted`
+rather than downloaded; in 2026 two such papers were converted by hand once. Filenames are pseudonymous, but document
 contents still require privacy review. The current extraction command reads PDFs;
 Word text extraction is a subsequent pipeline step.
 
@@ -352,6 +354,19 @@ these are exploratory intervals without adjustment for multiple comparisons.
 The completed run is in `artifacts/baselines/minilm_sections/REPORT.md`. The first
 own-section experiment did not establish an improvement over hand-crafted features.
 
+To test blending the hand-crafted and MiniLM + hand-crafted rankings:
+
+```powershell
+.\.venv\Scripts\python.exe blend.py
+```
+
+`blend.py` refits both ridge models on the same outer folds as `artifacts/baselines/minilm`
+and checks that their predictions match that run. Within each outer fold, it chooses the blend
+weight from inner committee-held-out predictions on the training committees only. Results go to
+`artifacts/baselines/blend/`, with the chosen weights in `weights.csv`. Its `predictions.csv` can
+be passed to `benchmark.py` and `awards.py` with `--models handcrafted,blend_nested`. Results are
+in `docs/model_alternatives.md`.
+
 ## Label reliability and human agreement
 
 ```powershell
@@ -403,8 +418,8 @@ Format is a diagnostic target.
 
 `grade.py` is the tool described in the proposal. You give it one committee's
 papers, as files or a folder, and get each paper's standing, a confidence range
-and review flags. A Word file and a PDF with the same name are one paper. A legacy `.doc` is converted with
-LibreOffice when it is installed. Text and sections come from the same functions as
+and review flags. A Word file and a PDF with the same name are one paper. Word files must be `.docx`; a
+legacy `.doc` is refused with a request to resave it, so LibreOffice is not needed. Text and sections come from the same functions as
 the training pipeline. On 60 training papers it reproduced the stored pipeline:
 content predictions were within 0.06 points and the failed format checks were
 identical. No paper text is written; `--output` saves ranks, grades, check names and
@@ -577,3 +592,80 @@ Findings for the hand-crafted total, from 683 papers in 24 committees:
   for resolutions on papers with resolutions sections of about 200 words or more,
   and the graders also disagreed strongly. The graders saw a content problem that
   length and citation features cannot show.
+
+## Award check
+
+```powershell
+.\.venv\Scripts\python.exe awards.py
+```
+
+Mean Spearman weighs every rank equally, but awards depend only on the top of each
+committee. `awards.py` measures top-*k* agreement: the share of a reference's top *k*
+papers that a scorer also places in its top *k*, for *k* = 1, 3 and 5. The shortlist
+share uses the scorer's top 2*k* instead. Tied grades count as the expected overlap
+under random tie-breaking. It uses the held-out predictions in
+`artifacts/baselines/minilm/` and makes three comparisons:
+
+- **held-out human:** one grader and the model against the mean of the other graders
+  on that grader's papers, as in `benchmark.py`;
+- **panel:** one grader as the reference, against the other graders, all human or with
+  the model replacing one member;
+- **consensus:** the model against the grader-corrected label over whole committees.
+
+Results are in `artifacts/awards/`. For the deployed hand-crafted model, in 19
+committees:
+
+| *k* | Chance | Single human | Model | Model − human (95% interval) |
+| ---: | ---: | ---: | ---: | --- |
+| 1 | 0.04 | 0.19 | 0.18 | −0.01 (−0.18 to +0.16) |
+| 3 | 0.12 | 0.36 | 0.39 | +0.03 (−0.10 to +0.13) |
+| 5 | 0.18 | 0.45 | 0.47 | +0.02 (−0.05 to +0.08) |
+
+The model picks a committee's top papers about as well as one human grader.
+Replacing one grader of a panel with the model did not lower agreement at any *k*.
+Humans rarely agree on the best paper themselves, so no single grade, human or model,
+should choose an award. See section 2.2 of `docs/decision_case.md`.
+
+## Ranking page
+
+```powershell
+.\.venv\Scripts\python.exe grade_app.py
+```
+
+Open http://127.0.0.1:8767 and add one committee's papers by dropping files,
+choosing files or choosing a folder. Word and PDF files with the same name are
+one paper. Optional settings set the conference mean and spread, and accept a dais
+grades CSV in the `grade.py --grades` format. The page shows each paper's rank,
+grade, likely rank range, criterion ranks, format score and flags. Select a row to
+see the failed format rules, checks to make by hand and the emblem result. The
+table can be saved as CSV.
+
+The page uses `grade.py`, so the results match the command line. The server
+listens on 127.0.0.1 only and checks the host, origin and a per-session token.
+Uploaded files go to a temporary folder that is deleted when the batch is ranked or
+fails, and again when the server stops. The response holds no paper text. The
+emblem model is read from the local cache with `HF_HUB_OFFLINE=1`, so ranking makes
+no network requests. Ranks hold only within one upload: upload a whole committee
+at a time.
+
+## Gemini comparison (outside test, not part of the project)
+
+This was a one-off test of how an outside model ranks papers. Nothing from it is used in the
+labels, features, models or tool, and it is not repeated: the proposal requires papers to stay local.
+
+```powershell
+.\.venv\Scripts\python.exe gemini_compare.py --committees 10 --per-committee 12 --seed 20261030
+```
+
+`gemini_compare.py` picks standard committees at random, then random
+section-cleared papers from each. For each paper, Gemini checks the local section
+split, using the same paragraph split and validation as `gemini_review.py`, and grades the four
+content sections against the 2026 criterion maximums (15 / 20 / 20 / 40). No
+official criterion descriptors are on file, so the rubric wording comes from the
+criterion names. Gemini receives only the four body sections plus the committee,
+topic and country. Within each committee, its rankings are compared with the model's
+committee-held-out predictions and the grader-corrected labels, and, as in
+`benchmark.py`, with a single held-out human against the other graders' mean.
+Results go to `artifacts/gemini_compare/`.
+Gemini's reasons are saved there, and the script does not print them. Requests use
+the Gemini API key in `.env` and count against that account's quota.

@@ -26,6 +26,9 @@ class GradeTests(unittest.TestCase):
             (Path(folder) / "c.txt").write_bytes(b"")
             with self.assertRaises(SystemExit):
                 collect([Path(folder) / "c.txt"])
+            (Path(folder) / "d.doc").write_bytes(b"")
+            with self.assertRaisesRegex(SystemExit, "resave it as .docx"):
+                collect([folder])
 
     def test_positions_are_placed_on_the_user_distribution(self):
         grades = place([3.0, -1.0, 0.5, -2.5], 70, 10)

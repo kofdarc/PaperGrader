@@ -1,0 +1,102 @@
+import io
+import json
+import socket
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+import grade_app
+from grade_app import Batches, make_handler
+
+MODEL = dict(label_mean={"total": 70.0}, label_sd={"total": 11.0})
+
+
+class BatchTests(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.TemporaryDirectory()
+        self.batches = Batches(self.root.name)
+
+    def tearDown(self):
+        self.root.cleanup()
+
+    def test_files_are_kept_by_name_and_removed_on_discard(self):
+        batch = self.batches.create()
+        self.batches.add(batch, "C:\\fakepath\\Spain.pdf", io.BytesIO(b"pdf"), 3)
+        self.batches.add(batch, "grades.csv", io.BytesIO(b"a,b"), 3)
+        folder = self.batches.folder(batch)
+        self.assertEqual(sorted(p.name for p in (folder / "papers").iterdir()), ["Spain.pdf"])
+        self.assertTrue((folder / "grades.csv").is_file())
+        self.batches.discard(batch)
+        self.assertFalse(folder.exists())
+        with self.assertRaises(KeyError):
+            self.batches.folder(batch)
+
+    def test_rejects_other_types_duplicates_and_short_uploads(self):
+        batch = self.batches.create()
+        for name, body, size in [("notes.txt", b"x", 1), ("../../escape.pdf", b"x", 1)]:
+            if name.endswith(".txt"):
+                with self.assertRaises(ValueError):
+                    self.batches.add(batch, name, io.BytesIO(body), size)
+            else:
+                self.batches.add(batch, name, io.BytesIO(body), size)
+        self.assertTrue((self.batches.folder(batch) / "papers" / "escape.pdf").is_file())
+        with self.assertRaises(ValueError):
+            self.batches.add(batch, "escape.pdf", io.BytesIO(b"x"), 1)
+        with self.assertRaises(ValueError):
+            self.batches.add(batch, "short.pdf", io.BytesIO(b"x"), 5)
+        with self.assertRaisesRegex(ValueError, "resave it as .docx"):
+            self.batches.add(batch, "legacy.doc", io.BytesIO(b"x"), 1)
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        self.root = tempfile.TemporaryDirectory()
+        self.batches = Batches(self.root.name)
+        handler = make_handler(self.batches, (MODEL, {}, 5.0), self.port, "secret", None, "unused")
+        self.server = ThreadingHTTPServer(("127.0.0.1", self.port), handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.root.cleanup()
+
+    def call(self, path, body=None, headers=None):
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=body, headers=headers or {},
+                                         method="GET" if body is None else "POST")
+        try:
+            with urllib.request.urlopen(request) as response:
+                return response.status, json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read())
+
+    def test_requests_need_the_local_host_and_token(self):
+        self.assertEqual(self.call("/api/settings", headers={"Host": "attacker.example"})[0], 403)
+        self.assertEqual(self.call("/api/batch", b"")[0], 403)
+        self.assertEqual(self.call("/api/batch", b"", {"X-Grade-Token": "secret",
+                                                       "Origin": "http://attacker.example"})[0], 403)
+        status, settings = self.call("/api/settings")
+        self.assertEqual((status, settings["token"], settings["mean"]), (200, "secret", 70.0))
+
+    def test_batch_is_deleted_after_grading_even_when_grading_fails(self):
+        token = {"X-Grade-Token": "secret"}
+        batch = self.call("/api/batch", b"", token)[1]["batch"]
+        self.call(f"/api/batch/{batch}/file", b"pdf", {**token, "X-File-Name": "A.pdf"})
+        folder = self.batches.folder(batch)
+        with mock.patch.object(grade_app, "grade_batch", side_effect=SystemExit("Supply a whole committee.")):
+            status, value = self.call(f"/api/batch/{batch}/grade", b"{}", token)
+        self.assertEqual((status, value["error"]), (400, "Supply a whole committee."))
+        self.assertFalse(Path(folder).exists())
+        self.assertEqual(self.call(f"/api/batch/{batch}/grade", b"{}", token)[0], 400)
+
+
+if __name__ == "__main__":
+    unittest.main()
