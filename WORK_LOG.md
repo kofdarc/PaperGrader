@@ -1454,3 +1454,73 @@ reward boilerplate, but the model cannot tell it apart. The decision case's rule
 must not know what the model rewards is therefore essential. Before assisted grading, the tool
 also needs a repetition and boilerplate check, and padded papers should trigger the
 model-vs-consensus flag.
+
+### Gemini is not part of the project
+
+You asked to make clear that Gemini was not used for PaperGrader. It was tried twice as an outside
+check: the section-split review (`gemini_review.py`) and the 120-paper ranking comparison
+(`gemini_compare.py`). No label, feature, model or reported result depends on it, and it will not
+be used again, because the proposal requires papers to stay local. The README and
+`docs/model_alternatives.md` now say so where Gemini is mentioned. The entries above describe those
+two tests as they were run.
+
+### Claude's checklist labels checked
+
+You checked Claude's answers for the 20 International Monetary Fund pilot papers on the `/labels`
+page. `artifacts/slm_extract/labels_reviewed.csv` holds all 20 with no answer changed, so the pilot
+results above now hold against checked labels: only national actions agrees usefully (Spearman
+0.64 for v3).
+
+### Sentence-labelling sample
+
+You asked for the actual sentences to label. `scripts/sample_sentences.py` draws 2 section-cleared
+papers from every committee plus 12 at random (seed 20261103), 60 papers in all. It splits their
+four body sections into sentences and writes two Excel workbooks under the git-ignored
+`artifacts/sentence_labels/`:
+
+- `sentences_marc.xlsx`: all 1,107 sentences, paper by paper in reading order, with committee,
+  topic, country and section. The label column has a dropdown of the class codes, and a Classes
+  sheet gives the definitions and the tie-break.
+- `sentences_john.xlsx`: 221 of the same sentences, 12 whole papers from 12 committees, for
+  double labelling.
+- `manifest.json`: the seed, papers, section hashes and a hash of every sentence, so labels can be
+  matched back to unchanged text.
+
+The splitter keeps abbreviations, initials and decimals together. It splits typed endnote marks
+glued to a stop ("strengthening.ii In") and stops with no space after them ("2020.Additionally"),
+and joins stray marks such as "[2]" to the sentence before. Of the 1,107 sentences, 19 are over 60
+words; these are long as written. Five are under 5 words, and these are also short as written.
+Splitting errors found while labelling get the class X. `openpyxl` was added to
+`requirements-analysis.txt`.
+
+### AI sentence classification review
+
+At your request, Codex read the 1,107 sampled sentences in paper order and assigned
+the workbook classes using context and the stated tie-break. Results are in
+`artifacts/sentence_labels/sentences_ai_review.csv`, with a note, source Excel row,
+sentence hash and explicit AI provenance for each row. Marc's and John's workbooks
+remain unchanged. This is AI annotation, not human ground truth or an independent
+second human rater; it must not be used to claim human agreement.
+
+Counts: A 369, P 295, C 169, S 140, E 76, G 25, X 30, unsure 3.
+The X queue includes joined sentences, detached attributions and truncated units.
+P0089 has a reading-order defect: Excel row 132 completes the proposal cut off at
+row 137. Rows 532 and 535 repeat the same proposal; both retain class P.
+Three statements in P0664 do not clearly distinguish existing agency objectives
+from new proposals. Each has an explanatory note. Grammatical list fragments with
+clear meaning were assigned semantic labels rather than automatically marked X.
+
+Export validation checked complete coverage, valid labels, notes, and exact
+sentence/hash correspondence to the source. It exposed duplicate source row IDs:
+only 912 unique IDs for 1,107 rows. The export preserves them and supplies unique
+annotation IDs and source Excel rows; do not join on source row_id alone.
+No classifier was trained.
+
+### Sentence row IDs fixed
+
+The duplicate row IDs found above came from `scripts/sample_sentences.py` taking the first three
+letters of each section name, so introduction and international both became `INT`. Sections now
+use `INTRO`, `NAT`, `INTL` and `RES`. Both workbooks were regenerated before any labels were
+saved in them: the sentences and their order are unchanged, and all 1,107 IDs (221 in John's) are
+unique. `sentences_ai_review.csv` still holds the old IDs; join it on its Excel row or sentence
+hash, which did not change.
