@@ -775,3 +775,752 @@ The first attempt with histogram-based boosting took over 10 minutes per repeat.
 Exact boosting, with one fit per depth scoring every round count, cut this to about
 2 minutes. All 107 tests pass, including new tests for both baselines, the emblem
 matcher and the subgroup checks.
+
+### Award check: top-k agreement
+
+You asked for the award-accuracy check from the decision case. `awards.py`
+measures how often a scorer's top *k* papers in a committee match a reference's top
+*k*, for *k* = 1, 3 and 5. It reuses the held-out predictions and the reference
+construction from `benchmark.py`, so no model was retrained. Tied grades count as
+the expected overlap under random tie-breaking, because a tie is not a choice.
+
+For the deployed hand-crafted model, a single held-out grader and the model agree
+with the other graders' top papers about equally often. At *k* = 1 the shares are
+0.19 and 0.18. At *k* = 3 they are 0.36 and 0.39, and at *k* = 5, 0.45 and 0.47.
+Chance is 0.04, 0.12 and 0.18. Every paired interval includes zero. Replacing one
+grader of a panel with the model changed agreement by +0.02, +0.06 and +0.02, all
+with intervals including zero. Dropping that grader without a replacement lowered
+agreement at *k* = 5 by 0.045 (−0.085 to −0.006).
+
+The length-only scorer was clearly worse than a human at every *k*. The measure can
+therefore tell a weak scorer apart. The embeddings model was +0.15 at *k* = 1 (−0.01
+to +0.30) but −0.02 at *k* = 3. With this many comparisons that is not a finding.
+
+The surprise is how little the graders agree at the top. One grader picks the same
+best paper as the mean of the others only 19% of the time. Awards based on any
+single grade are weak, whether the grade comes from a human or the model.
+
+At *k* = 1, one conference gives 19 data points and an interval about 0.34 wide.
+I therefore limited the pilot's top-*k* success rule in the decision case to
+*k* ≥ 3. The decision case's "TO COMPUTE" item is replaced with these results. It
+now says the model may be one of three grades in the ranking that feeds awards, but
+must never choose awards alone. All tests pass, including five new tests for the
+tie handling and grouping.
+
+### Ranking page
+
+You asked for a front end to try new papers. `grade_app.py` serves a local page
+at http://127.0.0.1:8767. Papers are added by dropping files, choosing files or
+choosing a folder. The page sends them to the local server and shows the
+`grade.py` ranking as a table, with a detail row per paper and a CSV download. It
+follows the review app's safeguards: it listens on localhost only, checks the
+host, origin and a session token, and sets a strict content-security policy. Paper
+text never appears in a response.
+
+Uploaded files live in a temporary folder only until the batch is ranked. The
+folder is deleted even when ranking fails, and the whole upload area goes when the
+server stops. After a test run the batch folder was empty. CLIP is loaded once per
+server run and read offline. To share code with the page, `grade.py` gained
+`load_inputs`; the command line behaves as before.
+
+An end-to-end run sent six CCPCJ papers from 2026 through the same HTTP calls the
+page makes. They came back ranked 1 to 6, with likely-rank ranges, format scores
+from 4.6 to 5.0, and all six emblems matching. A second ranking of the same batch,
+a single paper and a .txt file were each refused with a clear message. All 116 tests
+pass, including four new tests for upload handling, cleanup and the access checks.
+
+### Gemini on 10 random papers
+
+You asked for Gemini to grade 10 random papers, to see whether it agrees with the
+model, and to check their section splits. No rubric descriptors are on file, so on
+your instruction to use the old rubric, Gemini graded the four content criteria
+against the 2026 maximums. I wrote the rubric wording from the criterion names.
+The papers come from one randomly chosen standard committee, because the model
+only ranks within a committee. With seed 20261030 that was the Human Rights
+Council, which has 40 papers. Gemini (`gemini-3.1-flash-lite`, temperature 0)
+received the four body sections plus the committee, topic and country.
+
+Split check: all 10 body splits were correct. Nine matched exactly. On P0313,
+Gemini agreed on all four body sections but dropped five short paragraphs (about
+20 words) from the bibliography as page furniture. Sources are not model input,
+but three reference-count features read them, so the effect is small.
+
+Rank agreement on the content total, across the 10 papers: Gemini against the
+chairs 0.42, the model against the chairs 0.14, Gemini against the model 0.13.
+On the full 40-paper committee the model's total-score Spearman is 0.77. The
+sample therefore landed on a bad draw for the model, and shows how noisy 10
+papers are: a Spearman from 10 papers has a 95% range of roughly ±0.6. The model
+placed the chairs' second paper (P0313) last and their eighth (P0093) second.
+Gemini's top three held one of the chairs' top three, and the model's held none.
+By criterion, Gemini agreed with the chairs most on international (0.67) and
+introduction (0.57). The model agreed most on resolutions (0.65) and was
+negative on international (-0.55). Nothing here is statistically established. A
+real comparison needs whole committees. All 119 tests pass.
+
+### Decisions recorded from discussion
+
+**No SLM in the deployed model.** The proposal used a small local language model
+(MiniLM) for representation, and allowed fine-tuning only if the frozen version
+showed signal. It did not. Frozen embeddings alone scored 0.623 against 0.648 for
+hand-crafted features, and lost on every criterion. Adding them to the features
+gained 0.017, with an interval from -0.027 to +0.060. Own-section embeddings did
+not help. Two human graders agree at only 0.607, and with 24 committees a gain
+must exceed about 0.04 to be detected. The reused-total baseline shows that
+criterion marks mostly follow one overall impression. Fine-tuning on about 680
+papers would also learn committee topics. The hand-crafted ridge model stays.
+
+**No stopword removal or lemmatization.** These steps prepare text for
+bag-of-words models. The hand-crafted features are counts and patterns, which
+function words help measure: sentence count and mean word length depend on them.
+The proposal patterns already list word forms by hand. The SLM must see natural
+text. A lemma-based version of lexical diversity is the one variant worth a cheap
+test; it has not been run.
+
+**How training data was split.** Evaluation held out whole committees. The 24
+committees were dealt into 5 balanced folds, 10 times with different shuffles
+(seed 20261026), and each paper's held-out predictions were averaged. Penalties and
+boosting settings were chosen by an inner 4-fold committee split of the training
+committees only. The final model refits on all 683 section-cleared papers, so its
+expected accuracy is the cross-validated estimate. Models were compared on these
+same committees, so a clean test needs the next conference.
+
+### Gemini on 120 papers
+
+You asked for the Gemini comparison on 120 papers. `gemini_compare.py` now takes
+12 random papers from each of 10 random standard committees (seed 20261030), so
+comparisons can be averaged per committee and resampled by committee. It also adds
+the `benchmark.py` comparison against a single held-out human. Rate limits are
+waited out. The run made about 230 requests, of which one was retried, and saved
+every answer, so the analysis can be rerun without new requests.
+
+Split check: 109 of 120 splits matched. One Gemini answer (P0514) was unusable,
+with paragraph numbers out of order. `gemini_review.py` rejects such answers, but
+the first version of this script did not; it now applies the same validation,
+including to saved answers. Of the other 10 differences, 4 are inside the
+bibliography only. Six touch body sections and need a human look: P0365
+(national), P0102 and P0029 (national and international), P0797 (resolutions),
+P0342 and P0112 (introduction). In the earlier 40-paper check, only one of three
+differences was a local error. A difference is therefore not evidence that the
+local split is wrong.
+
+Within-committee Spearman against the grader-corrected labels (10 committees; the
+difference is Gemini minus the model, paired by committee):
+
+| Criterion | Gemini | Model | Gemini − model (95% interval) |
+| --- | ---: | ---: | --- |
+| Introduction | 0.561 | 0.420 | +0.141 (+0.017 to +0.258) |
+| National | 0.535 | 0.349 | +0.186 (+0.077 to +0.282) |
+| International | 0.460 | 0.374 | +0.086 (-0.086 to +0.253) |
+| Resolutions | 0.458 | 0.618 | -0.160 (-0.277 to -0.051) |
+| Content total | 0.564 | 0.571 | -0.007 (-0.078 to +0.066) |
+
+Gemini and the model rank the content total equally well, but agree with each
+other only at 0.452. Gemini reads the introduction and national sections better.
+The model is better on resolutions, where length and proposal counts track what
+graders reward. An exploratory average of the two ranks reached 0.621, +0.050 over
+the model (+0.022 to +0.081), ahead in 8 of 10 committees. This is one post-hoc
+check, not a tested design.
+
+Against the mean of the other graders (288 held-out assessments in 8 committees),
+on the content total: one human 0.647, the model 0.556 (-0.090, -0.176 to +0.001),
+Gemini 0.536 (-0.111, -0.250 to +0.025). On these 12-paper samples both trail a
+single human. The full benchmark over all papers in 19 committees put the model
+level with a human (0.626 against 0.607 on the total), and is the more reliable
+figure.
+
+Limits: the rubric wording was written from the criterion names; Gemini made one
+run at temperature 0 with flash-lite; samples are 12 papers per committee. The
+result qualifies the earlier SLM decision. Frozen MiniLM embeddings added nothing,
+but a model that reads and grades the text adds signal on the introduction and
+national criteria. Gemini cannot be part of the deployed tool, because the proposal
+requires papers to be processed locally. A local open-weights grader would be the
+way to test this further.
+
+## 30–31 October 2026
+
+This session tested alternatives to the deployed hand-crafted ridge model. Full results and
+reproduction commands are in `docs/model_alternatives.md`. All of it is exploratory, because every
+run reused the committees from model selection.
+
+### What the deployed model is
+
+The deployed model is linear. It is ridge regression on 15 hand-crafted counts: words per section
+and overall, sentence count, mean word length, lexical diversity, digit count, treaty, UN-body and
+proposal mentions, and reference length, URL and entry counts. Each criterion and the total gets
+its own model. Features and targets are centred within each committee, and the model is trained
+against the grader-corrected scores. It is supervised: nothing is learned without grades. "Hand-
+crafted" means a person chose what to count, rather than having a network learn the features.
+
+### bge-m3 embeddings
+
+You asked to try an encoder other than MiniLM. `embeddings.py` gained `--model`, `--revision` and
+`--output`, and was run with `BAAI/bge-m3`, which reads each whole section in one pass.
+
+| Model | Total Spearman | Change from hand-crafted (0.648) |
+| --- | ---: | --- |
+| bge-m3 alone | 0.626 | |
+| bge-m3 + hand-crafted | 0.638 | -0.009 (-0.059 to +0.032) |
+| MiniLM + hand-crafted | 0.664 | +0.016 (-0.028 to +0.060) |
+
+bge-m3 did not help.
+
+### Local small language model as a grader
+
+You asked to test option 3, a local small language model grading against the rubric, on one
+committee only. `slm_grade.py` runs Qwen2.5-3B-Instruct on the CPU with the `gemini_compare.py`
+rubric wording. It takes about 24 s per paper. `scripts/slm_one_committee.py` compares it on the
+International Monetary Fund's 46 papers:
+
+- On the content total, it scored 0.225 against the corrected labels. The ridge model scored 0.547.
+- Against the other two graders, it scored 0.214. A single human scored 0.566.
+
+Its scores bunch near the top (median 82.8 of 95). A 3B model cannot grade the rubric. Gemini,
+which matched the ridge model, is much larger.
+
+### Endnote placement
+
+You noted that endnote marks appear in the Word files but are lost during extraction. `citations.py`
+reads the marks from each Word file. These are Word note references and typed superscript numbers.
+It then assigns each marked sentence to its section.
+
+- 563 of 690 Word papers have marks, with a median of 9.
+- It builds 13 features: notes per section, the share of each section's sentences that are cited,
+  and the cited share of factual national and international sentences. The last one measures the
+  guide's rule that every action needs an endnote.
+- `baselines.py --citations` adds these features. Alone they score 0.383 on the total. Added to
+  hand-crafted, the total is 0.656 (+0.008, -0.005 to +0.021).
+- The largest gains are on national (+0.012) and international (+0.015). Neither is established.
+- Mark counts correlate about 0.5 with the existing reference-length features.
+
+`test_citations.py` covers the reader with four tests.
+
+### Recommendation and commit
+
+You asked what to do next. I recommended four steps:
+
+1. Stop chasing Spearman. Further gains are below what 24 committees can detect. Instead, finish
+   Stage 0 of `docs/decision_case.md`: the padding test, CPU timing, flag precision and the freeze.
+2. Use the guide's rules as feedback for chairs.
+3. Pilot narrow language-model questions on about 20 papers against hand labels.
+4. Commit everything, including the negative results.
+
+You asked to commit and then do step 3. Commit d44e820 on the new branch `model-alternatives` records
+the bge-m3, SLM grader and endnote work. Uncommitted changes from another session (README, this log,
+`gemini_compare.py` and its test) were left out of that commit.
+
+### Narrow-question pilot (in progress)
+
+`slm_extract.py` asks Qwen2.5-3B six narrow questions from your guide-based checklist:
+
+- whether the introduction states the country's position
+- how many concrete national actions there are
+- how many international actions there are
+- how many recommendations there are
+- how many of those recommendations include oversight
+- how many of those recommendations name a risk
+
+Each counted item must come with a quote. The quote must share at least 75% of its words with the
+section, and duplicate quotes count once. Without these checks, unsupported items would count.
+
+Three prompt designs failed before the current one:
+
+- The model wrote malformed JSON. It now writes one line per item.
+- Exact four-word quotes rejected light paraphrases. The rule is now 75% shared words.
+- Asked inside the list, oversight and risk came back "yes" for every item. Each is now a separate
+  yes/no question.
+
+`test_slm_extract.py` has four tests. The sample is 20 random IMF papers (seed 20261030).
+
+The first run was stopped by Claude Code after 9 of 20 papers because the computer was low on
+memory. The model needs about 12 GB. The run was not at fault. On your "continue" it was restarted,
+with 13.3 GB free, and resumes from the saved papers.
+
+For the reference answers, you asked for a prompt to give Claude instead of labelling by hand.
+`artifacts/slm_extract/review_packet.txt` holds the sections of the 20 papers. It is git-ignored and
+must not be published. Two cautions:
+
+- Pasting the packet into Claude sends student papers to an outside service, as the Gemini
+  comparison did. The deployed tool must still run locally.
+- Claude's labels are a reference from a stronger model, not hand labels. Checking a few of its
+  answers yourself, using the quotes it gives, keeps the comparison honest.
+
+Still to do:
+
+- Finish the run.
+- Save the labels as `labels.csv`.
+- Run `slm_extract.py compare --labels labels.csv`.
+- Record the agreement here.
+- Commit the pilot.
+
+### Narrow-question pilot results (31 October)
+
+The run finished all 20 papers. You supplied labels from Claude, made with the prompt above. They are
+saved as `artifacts/slm_extract/labels.csv`. You did not say whether you corrected any of them, so the
+comparison measures how far Qwen agrees with Claude.
+
+| Question | Claude mean | Qwen mean | Exact | Within one | Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Introduction stance (0/1) | 0.60 | 0.04 | accuracy 0.45 | | 0.34 |
+| National actions | 3.50 | 3.85 | 0.55 | 0.70 | 0.64 |
+| International actions | 2.60 | 4.30 | 0.25 | 0.60 | 0.14 |
+| Recommendations | 4.30 | 5.70 | 0.25 | 0.60 | 0.21 |
+| With oversight | 2.10 | 0.70 | 0.25 | 0.50 | 0.35 |
+| With risk | 2.35 | 0.20 | 0.10 | 0.35 | 0.23 |
+
+Only the national action count is close enough to use.
+
+- Qwen overcounts international actions and recommendations. P0508's solutions section only lists
+  measures Mexico had already taken. Claude counted 0 recommendations; Qwen counted 3.
+- It almost never credits oversight or risk.
+- It answered No on the stance question for 18 of 20 papers, including P0165 ("The Portuguese
+  Republic is committed to supporting stronger financial oversight").
+
+Two rewordings of the stance question were tried on the same 20 introductions:
+
+- Asking what the country "supports, believes, proposes or is committed to" reached accuracy 0.70
+  and Spearman 0.58.
+- Asking for a stance sentence with examples reached 0.60 and 0.55.
+
+Always answering Yes would score 0.60, and the wording was chosen on these papers, so it is not a
+real improvement. The committed code still uses the original question, so the results above
+reproduce.
+
+These results were committed as e572c5a on `model-alternatives`. That commit holds the
+extraction code, its tests, the shared model loader, `docs/model_alternatives.md` and this log's
+30–31 October section. Another session's uncommitted Gemini section of this log was left out of it.
+
+Conclusion: a 3B local model cannot reliably answer the checklist questions, apart from counting
+national actions. This matches the grading result. Checklist feedback for chairs should come from
+rules, such as sentence counts, endnote coverage and source counts, or from a larger local model,
+tested the same way.
+
+### Future-only recommendations (v4, running)
+
+You asked to test section-specific extraction: give Qwen only the relevant paragraph, require
+future-oriented recommendations and exclude measures already implemented, with a supporting
+quotation for each item.
+
+Two of these were already in place:
+
+- Every question shows Qwen only its own section. An AUBMUNC section is a single untitled
+  paragraph, so this is already "only the relevant paragraph".
+- Every counted item already needed a quote checked against that section.
+
+The changes are in `slm_extract.py`, now version `slm-extract-v4`:
+
+- The recommendations prompt asks only for new proposals for future action. It explicitly
+  excludes measures the country or anyone else has already taken or is carrying out.
+- Each quoted recommendation also gets a separate yes/no question: is this a new proposal rather
+  than a measure already taken or under way? Only items scoring at least 0.5 count. Oversight
+  and risk are then counted among those items.
+- The separate question is there because, in v3, the 3B model ignored an instruction inside the
+  list and marked every oversight and risk flag yes.
+- `answers.csv` also records `recommendations_listed`, the count before the yes/no check. This
+  shows what the prompt alone does and what the check adds.
+
+It runs on the same 20 papers, writing to `artifacts/slm_extract/v4`, so the v3 results stay
+unchanged.
+
+### Checking Claude's labels in the review app
+
+You asked to review Claude's labels rather than enter them yourself. The PaperGrader review app
+(`review_app.py`) now has a second page at `/labels`.
+
+- Each of the four sections appears beside the questions about it, filled in with Claude's answer
+  and the definition used.
+- The reviewer changes any answer they disagree with and presses Confirm. Changed answers are
+  highlighted, with a link back to Claude's value.
+- Answers save locally to `artifacts/slm_extract/labels_reviewed.csv`. The file holds all six
+  answers, the fields that differ from Claude, notes and a timestamp.
+- The server rejects:
+  - answers that are not whole numbers
+  - a stance other than 0 or 1
+  - oversight or risk counts above the recommendation count
+  - unknown papers
+- Writes need the same local token and same-origin check as section review.
+- The recommendation definition on the page uses the new future-only wording, so checked labels
+  match what v4 asks Qwen.
+- Three new tests in `test_review_app.py` cover saving, rejection and matching field names with
+  the pilot; all 14 tests in that file pass.
+- The page was loaded in headless Edge against the real data. It shows all 20 papers.
+
+To use it, run `.\.venv\Scripts\python.exe review_app.py` and open http://127.0.0.1:8766/labels.
+Once all 20 papers are checked, `slm_extract.py compare --labels
+artifacts/slm_extract/labels_reviewed.csv` gives agreement with checked labels instead of with
+Claude alone.
+
+### Topic added to the label page and the prompts
+
+You pointed out that the label page did not say which topic or committee a paper was written for.
+The page now shows both above each paper. The topic comes from `data/grades.csv`. All 20 pilot
+papers are from the International Monetary Fund, on "When Markets Failed: Rebuilding International
+Financial Oversight Following the 2008 Financial Crisis".
+
+The same gap was in Qwen's prompts. They named the committee but not the topic, while the stance
+question asked about "the topic". The Claude prompt and the review packet also left the topic out.
+
+- The stance, action and recommendation prompts now include a `Topic:` line.
+- The topic is part of each paper's cache key, so answers are recomputed.
+- The v4 run was stopped after a few minutes and restarted with the topic.
+
+v4 therefore differs from v3 in two ways: the future-only rule and the topic. A change in the stance
+answer comes from the topic alone, because the stance question itself is unchanged.
+
+### Rho explorer notebook
+
+You asked to see the data more clearly, by committee and by grader, and for a notebook to help
+optimize rho by section.
+
+`scripts/build_rho_notebook.py` writes `notebooks/PaperGrader_rho_explorer.ipynb` without data or
+outputs. The notebook runs locally in about 100 s. An executed copy is in
+`artifacts/analytics/rho_explorer_executed.ipynb`. That copy is git-ignored and shows anonymous
+paper and grader IDs. It contains:
+
+1. **By committee:** papers, graders, grades per paper, the spread of totals, the share of tied
+   totals, and the topic. There is a box plot of totals and a heat map of each criterion's spread.
+2. **Human ceiling:** one grader against the mean of the other graders, by committee and section.
+3. **Model rho by committee and section:** the deployed model is recomputed fold for fold. An
+   assertion checks that it matches the saved run (total 0.648). There are heat maps of model rho
+   and of model minus human.
+4. **Rho by grader:** for each grader:
+   - papers marked
+   - score spread
+   - severity offset
+   - agreement with colleagues
+   - model rho against that grader's scores
+   - model rho against the label
+
+   A scatter plot shows graders the model ranks worse than their colleagues do.
+5. **Single-feature rho with each label:** which sections lack signal.
+6. **Playground:** each experiment is scored with the deployed folds and a paired committee
+   bootstrap. The experiments are a penalty curve, drop-one-feature, section-specific features,
+   log-transformed counts, endnote features, total as the sum of sections, a blend with the
+   MiniLM + hand-crafted model, and a template for your own.
+7. **Largest rank disagreements:** papers where the model and the label disagree most, by ID.
+8. **Experiment log:** saved to `artifacts/analytics/rho_experiments.csv`.
+
+Summary, mean over committees:
+
+| | Intro | National | International | Resolutions | Format | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Model | 0.409 | 0.516 | 0.506 | 0.681 | 0.384 | 0.648 |
+| One grader vs the others | 0.398 | 0.529 | 0.504 | 0.590 | 0.306 | 0.648 |
+
+First results from the playground, as differences from the deployed model on the same 24
+committees:
+
+- **Equal blend.** Averaging the deployed model's ranking with the MiniLM + hand-crafted model's
+  ranking, 50/50, gave:
+  - total 0.697: +0.049 (+0.023 to +0.078), ahead in 19 of 24 committees
+  - national +0.036, international +0.049 and resolutions +0.036, all with intervals above zero
+
+  Either model alone is weaker: MiniLM + hand-crafted scored 0.664 on its own. The likely reason
+  is that one ridge penalty for 15 counts and 384 embedding dimensions shrinks one of the two
+  signals.
+- **Log-transformed counts:** international +0.025 (+0.010 to +0.041). Nothing else was clear.
+- **Section-specific feature sets** were worse on introduction, national and international.
+  Adding a squared word count did not help.
+- **Total from the sections:** no change.
+
+These are exploratory. The blend weight is fixed at 50/50 rather than tuned, but blending was
+tried after seeing these committees. Before changing the deployed model:
+
+- choose the blend inside the training folds (a nested test)
+- confirm it at the next conference
+
+### Reliability-weighted grader average
+
+You asked about a weighted average of the graders' grades. The current label already removes each
+grader's leniency offset and shrinks papers with few grades, but it weights all graders equally.
+
+Notebook section 6i tested weighting graders by consistency:
+
+- Each grader's weight is the inverse of their residual variance after the paper and leniency
+  effects.
+- The variance is shrunk toward the committee average, worth 5 papers.
+- Weights ranged from about 0.45 to 1.7 times the committee average.
+
+It made no difference:
+
+- **The label barely moves.** The weighted label ranks papers almost exactly like the current one:
+  within-committee rho is 0.98 to 0.99 for every criterion.
+- **Fair test (train on the weighted label, score on the current one):** every change is within
+  ±0.002. The total stays at 0.648.
+- **Deployed model scored against the weighted label:** total 0.652, a different yardstick that is
+  slightly easier.
+
+With two or three grades per paper and leniency already removed, re-weighting graders cannot change
+much. A better label would need more grades per paper, not different weights.
+
+### Future-only recommendations: v4 results
+
+The v4 run finished on all 20 papers. It differs from v3 in two ways: the topic in every prompt,
+and future-only recommendations with a yes/no check on each item. Agreement with Claude's labels:
+
+| Question | v3 Spearman | v4 Spearman | v4 exact | v4 within one |
+| --- | ---: | ---: | ---: | ---: |
+| Introduction stance | 0.34 (accuracy 0.45) | 0.32 (accuracy 0.40) | | |
+| National actions | 0.64 | 0.35 | 0.45 | 0.70 |
+| International actions | 0.14 | 0.23 | 0.45 | 0.65 |
+| Recommendations | 0.21 | 0.05 | 0.25 | 0.40 |
+| With oversight | 0.35 | 0.32 | 0.20 | 0.55 |
+| With risk | 0.23 | 0.21 | 0.15 | 0.35 |
+
+Recommendations before the yes/no check scored 0.14, so the future-only prompt alone did not help.
+
+The check did fix P0508, whose solutions section only lists past measures: 0, matching Claude. But
+it also removed real proposals elsewhere. P0626 dropped to 0 against Claude's 3, and P0037 to 1
+against 5.
+
+The national-actions prompt did not change apart from the new topic line, yet its Spearman fell from
+0.64 to 0.35. The stance probability stayed near 0 for every paper. A one-line change to the prompt
+therefore moves the answers about as much as the intended fixes do.
+
+Conclusion: the 3B model is too unstable for these questions. Section-only input, the future-only
+rule and quote checks do not rescue it. The pilot is closed for this model size. The v3 and v4
+results stay under `artifacts/slm_extract/` and `artifacts/slm_extract/v4/`.
+
+### Production dais weights
+
+You supplied the coefficients the conference's grading code assigns by dais role. Most are 25, 35
+or 40. Inactive or reassigned graders get the 25 fallback. Each paper's weights are renormalised
+over its graders.
+
+- The coefficients are saved by grader ID only in `data/grader_weights.csv`, which is git-ignored,
+  with a `fallback` flag.
+- WHO was missing from the list, so G037 and G047 got the 25 fallback.
+- Notebook section 6j applies them to the leniency-corrected grades.
+
+The result is the same as with consistency weights:
+
+- **The label barely moves.** Within-committee rho with the current label is 0.98 to 0.99.
+- **Fair test (train on the production-weighted label, score on the current one):** total 0.648,
+  +0.000 (-0.002 to +0.003). Every section is within ±0.004.
+- **Deployed model scored against the production-weighted label:** total 0.645.
+- **Premise check:** a grader's weight relative to their committee correlates only 0.24 with how
+  well they agree with colleagues, over 55 graders with an assigned role. Fallback graders agree
+  as well as the others (0.63 against 0.64).
+
+The dais weights are a reasonable policy, but they do not change which papers rank where, so they
+cannot raise rho. Production weights apply to its own normalised scores. Here they were applied to
+leniency-corrected grades, which rank papers almost identically.
+
+### Grader names from the identity key
+
+To collect dais positions, you asked for every grader's name and ID.
+
+- The names were read from the identity key outside the project
+  (`C:\Users\User\Documents\BEYMUN\pp_analysis_key\key_graders.csv`).
+- They were shown in the conversation only, alongside committee and number of papers graded.
+- No names were written into the project. The weights you returned are stored by grader ID only.
+
+### State at the end of this round
+
+The work since commit e572c5a is not committed. It covers:
+
+- the v4 prompts and topic line in `slm_extract.py`
+- the label-check page in `review_app.py`, `review_ui/labels.html`, `review_ui/labels.js` and
+  `review_ui/style.css`, with its tests in `test_review_app.py`
+- `scripts/build_rho_notebook.py` and `notebooks/PaperGrader_rho_explorer.ipynb`
+- this log
+
+Results and data stay in git-ignored folders: `artifacts/slm_extract/`,
+`artifacts/analytics/` and `data/grader_weights.csv`.
+
+## 1–3 November 2026
+
+### Does rho depend on the topic?
+
+Each committee had one topic, so topic and committee cannot be separated. On the total, model rho
+ranges from 0.46 to 0.84 across the 24 committees. A heterogeneity test finds no more spread than
+sampling noise for the total or for any criterion except resolutions (p = 0.01). The resolutions
+excess disappears once each committee's grade spread is allowed for (p = 0.31). Committees whose
+papers were graded close together have less to rank, for humans as well as the model.
+
+The six lowest committees (GA6, ECOSOC, UNICEF, CCPCJ, IMF, ESCWA) compared with the other 18:
+
+- grade spread 4.6 against 8.0 points (p = 0.001)
+- one grader against the others 0.54 against 0.64 (p = 0.046)
+- model minus human −0.05 against +0.05 (p = 0.07)
+- resolutions length tracks the grade at 0.35 against 0.55, and reference entries at 0.12 against
+  0.37. These carry the model's largest weights. Because the six were chosen by the model's own
+  rho, some such drop is expected by construction.
+
+IMF, GA6 and ECOSOC are lower than their spread predicts. UNICEF and ESCWA are explained by their
+spreads (2.7 and 3.4 points).
+
+The MiniLM models gain most over ridge in these six committees (+0.05 against −0.05 elsewhere).
+But ridge gains just as much over the embeddings in the six committees where the embeddings do
+worst (+0.17). This is regression to the mean from selecting on one model's errors, so it is not
+evidence that embeddings read these topics better. The equal blend helps in both groups (+0.07 in
+the six, +0.04 elsewhere; the difference has p = 0.36).
+
+Two hypotheses for the next conference were added to `docs/decision_case.md`, with the test and
+classification fixed in advance: the model trails a human by more on economic, financial or
+legal topics (H1), and low grade spread lowers both model and human rho (H2). Neither is a
+success rule. The analysis scripts were run from the session scratchpad on the saved held-out
+predictions; nothing was retrained and no project code changed.
+
+### Nested blend test
+
+`blend.py` tests the 50/50 blend from the rho notebook with the weight chosen inside each outer
+fold, from inner committee-held-out predictions on the training committees. Both models' outer
+predictions reproduce the saved MiniLM run to 3e-14. `test_blend.py` adds three tests, including
+one showing that held-out labels reach neither the weight nor the predictions.
+
+On the total, the nested blend scored 0.693 against 0.648, +0.045 (+0.019 to +0.073), ahead in 19
+of 24 committees. National (+0.032), international (+0.043) and resolutions (+0.033) have
+intervals above zero; introduction (+0.009) and format (-0.007) do not. Against one held-out human
+it is +0.078 (+0.037 to +0.122) on the total. Replacing one panel grader with it changes panel
+agreement by +0.018 (-0.004 to +0.038). Choosing the weight in the training folds cost under 0.01
+against the fixed equal blend.
+
+This is the first alternative to clear the comparison rule. It is still optimistic, because the
+decision to blend and the choice of MiniLM were made after seeing these committees. The deployed
+model has not been changed. Details are in `docs/model_alternatives.md`.
+
+### CPU time per paper
+
+`scripts/time_grading.py` times each `grade.py` stage per paper from the original files: text
+extraction, sectioning, format checks, the CLIP emblem check and scoring. It also times MiniLM
+section embeddings, which the blend would add. The machine is an Intel Core Ultra 7 155H laptop
+with 32 GB. The sample was 100 random papers plus the 10 longest.
+
+| | All 22 threads | One thread |
+| --- | ---: | ---: |
+| Deployed, median | 0.28 s | 0.25 s |
+| Deployed, 95th percentile | 0.49 s | 0.50 s |
+| With MiniLM, 95th percentile | 0.60 s | 0.82 s |
+| Slowest paper | 7.3 s | 7.3 s |
+
+- The slowest is P0175, the old `.doc` file converted through LibreOffice. Two image-heavy PDFs,
+  P0745 and P0317, take 3 to 5 s to extract text from.
+- The longest 2026 body is 708 words. Sections repeated to 1,200 to 1,800 words took at most 0.8 s
+  for sectioning and MiniLM on one thread.
+- Peak memory is 1.1 GB.
+- Models load once per run, not per paper. CLIP took 18 s from a cold disk and 0.3 to 3.4 s
+  afterwards. MiniLM takes 0.2 s.
+
+Both models meet the proposal's 10-second limit at the 95th percentile by more than a factor of
+ten. On a machine two or three times slower, the `.doc` conversion could exceed 10 s, but that is
+one paper in 692. The test ran on one laptop only. The script should be rerun on the machine used
+at the next conference.
+
+### `.docx` only
+
+You asked to convert the `.doc` files once and require `.docx` from now on.
+
+- P0175 and P0323 now have `.docx` files in `data/word/`. These are the LibreOffice conversions
+  the dataset text was already extracted from, and they give identical text. The original `.doc`
+  files are in `artifacts/backups/legacy_doc/`.
+- LibreOffice conversion was removed from `text_pipeline.py` and `grade.py`, along with the
+  pipeline's `--soffice` option.
+- `grade.py`, the ranking page and its file picker refuse a `.doc` and ask for it to be resaved as
+  `.docx`. `download_papers.py` records one as `legacy_doc_not_accepted`.
+- The decision case now requires `.docx` in the 2027 submission guide and portal.
+- Three tests were extended. `grade.py` ranked P0175, P0323 and P0010 from their `.docx` and PDF
+  files and refused the original `.doc`.
+
+The dataset was not rebuilt. On the next rebuild, the two papers' source will read `docx`
+instead of `converted_doc`, and their Word hashes in the manifest will change. Neither paper has
+a manual correction, and P0175's approval is tied to its text, which does not change.
+
+### Padding test
+
+`scripts/padding_test.py` changes each held-out paper one at a time, with the rest of its committee
+as written. It then measures how far the paper's rank rises within the committee. The models are
+the committee-held-out total-score models from the first evaluation repeat. They reproduce the
+saved predictions to 2e-14, and the recomputed MiniLM vectors match the artifact to 8e-8. The
+blend uses the equal weight.
+
+| Change (683 papers) | Deployed: percentile points gained | Blend | Deployed: enter top 3* | Blend |
+| --- | ---: | ---: | ---: | ---: |
+| 100 words of generic filler in resolutions | 28 | 21 | 39% | 22% |
+| 300 words of filler | 45 | 38 | 85% | 62% |
+| About 100 words of keyword stuffing | 47 | 42 | 92% | 72% |
+| Resolutions pasted twice | 31 | 26 | 57% | 44% |
+| Ten fake references | 13 | 9 | 13% | 10% |
+
+\* Share of papers not already in the committee's top 3 that move into it.
+
+All committee-bootstrap intervals are within about ±2 points of these means. No change lowered any
+paper's rank. With 100 words of filler, papers starting in the middle of their committee gained
+most (31 to 42 points); papers in the top quarter gained 10.
+
+Both models reward length and keyword counts regardless of what the words say. The blend resists
+by about a quarter, because a repeated or generic passage barely moves a section's MiniLM vector,
+but its counts half rewards padding as much as the deployed model. Graders presumably would not
+reward boilerplate, but the model cannot tell it apart. The decision case's rule that delegates
+must not know what the model rewards is therefore essential. Before assisted grading, the tool
+also needs a repetition and boilerplate check, and padded papers should trigger the
+model-vs-consensus flag.
+
+### Gemini is not part of the project
+
+You asked to make clear that Gemini was not used for PaperGrader. It was tried twice as an outside
+check: the section-split review (`gemini_review.py`) and the 120-paper ranking comparison
+(`gemini_compare.py`). No label, feature, model or reported result depends on it, and it will not
+be used again, because the proposal requires papers to stay local. The README and
+`docs/model_alternatives.md` now say so where Gemini is mentioned. The entries above describe those
+two tests as they were run.
+
+### Claude's checklist labels checked
+
+You checked Claude's answers for the 20 International Monetary Fund pilot papers on the `/labels`
+page. `artifacts/slm_extract/labels_reviewed.csv` holds all 20 with no answer changed, so the pilot
+results above now hold against checked labels: only national actions agrees usefully (Spearman
+0.64 for v3).
+
+### Sentence-labelling sample
+
+You asked for the actual sentences to label. `scripts/sample_sentences.py` draws 2 section-cleared
+papers from every committee plus 12 at random (seed 20261103), 60 papers in all. It splits their
+four body sections into sentences and writes two Excel workbooks under the git-ignored
+`artifacts/sentence_labels/`:
+
+- `sentences_marc.xlsx`: all 1,107 sentences, paper by paper in reading order, with committee,
+  topic, country and section. The label column has a dropdown of the class codes, and a Classes
+  sheet gives the definitions and the tie-break.
+- `sentences_john.xlsx`: 221 of the same sentences, 12 whole papers from 12 committees, for
+  double labelling.
+- `manifest.json`: the seed, papers, section hashes and a hash of every sentence, so labels can be
+  matched back to unchanged text.
+
+The splitter keeps abbreviations, initials and decimals together. It splits typed endnote marks
+glued to a stop ("strengthening.ii In") and stops with no space after them ("2020.Additionally"),
+and joins stray marks such as "[2]" to the sentence before. Of the 1,107 sentences, 19 are over 60
+words; these are long as written. Five are under 5 words, and these are also short as written.
+Splitting errors found while labelling get the class X. `openpyxl` was added to
+`requirements-analysis.txt`.
+
+### AI sentence classification review
+
+At your request, Codex read the 1,107 sampled sentences in paper order and assigned
+the workbook classes using context and the stated tie-break. Results are in
+`artifacts/sentence_labels/sentences_ai_review.csv`, with a note, source Excel row,
+sentence hash and explicit AI provenance for each row. Marc's and John's workbooks
+remain unchanged. This is AI annotation, not human ground truth or an independent
+second human rater; it must not be used to claim human agreement.
+
+Counts: A 369, P 295, C 169, S 140, E 76, G 25, X 30, unsure 3.
+The X queue includes joined sentences, detached attributions and truncated units.
+P0089 has a reading-order defect: Excel row 132 completes the proposal cut off at
+row 137. Rows 532 and 535 repeat the same proposal; both retain class P.
+Three statements in P0664 do not clearly distinguish existing agency objectives
+from new proposals. Each has an explanatory note. Grammatical list fragments with
+clear meaning were assigned semantic labels rather than automatically marked X.
+
+Export validation checked complete coverage, valid labels, notes, and exact
+sentence/hash correspondence to the source. It exposed duplicate source row IDs:
+only 912 unique IDs for 1,107 rows. The export preserves them and supplies unique
+annotation IDs and source Excel rows; do not join on source row_id alone.
+No classifier was trained.
+
+### Sentence row IDs fixed
+
+The duplicate row IDs found above came from `scripts/sample_sentences.py` taking the first three
+letters of each section name, so introduction and international both became `INT`. Sections now
+use `INTRO`, `NAT`, `INTL` and `RES`. Both workbooks were regenerated before any labels were
+saved in them: the sentences and their order are unchanged, and all 1,107 IDs (221 in John's) are
+unique. `sentences_ai_review.csv` still holds the old IDs; join it on its Excel row or sentence
+hash, which did not change.

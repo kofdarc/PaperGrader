@@ -8,7 +8,6 @@ import logging
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import unicodedata
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -185,22 +184,6 @@ def split_sections(text):
     return split_ordered(text)
 
 
-def convert_legacy(source, out, soffice):
-    if not soffice:
-        raise RuntimeError('libreoffice_unavailable')
-    out.mkdir(parents=True, exist_ok=True)
-    profile = (out / 'lo-profile').resolve().as_uri()
-    result = subprocess.run(
-        [str(soffice), f'-env:UserInstallation={profile}', '--headless', '--convert-to', 'docx',
-         '--outdir', str(out.resolve()), str(source.resolve())],
-        capture_output=True, timeout=90,
-        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    target = out / (source.stem + '.docx')
-    if result.returncode or not target.is_file():
-        raise RuntimeError('legacy_conversion_failed')
-    return target
-
-
 def quality_flags(text):
     tokens = words(text)
     flags = []
@@ -238,9 +221,6 @@ def build(args):
     key_rows = read_csv(key)
     assert {p['paper_id'] for p in papers} <= {p['paper_id'] for p in key_rows}, 'Identity key incomplete'
     redactor = Redactor(key_rows)
-    soffice = args.soffice or shutil.which('soffice')
-    if not soffice and Path('C:/Program Files/LibreOffice/program/soffice.exe').is_file():
-        soffice = 'C:/Program Files/LibreOffice/program/soffice.exe'
     out.mkdir(parents=True, exist_ok=True)
     (out / 'text').mkdir(exist_ok=True)
     decisions = {}
@@ -255,19 +235,16 @@ def build(args):
             pid = paper['paper_id']
             if not re.fullmatch(r'P\d+', pid):
                 raise ValueError('Unsafe paper ID')
-            word_path = next((data / 'word' / (pid + ext) for ext in ['.docx', '.doc']
-                              if (data / 'word' / (pid + ext)).is_file()), None)
+            # Only .docx is accepted; the two 2026 .doc files were converted once (artifacts/backups/legacy_doc).
+            word_path = data / 'word' / (pid + '.docx')
+            word_path = word_path if word_path.is_file() else None
             pdf_path = data / 'pdfs' / (pid + '.pdf')
             errors, raw_word, raw_pdf, header_parts = [], '', '', 0
             source_kind = 'docx'
             try:
                 if word_path is None:
                     raise FileNotFoundError('word_missing')
-                parsed_word = word_path
-                if word_path.suffix == '.doc':
-                    parsed_word = convert_legacy(word_path, out / 'conversions', soffice)
-                    source_kind = 'converted_doc'
-                raw_word, header_parts = extract_docx(parsed_word)
+                raw_word, header_parts = extract_docx(word_path)
             except Exception as exc:
                 errors.append('word_' + type(exc).__name__)
             pages, warnings = 0, 0
@@ -555,7 +532,6 @@ def main():
     parser.add_argument('--recover-ocr', action='store_true', help='OCR empty records from an existing build')
     parser.add_argument('--ocr-empty', action='store_true', help='OCR empty papers after building')
     parser.add_argument('--output', default='artifacts/dataset')
-    parser.add_argument('--soffice')
     args = parser.parse_args()
     if args.recover_ocr:
         if not args.identity_key:

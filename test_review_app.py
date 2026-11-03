@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from papergrader import read_csv, write_csv
-from review_app import FIELDS, ReviewStore
+from review_app import FIELDS, LABEL_FIELDS, LabelReview, ReviewStore
 from text_pipeline import digest, refresh_sections
 
 
@@ -175,3 +175,51 @@ class ReviewAppTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.save(value)
         self.assertFalse((self.directory / 'manual_corrections.json').exists())
+
+
+class LabelReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.directory = Path(self.temp.name)
+        records = [dict(paper_id=pid, committee='Test', sections=dict(introduction='Intro ' + pid))
+                   for pid in ['P0001', 'P0002']]
+        (self.directory / 'candidates.jsonl').write_text('\n'.join(json.dumps(r) for r in records))
+        write_csv(self.directory / 'review_decisions.csv', [], FIELDS)
+        claude = [dict(paper_id=pid, intro_stance=1, national_actions=3, international_actions=2,
+                       recommendations=4, with_oversight=2, with_risk=1) for pid in ['P0001', 'P0002']]
+        write_csv(self.directory / 'labels.csv', claude, ['paper_id'] + LABEL_FIELDS)
+        self.labels = LabelReview(self.directory, ReviewStore(self.directory))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def answers(self, **changes):
+        values = dict(intro_stance=1, national_actions=3, international_actions=2, recommendations=4,
+                      with_oversight=2, with_risk=1)
+        return dict(paper_id='P0001', values={**values, **changes}, notes='')
+
+    def test_fields_match_the_extraction_pilot(self):
+        from slm_extract import FIELDS as PILOT_FIELDS
+        self.assertEqual(LABEL_FIELDS, PILOT_FIELDS)
+
+    def test_index_prefills_claude_and_save_records_changes(self):
+        paper = self.labels.index()['papers'][0]
+        self.assertEqual((paper['claude']['national_actions'], paper['reviewed']), (3, None))
+        self.assertEqual(paper['sections']['introduction'], 'Intro P0001')
+        self.labels.save(self.answers(national_actions=5, intro_stance=0))
+        self.labels.save(dict(self.answers(), paper_id='P0002'))
+        rows = {r['paper_id']: r for r in read_csv(self.directory / 'labels_reviewed.csv')}
+        self.assertEqual((rows['P0001']['national_actions'], rows['P0001']['changed']),
+                         ('5', 'intro_stance national_actions'))
+        self.assertEqual(rows['P0002']['changed'], '')
+        self.assertEqual(self.labels.index()['papers'][0]['reviewed']['national_actions'], 5)
+
+    def test_invalid_answers_are_rejected_without_writing(self):
+        for bad in [self.answers(national_actions=True), self.answers(intro_stance=2),
+                    self.answers(with_risk=5), self.answers(national_actions='3'),
+                    dict(paper_id='P0001', values={'intro_stance': 1}, notes='')]:
+            with self.assertRaises(ValueError):
+                self.labels.save(bad)
+        with self.assertRaises(KeyError):
+            self.labels.save(dict(self.answers(), paper_id='P9999'))
+        self.assertFalse((self.directory / 'labels_reviewed.csv').exists())

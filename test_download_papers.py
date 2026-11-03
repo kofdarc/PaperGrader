@@ -22,8 +22,9 @@ class DownloadTests(unittest.TestCase):
         downloader.check_word(valid.getvalue(), '.docx')
         with self.assertRaises(downloader.InvalidPaperFile):
             downloader.check_word(b'<html>not Word</html>', '.docx')
-        with self.assertRaises(downloader.InvalidPaperFile):
-            downloader.check_word(b'%PDF-1.5', '.doc')
+        # A genuine legacy Word container is still refused: only .docx is accepted.
+        with self.assertRaisesRegex(downloader.InvalidPaperFile, 'legacy_doc_not_accepted'):
+            downloader.check_word(bytes.fromhex('D0CF11E0A1B11AE1') + b'rest', '.doc')
 
     def test_invalid_source_files_have_actionable_status(self):
         for content, expected in [(b'', 'empty_object'),

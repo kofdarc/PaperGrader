@@ -93,7 +93,7 @@ sections and lists exactly what needs checking.
 </table>
 
 Reviewers can filter the queue (ambiguous boundaries, unclear sources cutoff, extraction
-issues, Gemini suggestions) and edit section text. Corrections are versioned and reapplied
+issues, and suggestions saved from the one-off Gemini split check) and edit section text. Corrections are versioned and reapplied
 automatically when the pipeline runs again.
 
 > *The screenshots use invented countries and placeholder text, not real papers.*
@@ -126,6 +126,14 @@ grader with the model changed panel agreement by between −0.026 and +0.017.
   quality the features miss, or grader favour toward major powers. It needs checking on
   the next cohort.
 - 🏛️ **Committees:** rank agreement ranges from 0.46 to 0.84 across the 24 committees.
+- 🔀 **Blend:** averaging the hand-crafted and MiniLM + hand-crafted rankings, with the weight
+  chosen inside the training folds, reaches 0.693 on the total (+0.045 over the deployed model).
+  See [model alternatives](docs/model_alternatives.md).
+- 🧱 **Padding:** adding 100 words of filler or keyword stuffing to a paper's resolutions raises
+  its rank by 28 to 47 percentile points, because the features count words and keywords
+  without reading them. Content-aware sentence features are being built to fix this.
+- 🏅 **Awards:** the model picks a committee's top 3 and top 5 about as well as one human grader
+  (`awards.py`). Humans rarely agree on the best paper themselves.
 
 See the [decision case](docs/decision_case.md) for costs, flag thresholds and the
 proposed pilot.
@@ -173,7 +181,10 @@ documented in the **[technical guide](docs/TECHNICAL.md)**.
 | `final_model.py`, `grade.py` | Trains the final model and grades a committee |
 | `format_rules.py`, `coat_of_arms.py` | Format rules and emblem matching |
 | `reliability.py`, `benchmark.py`, `error_analysis.py` | Label reliability, model vs human benchmark, subgroup errors |
-| `gemini_review.py` | Optional second-opinion review of section splits ([guide](GEMINI_REVIEW.md)) |
+| `grade_app.py`, `grade_ui/` | Local ranking page for one committee's papers |
+| `awards.py`, `blend.py` | Top-*k* award agreement and the nested model blend |
+| `scripts/padding_test.py`, `scripts/sample_sentences.py` | Gaming test and the sentence-labelling sample |
+| `gemini_review.py`, `gemini_compare.py` | One-off outside tests with Gemini, **not part of the project** ([guide](GEMINI_REVIEW.md)) |
 | `notebooks/` | Grade analytics notebook (runs in Colab) |
 | `docs/` | Technical guide, decision case, images |
 
@@ -186,6 +197,9 @@ documented in the **[technical guide](docs/TECHNICAL.md)**.
 - Results come from **one conference (2026)**, and the model was chosen after exploratory
   runs on the same committees. An untouched next-cohort test is planned.
 - The model ranks papers within a committee. It is a review aid for chairs, not a
-  replacement for them, and it should not decide awards until top‑*k* agreement is measured.
+  replacement for them. It can be one of the grades behind award decisions, but it must not
+  choose awards on its own.
+- The current features can be gamed by padding, so delegates must not know what the model
+  rewards until content-aware features are in place.
 
 <div align="center"><sub>Built for AUBMUNC</sub></div>
