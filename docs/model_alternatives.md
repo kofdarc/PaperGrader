@@ -17,9 +17,11 @@ model, with 10,000 committee bootstrap resamples (seed 20261029).
 | bge-m3 embeddings + hand-crafted | 0.638 | -0.009 (-0.059 to +0.032) |
 | Endnote features + hand-crafted | 0.656 | +0.008 (-0.005 to +0.021) |
 | Qwen2.5-3B zero-shot rubric grader | IMF only, content 0.225 | -0.322 on content (-0.663 to +0.033) |
+| Blend of hand-crafted and MiniLM + hand-crafted rankings, weight chosen in the training folds (3 November) | 0.693 | +0.045 (+0.019 to +0.073) |
 
-None establishes an improvement. The deployed model stays. A single human agrees with the other
-graders at 0.607, so gains of a few hundredths are below what 24 committees can detect.
+Of the single models, none establishes an improvement. A single human agrees with the other
+graders at 0.607, so gains of a few hundredths are below what 24 committees can detect. The nested
+blend is the one exception; see the last section.
 
 ## bge-m3 embeddings
 
@@ -109,4 +111,51 @@ these same 20 papers, so the gain is small and optimistic.
 ```powershell
 .\.venv\Scripts\python.exe slm_extract.py run --offline
 .\.venv\Scripts\python.exe slm_extract.py compare --labels artifacts/slm_extract/labels.csv
+```
+
+## Nested blend (3 November)
+
+The rho notebook found that averaging the two models' rankings 50/50 beat either alone, but the
+blend was tried after seeing these committees. `blend.py` repeats it with the weight chosen inside
+each outer fold. The two ridge models are refitted in four inner committee folds of the training
+committees. The weight (0 to 1 in steps of 0.1) with the best inner mean committee Spearman is kept
+and applied to the held-out committees. Each model's predictions are divided by their spread before
+blending. The outer predictions of both models match `artifacts/baselines/minilm` to 3e-14, so the
+comparison is paired. A test checks that changing held-out labels changes neither the weight nor any
+prediction.
+
+| Criterion | Hand-crafted | MiniLM + hand-crafted | Equal blend | Nested blend, minus hand-crafted |
+| --- | ---: | ---: | ---: | --- |
+| Introduction | 0.409 | 0.377 | 0.427 | 0.418, +0.009 (-0.020 to +0.037) |
+| National | 0.516 | 0.494 | 0.551 | 0.548, +0.032 (+0.010 to +0.053) |
+| International | 0.506 | 0.512 | 0.553 | 0.550, +0.043 (+0.007 to +0.080) |
+| Resolutions | 0.681 | 0.678 | 0.717 | 0.715, +0.033 (+0.012 to +0.057) |
+| Format (diagnostic) | 0.384 | 0.290 | 0.383 | 0.377, -0.007 (-0.023 to +0.009) |
+| Total | 0.648 | 0.664 | 0.698 | 0.693, +0.045 (+0.019 to +0.073), ahead in 19 of 24 |
+
+The chosen weights centre near 0.5 on the total (median 0.5, range 0.3 to 0.7). Introduction and
+format lean toward the hand-crafted model (medians 0.3 and 0.2). Nesting costs little: the nested
+blend is within 0.01 of the fixed equal blend on every criterion.
+
+Against the human benchmark (549 papers, 19 committees, mean of at least two other graders):
+
+- **One held-out human vs the model:** total 0.685 against 0.607, +0.078 (+0.037 to +0.122). The
+  deployed model was +0.018 (-0.025 to +0.066).
+- **Panel replacement:** replacing one grader with the blend changed panel agreement by +0.018
+  (-0.004 to +0.038), against -0.005 for the deployed model.
+- **Top 3:** 0.44 against 0.36 for one human, +0.08 (-0.01 to +0.16).
+
+Why both models are needed: one ridge fit on 15 counts plus 1,536 embedding dimensions shares a
+single penalty, which shrinks one of the two signals. Averaging two separately tuned models avoids
+this.
+
+Limits: nesting removes the optimism of choosing the weight, but not of choosing to blend, or of
+choosing MiniLM. Both were decided after seeing these committees. The clean test is the next
+conference. Deploying it would add MiniLM inference to `grade.py`, so the CPU timing in Stage 0
+must include it.
+
+```powershell
+.\.venv\Scripts\python.exe blend.py
+.\.venv\Scripts\python.exe benchmark.py --predictions artifacts/baselines/blend/predictions.csv --models handcrafted,blend_nested --output artifacts/benchmark/blend
+.\.venv\Scripts\python.exe awards.py --predictions artifacts/baselines/blend/predictions.csv --models handcrafted,blend_nested --output artifacts/awards/blend
 ```
