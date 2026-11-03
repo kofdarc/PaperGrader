@@ -326,9 +326,8 @@ def make_handler(store, data, port, labels=None):
                 if match:
                     pid = match[1]
                     store.detail(pid)
-                    source = next((data / 'word' / (pid + ext) for ext in ['.docx', '.doc']
-                                   if (data / 'word' / (pid + ext)).is_file()), None)
-                    if source is None:
+                    source = data / 'word' / (pid + '.docx')
+                    if not source.is_file():
                         raise KeyError('Word file not found')
                     return self.reply(200, source.read_bytes(), 'application/octet-stream',
                                       {'Content-Disposition': f'attachment; filename="{source.name}"'})

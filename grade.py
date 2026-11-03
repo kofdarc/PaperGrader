@@ -12,8 +12,6 @@ import argparse
 import csv
 import functools
 import json
-import shutil
-import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +22,7 @@ from final_model import score
 from format_rules import CHECKS, check_matrix, deducted_points, paper_checks
 from papergrader import CRITERIA, fit_offsets
 from review_app import MANUAL_CHECKS
-from text_pipeline import SECTIONS, compare_texts, convert_legacy, extract_docx, extract_pdf, quality_flags, \
+from text_pipeline import SECTIONS, compare_texts, extract_docx, extract_pdf, quality_flags, \
     split_sections, words
 
 CONTENT = ["crit1_intro", "crit2_national", "crit3_international", "crit4_resolutions"]
@@ -55,26 +53,27 @@ GRADER_SPREAD = 28.0
 
 
 def collect(paths):
-    """Pair files by name: paper.docx and paper.pdf are one paper. A folder contributes its paper files."""
+    """Pair files by name: paper.docx and paper.pdf are one paper. A folder contributes its paper files.
+
+    Word papers must be .docx; a legacy .doc is refused with a request to resave it.
+    """
     papers = {}
     expanded = []
     for path in map(Path, paths):
         expanded += sorted(p for p in path.iterdir() if p.suffix.lower() in (".docx", ".doc", ".pdf"))             if path.is_dir() else [path]
     for path in expanded:
-        kind = {".docx": "word", ".doc": "word", ".pdf": "pdf"}.get(path.suffix.lower())
+        if path.suffix.lower() == ".doc":
+            raise SystemExit(f"{path.name} is a legacy .doc file; resave it as .docx in Word and add it again.")
+        kind = {".docx": "word", ".pdf": "pdf"}.get(path.suffix.lower())
         if kind is None or not path.is_file():
-            raise SystemExit(f"Not a .docx, .doc or .pdf file: {path}")
+            raise SystemExit(f"Not a .docx or .pdf file: {path}")
         papers.setdefault(path.stem, {})[kind] = path
     return papers
 
 
-def read_paper(files, workdir):
+def read_paper(files):
     """Text for the content model, with the same Word-first rule as the training pipeline."""
     word, pdf, flags = files.get("word"), files.get("pdf"), []
-    if word is not None and word.suffix.lower() == ".doc":
-        soffice = shutil.which("soffice") or next(
-            (p for p in ["C:/Program Files/LibreOffice/program/soffice.exe"] if Path(p).is_file()), None)
-        word = convert_legacy(word, Path(workdir), soffice)
     word_text = extract_docx(word)[0] if word is not None else ""
     pdf_text = extract_pdf(pdf)[0] if pdf is not None else ""
     use_word = len(words(word_text)) >= 50 or len(words(pdf_text)) < 50
@@ -179,17 +178,16 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
     if len(papers) < 2:
         raise SystemExit("Supply a whole committee: the model ranks papers within their committee.")
     records, checks, rows = [], [], []
-    with tempfile.TemporaryDirectory() as workdir:
-        for name, files in sorted(papers.items()):
-            text, word, flags = read_paper(files, workdir)
-            sections, _, diagnostics = split_sections(text)
-            flags += quality_flags(text) + diagnostics["flags"]
-            if any(not sections[s].strip() for s in SECTIONS[:4]):
-                flags.append("missing_rubric_sections")
-            records.append(dict(paper_id=name, committee="batch", sections=sections))
-            checks.append(paper_checks(word, files.get("pdf"), sections))
-            rows.append(dict(paper=name, files="+".join(sorted(files)), words=len(words(text)),
-                             review=list(dict.fromkeys(MANUAL_CHECKS[f] for f in flags if f in MANUAL_CHECKS))))
+    for name, files in sorted(papers.items()):
+        text, word, flags = read_paper(files)
+        sections, _, diagnostics = split_sections(text)
+        flags += quality_flags(text) + diagnostics["flags"]
+        if any(not sections[s].strip() for s in SECTIONS[:4]):
+            flags.append("missing_rubric_sections")
+        records.append(dict(paper_id=name, committee="batch", sections=sections))
+        checks.append(paper_checks(word, files.get("pdf"), sections))
+        rows.append(dict(paper=name, files="+".join(sorted(files)), words=len(words(text)),
+                         review=list(dict.fromkeys(MANUAL_CHECKS[f] for f in flags if f in MANUAL_CHECKS))))
     scored = score(model, records)
     deviations = {t: [s[f"{t}_deviation"] for s in scored] for t in TARGETS}
     grade = place(deviations["total"], mean, sd)

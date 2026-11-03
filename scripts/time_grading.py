@@ -11,7 +11,6 @@ import argparse
 import json
 import os
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -71,27 +70,25 @@ def main():
         return encoder.encode(texts, batch_size=32, convert_to_numpy=True, normalize_embeddings=True)
 
     process, peak, rows = psutil.Process(), 0, []
-    with tempfile.TemporaryDirectory() as workdir:
-        # The first paper is timed twice and its first pass dropped, so one-off warm-up is not counted.
-        for index, pid in enumerate([papers[0]] + papers):
-            word = Path(f"data/word/{pid}.docx")
-            files = {"word": word if word.exists() else word.with_suffix(".doc"), "pdf": Path(f"data/pdfs/{pid}.pdf")}
-            row, clock = dict(paper=pid, words=body_words[pid]), time.perf_counter()
-            text, word, _ = read_paper(files, workdir)
-            row["read"], clock = time.perf_counter() - clock, time.perf_counter()
-            sections = split_sections(text)[0]
-            quality_flags(text)
-            row["split"], clock = time.perf_counter() - clock, time.perf_counter()
-            check = paper_checks(word, files["pdf"], sections)
-            row["format"], clock = time.perf_counter() - clock, time.perf_counter()
-            if check.get("top_right_image_box"):
-                review_new(files["pdf"], check["top_right_image_box"], bank, clip)
-            row["emblem"], clock = time.perf_counter() - clock, time.perf_counter()
-            embed(sections)
-            row["minilm"] = time.perf_counter() - clock
-            peak = max(peak, process.memory_info().rss)
-            if index:
-                rows.append(row)
+    # The first paper is timed twice and its first pass dropped, so one-off warm-up is not counted.
+    for index, pid in enumerate([papers[0]] + papers):
+        files = {"word": Path(f"data/word/{pid}.docx"), "pdf": Path(f"data/pdfs/{pid}.pdf")}
+        row, clock = dict(paper=pid, words=body_words[pid]), time.perf_counter()
+        text, word, _ = read_paper(files)
+        row["read"], clock = time.perf_counter() - clock, time.perf_counter()
+        sections = split_sections(text)[0]
+        quality_flags(text)
+        row["split"], clock = time.perf_counter() - clock, time.perf_counter()
+        check = paper_checks(word, files["pdf"], sections)
+        row["format"], clock = time.perf_counter() - clock, time.perf_counter()
+        if check.get("top_right_image_box"):
+            review_new(files["pdf"], check["top_right_image_box"], bank, clip)
+        row["emblem"], clock = time.perf_counter() - clock, time.perf_counter()
+        embed(sections)
+        row["minilm"] = time.perf_counter() - clock
+        peak = max(peak, process.memory_info().rss)
+        if index:
+            rows.append(row)
     frame = pd.DataFrame(rows)
     clock = time.perf_counter()
     score(model, [dict(paper_id=p, committee="batch", sections=by_id[p]["sections"]) for p in papers])

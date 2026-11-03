@@ -190,6 +190,8 @@ data, test on data never used for model choice, and stage the risk.
 
 - Chairs grade exactly as in 2026 and do not see model outputs. The frozen model scores
   every paper in the background.
+- Accept Word submissions as **`.docx` only** (PDF alongside). The submission guide and
+  portal must say so; the tool refuses `.doc`, which was 2 of 692 papers in 2026.
 - Add **anchor papers**: two or three papers graded by members of every dais. This is the
   only way to measure cross-committee leniency, which 2026 data cannot identify.
 - Success rules, fixed before the conference:

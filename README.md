@@ -36,9 +36,10 @@ python text_pipeline.py --identity-key 'C:\path\outside\the\repo\key_papers.csv'
 
 Use the existing private paper identity key; never copy it into this project.
 The pipeline extracts Word body and table paragraphs in order, keeps footnotes,
-excludes headers/footers, document properties and deleted tracked changes, converts
-legacy `.doc` with local LibreOffice when available, and falls back to PDF only
-when Word text is unusable. It freshly extracts PDFs for comparison and flags large
+excludes headers/footers, document properties and deleted tracked changes, and
+falls back to PDF only when Word text is unusable. Word files must be `.docx`. The two
+2026 papers submitted as legacy `.doc` (P0175, P0323) were converted once with LibreOffice;
+the `.docx` copies are in `data/word/` and the originals in `artifacts/backups/legacy_doc/`. It freshly extracts PDFs for comparison and flags large
 Word/PDF differences, empty/short/long text, broken characters, and missing sections.
 PDF parser warnings are counted per paper rather than printed as a large log.
 
@@ -182,12 +183,11 @@ Use the same local R2 environment variables described below, then run:
 python download_papers.py --format word
 ```
 
-This selects 700 Word files (698 `.docx`, two legacy `.doc`) using at least two
-usable grades, saves them as `data/word/Pxxxx.docx` or `.doc`, and writes separate
-`data/word_download_manifest.csv` and `data/word_download_results.csv` files.
-DOCX downloads must contain a readable Word XML document in an OOXML package.
-Legacy DOC validation checks the OLE container signature only; those files still
-need conversion before text extraction. Filenames are pseudonymous, but document
+This selects 700 Word files using at least two usable grades, saves them as
+`data/word/Pxxxx.docx`, and writes separate `data/word_download_manifest.csv` and
+`data/word_download_results.csv` files. DOCX downloads must contain a readable Word XML
+document in an OOXML package. A legacy `.doc` is recorded as `legacy_doc_not_accepted`
+rather than downloaded; in 2026 two such papers were converted by hand once. Filenames are pseudonymous, but document
 contents still require privacy review. The current extraction command reads PDFs;
 Word text extraction is a subsequent pipeline step.
 
@@ -414,8 +414,8 @@ Format is a diagnostic target.
 
 `grade.py` is the tool described in the proposal. You give it one committee's
 papers, as files or a folder, and get each paper's standing, a confidence range
-and review flags. A Word file and a PDF with the same name are one paper. A legacy `.doc` is converted with
-LibreOffice when it is installed. Text and sections come from the same functions as
+and review flags. A Word file and a PDF with the same name are one paper. Word files must be `.docx`; a
+legacy `.doc` is refused with a request to resave it, so LibreOffice is not needed. Text and sections come from the same functions as
 the training pipeline. On 60 training papers it reproduced the stored pipeline:
 content predictions were within 0.06 points and the failed format checks were
 identical. No paper text is written; `--output` saves ranks, grades, check names and

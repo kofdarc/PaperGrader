@@ -23,7 +23,7 @@ from grade import CHECK_TEXT, CONTENT, LABELS, assess, collect, load_inputs, rea
 from papergrader import CRITERIA
 
 ROOT = Path(__file__).resolve().parent
-PAPER_TYPES = {".docx", ".doc", ".pdf"}
+PAPER_TYPES = {".docx", ".pdf"}
 MAX_FILE_BYTES = 30_000_000
 MAX_FILES = 400
 
@@ -54,12 +54,14 @@ class Batches:
         folder = self.folder(batch)
         name = Path(name.replace("\\", "/")).name
         suffix = Path(name).suffix.lower()
+        if suffix == ".doc":
+            raise ValueError(f"{name} is a legacy .doc file; resave it as .docx in Word and add it again.")
         if suffix == ".csv":
             target = folder / "grades.csv"
         elif suffix in PAPER_TYPES and Path(name).stem.strip():
             target = folder / "papers" / name
         else:
-            raise ValueError(f"Not a .docx, .doc or .pdf paper, or a grades .csv: {name}")
+            raise ValueError(f"Not a .docx or .pdf paper, or a grades .csv: {name}")
         if suffix != ".csv" and (target.exists() or len(list(target.parent.iterdir())) >= MAX_FILES):
             raise ValueError(f"{name} was already added, or the batch is full ({MAX_FILES} files).")
         if not 0 < size <= MAX_FILE_BYTES:
