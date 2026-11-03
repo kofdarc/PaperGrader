@@ -1405,3 +1405,22 @@ Both models meet the proposal's 10-second limit at the 95th percentile by more t
 ten. On a machine two or three times slower, the `.doc` conversion could exceed 10 s, but that is
 one paper in 692. The test ran on one laptop only. The script should be rerun on the machine used
 at the next conference.
+
+### `.docx` only
+
+You asked to convert the `.doc` files once and require `.docx` from now on.
+
+- P0175 and P0323 now have `.docx` files in `data/word/`. These are the LibreOffice conversions
+  the dataset text was already extracted from, and they give identical text. The original `.doc`
+  files are in `artifacts/backups/legacy_doc/`.
+- LibreOffice conversion was removed from `text_pipeline.py` and `grade.py`, along with the
+  pipeline's `--soffice` option.
+- `grade.py`, the ranking page and its file picker refuse a `.doc` and ask for it to be resaved as
+  `.docx`. `download_papers.py` records one as `legacy_doc_not_accepted`.
+- The decision case now requires `.docx` in the 2027 submission guide and portal.
+- Three tests were extended. `grade.py` ranked P0175, P0323 and P0010 from their `.docx` and PDF
+  files and refused the original `.doc`.
+
+The dataset was not rebuilt. On the next rebuild, the two papers' source will read `docx`
+instead of `converted_doc`, and their Word hashes in the manifest will change. Neither paper has
+a manual correction, and P0175's approval is tied to its text, which does not change.

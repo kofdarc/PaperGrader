@@ -47,10 +47,8 @@ def check_word(content, suffix):
     if not content:
         raise InvalidPaperFile('empty_object')
     if suffix == '.doc':
-        if not content.startswith(bytes.fromhex('D0CF11E0A1B11AE1')):
-            raise InvalidPaperFile('not_legacy_word_container')
-        # OLE signature only: legacy Word still requires conversion for extraction.
-        return
+        # Only .docx is accepted; a legacy .doc is recorded as a failed download, not converted.
+        raise InvalidPaperFile('legacy_doc_not_accepted')
     if suffix != '.docx':
         raise InvalidPaperFile('unsupported_word_extension')
     try:

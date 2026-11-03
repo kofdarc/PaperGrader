@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const PAPER = /\.(docx|doc|pdf)$/i;
+const PAPER = /\.(docx|pdf)$/i;
 let settings = null, papers = new Map(), gradesFile = null, result = null, busy = false;
 
 function el(tag, attrs = {}, ...children) {
@@ -34,7 +34,7 @@ function addFiles(list) {
     entry[kind] = file;
     papers.set(stem, entry);
   }
-  showError(skipped.length ? `Skipped ${skipped.length} file(s) that are not .docx, .doc or .pdf: ${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? 'â€¦' : ''}` : '');
+  showError(skipped.length ? `Skipped ${skipped.length} file(s) that are not .docx or .pdf (resave a .doc as .docx): ${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? 'â€¦' : ''}` : '');
   renderList();
 }
 

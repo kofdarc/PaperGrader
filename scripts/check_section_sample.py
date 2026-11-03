@@ -21,7 +21,6 @@ groups = [
     ('ambiguous', 2, lambda r: 'ambiguous_section_boundaries' in r['quality_flags']),
     ('missing_sources', 1, lambda r: r['section_diagnostics']['references_boundary'] == 'missing'),
     ('inferred_sources', 1, lambda r: r['section_diagnostics']['references_boundary'] == 'mla_pattern'),
-    ('converted_doc', 2, lambda r: r['source'] == 'converted_doc'),
 ]
 for category, count, predicate in groups:
     found = 0
@@ -35,8 +34,6 @@ for category, count, predicate in groups:
 report = []
 for pid, (category, record) in selected.items():
     source = Path('data/word') / (pid + '.docx')
-    if not source.exists():
-        source = out / 'conversions' / (pid + '.docx')
     original, _ = extract_docx(source)
     text, _ = redactor.redact(original, pid)
     assert digest(text.encode('utf-8')) == record['text_sha256'], f'Extraction changed: {pid}'
