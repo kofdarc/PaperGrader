@@ -50,7 +50,8 @@ each graded every paper; paper-bootstrap intervals).
 | Qwen2.5-3B | 0.225 | 0.214 (-0.353 vs human, -0.673 to -0.044) |
 
 Its scores are compressed (median 82.8/95) and weakest on introduction and international. It was not
-run on other committees. Gemini with the same rubric matched the ridge model, so model size matters.
+run on other committees. In a one-off outside test, which is not part of the project, Gemini with the
+same rubric matched the ridge model, so model size matters.
 
 ```powershell
 .\.venv\Scripts\python.exe slm_grade.py --committee "International Monetary Fund"
