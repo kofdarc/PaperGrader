@@ -6,7 +6,9 @@ extraction and sectioning, and committee-held-out baseline evaluation.
 
 ## Review papers visually
 
-For a separate AI review of unfinished papers, see [Gemini review instructions](GEMINI_REVIEW.md).
+Gemini is not part of PaperGrader. It was tried twice as an outside check (the split review in
+[Gemini review instructions](GEMINI_REVIEW.md) and the comparison below). No label, feature, model
+or result the project relies on comes from it, and the proposal keeps papers local.
 
 ```powershell
 .\.venv\Scripts\python.exe review_app.py
@@ -644,7 +646,10 @@ emblem model is read from the local cache with `HF_HUB_OFFLINE=1`, so ranking ma
 no network requests. Ranks hold only within one upload: upload a whole committee
 at a time.
 
-## Gemini comparison
+## Gemini comparison (outside test, not part of the project)
+
+This was a one-off test of how an outside model ranks papers. Nothing from it is used in the
+labels, features, models or tool, and it is not repeated: the proposal requires papers to stay local.
 
 ```powershell
 .\.venv\Scripts\python.exe gemini_compare.py --committees 10 --per-committee 12 --seed 20261030
