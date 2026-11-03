@@ -1327,3 +1327,36 @@ The work since commit e572c5a is not committed. It covers:
 Results and data stay in git-ignored folders: `artifacts/slm_extract/`,
 `artifacts/analytics/` and `data/grader_weights.csv`.
 
+## 1–3 November 2026
+
+### Does rho depend on the topic?
+
+Each committee had one topic, so topic and committee cannot be separated. On the total, model rho
+ranges from 0.46 to 0.84 across the 24 committees. A heterogeneity test finds no more spread than
+sampling noise for the total or for any criterion except resolutions (p = 0.01). The resolutions
+excess disappears once each committee's grade spread is allowed for (p = 0.31). Committees whose
+papers were graded close together have less to rank, for humans as well as the model.
+
+The six lowest committees (GA6, ECOSOC, UNICEF, CCPCJ, IMF, ESCWA) compared with the other 18:
+
+- grade spread 4.6 against 8.0 points (p = 0.001)
+- one grader against the others 0.54 against 0.64 (p = 0.046)
+- model minus human −0.05 against +0.05 (p = 0.07)
+- resolutions length tracks the grade at 0.35 against 0.55, and reference entries at 0.12 against
+  0.37. These carry the model's largest weights. Because the six were chosen by the model's own
+  rho, some such drop is expected by construction.
+
+IMF, GA6 and ECOSOC are lower than their spread predicts. UNICEF and ESCWA are explained by their
+spreads (2.7 and 3.4 points).
+
+The MiniLM models gain most over ridge in these six committees (+0.05 against −0.05 elsewhere).
+But ridge gains just as much over the embeddings in the six committees where the embeddings do
+worst (+0.17). This is regression to the mean from selecting on one model's errors, so it is not
+evidence that embeddings read these topics better. The equal blend helps in both groups (+0.07 in
+the six, +0.04 elsewhere; the difference has p = 0.36).
+
+Two hypotheses for the next conference were added to `docs/decision_case.md`, with the test and
+classification fixed in advance: the model trails a human by more on economic, financial or
+legal topics (H1), and low grade spread lowers both model and human rho (H2). Neither is a
+success rule. The analysis scripts were run from the session scratchpad on the saved held-out
+predictions; nothing was retrained and no project code changed.

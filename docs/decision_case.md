@@ -205,6 +205,29 @@ conferences, and the plan should say so rather than claim more precision.
 **Stop rule:** if any success rule fails, the model is not used to replace graders. The
 failure, and which rule caused it, is reported as the result.
 
+**Secondary hypotheses (reported, not success rules).** In 2026 the six committees with the
+lowest model rho (GA6, ECOSOC, UNICEF, CCPCJ, IMF, ESCWA) had narrower grade spreads (4.6
+against 8.0 points), lower human agreement (0.54 against 0.64), and a model that trailed a
+single human slightly (−0.05 against +0.05, p = 0.07). In them, resolutions length and
+reference counts tracked the grade much less, and these carry the model's largest weights.
+IMF, GA6 and ECOSOC, the economic and legal topics, were lower than their spread predicts.
+These were found after looking, so 2026 cannot confirm them. The next conference tests:
+
+- **H1, topic type.** The model-minus-human difference (as in `benchmark.py`, total) is lower
+  in economic, financial or legal committees than in the others. Two cabinet members classify
+  each committee from its topic title alone, before any paper is graded; disagreements count as
+  "other". Test: difference in committee means, two-sided permutation over committees.
+- **H2, grade spread.** Committees with a smaller spread of corrected totals have lower model
+  rho and lower human rho. Test: Spearman across committees. If it holds, the tool warns the
+  dais when a committee's grades are too close together to rank reliably.
+- **Power.** With about 6 committees in one group and 18 in the other, only a difference
+  of about 0.1 in rho is detectable, so a null result will not rule out a smaller gap.
+
+A 2026 check on embeddings was dropped from this list. The MiniLM models gained most over ridge
+in these six committees (+0.05 against −0.05 elsewhere). But ridge gained just as much in
+the six committees where the embeddings did worst (+0.17). That is what selecting committees
+on one model's errors produces, not evidence that embeddings read these topics better.
+
 ### Stage 2: assisted grading (only if Stage 1 passes)
 
 - Randomly assign half of the committees with three or more graders per paper to the
