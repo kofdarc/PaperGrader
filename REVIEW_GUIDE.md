@@ -3,8 +3,7 @@
 Start `review_app.py` and open http://127.0.0.1:8766. Start with **Needs manual
 check**: pending papers that the automatic checks could not settle, such as a
 paragraph labelled for another section, two near-equal splits, a boundary inside
-a paragraph, a PDF without readable text, or Gemini moving text between body
-sections. The reason is shown above the section text. Then use **Specific issues
+a paragraph, or a PDF without readable text. The reason is shown above the section text. Then use **Specific issues
 first** and **All papers** for the rest. Flags prioritize attention; an
 unflagged paper still needs review, at least for privacy.
 
@@ -39,11 +38,6 @@ Before saving, check each approval separately:
    numbers, or footnotes mixed into sentences. OCR needs especially close checking.
 
 To fix OCR, click **Edit section text** and type the correct wording from the PDF.
-If a Gemini review includes corrected text, expand its panel and click
-**Apply Gemini text** to fill all five section editors at once. Use
-**Undo application** to restore your previous draft and checks. Applying is a
-draft change; it does not save the paper or approve it. Compare the suggested
-changes with the original, then save when ready.
 You can switch tabs while editing. To fix a boundary, cut the misplaced paragraph
 from one tab and paste it into the correct tab. Sources are explicitly labeled
 as excluded from model input. Use **Preview section** to read your corrections.

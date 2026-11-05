@@ -17,15 +17,13 @@
 .review-checks label{font-size:15px;font-weight:500}.review-checks input{width:20px;height:20px;margin-top:2px}.save-actions{display:flex;gap:8px;flex-wrap:wrap}.save-row{position:sticky;bottom:0;background:var(--surface);padding:10px 0}.save-row button{min-height:44px}
 @media(max-width:700px){#section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.save-row{position:static;flex-direction:column;align-items:stretch}.save-actions button{flex:1}.review-checks label{font-size:14px}}
 
-#ai-review{margin:0 0 18px;padding:12px 16px;border:1px solid var(--control);border-radius:6px}#ai-review summary{font-size:15px;font-weight:600}#ai-review-content p{margin-top:10px}#ai-review-content li{margin:10px 0}#ai-review-content h3{margin-top:16px}
-.gemini-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.gemini-actions button{min-height:44px;font-weight:600}#apply-gemini{background:var(--ink);border-color:var(--ink);color:white}#apply-gemini:disabled{background:var(--muted);border-color:var(--muted)}
 
 :root{color-scheme:light;--on-primary:#fff;--pdf-ground:#eef0ef;--strip-muted:#c9d6d3}
 :root[data-theme=dark]{color-scheme:dark;--ground:#121212;--surface:#1c1c1c;--ink:#ededed;--muted:#b2b9b6;--border:#343434;--control:#616763;--active:#303330;--accent:#81d4c4;--warning:#f0c884;--warning-bg:#382d1c;--on-primary:#161616;--pdf-ground:#141414;--strip-muted:#52635f}
 .topbar-actions{display:flex;align-items:center;gap:16px;min-width:0}#theme-toggle{font-size:13px;white-space:nowrap;min-height:36px}
 #pdf-container{background:var(--pdf-ground)}#pdf-image{background:#fff}#section-strip button{background:var(--strip-muted)}#section-strip button.active{background:var(--accent)}
-.primary,#apply-gemini,#section-tabs button[aria-selected=true]{color:var(--on-primary)}
-:root[data-theme=dark] .primary:disabled,:root[data-theme=dark] #apply-gemini:disabled{background:#464b48;border-color:#464b48;color:#c5ccc8}
+.primary,#section-tabs button[aria-selected=true]{color:var(--on-primary)}
+:root[data-theme=dark] .primary:disabled{background:#464b48;border-color:#464b48;color:#c5ccc8}
 :root[data-theme=dark] input::placeholder,:root[data-theme=dark] textarea::placeholder{color:#a8afab}
 @media(max-width:700px){.topbar{height:auto;min-height:56px;padding:8px 12px;gap:8px;flex-wrap:wrap}.topbar-actions{gap:8px}#theme-toggle{font-size:12px;min-height:44px;padding:6px 10px}#progress{max-width:140px;font-size:11px}.brand{font-size:13px}}
 .manual-check-note{color:var(--warning);background:var(--warning-bg);padding:8px 10px;border-radius:4px;font-weight:600}

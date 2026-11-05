@@ -10,7 +10,8 @@ extraction and sectioning, and committee-held-out baseline evaluation.
 
 Gemini is not part of PaperGrader. It was tried twice as an outside check (the split review in
 [Gemini review instructions](../GEMINI_REVIEW.md) and the comparison below). No label, feature, model
-or result the project relies on comes from it, and the proposal keeps papers local.
+or result the project relies on comes from it, and the proposal keeps papers local. The review app
+no longer shows the saved Gemini suggestions.
 
 ```powershell
 .\.venv\Scripts\python.exe review_app.py
