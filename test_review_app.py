@@ -58,19 +58,13 @@ class ReviewAppTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.store.detail('../key_papers.csv')
 
-    def test_ai_result_shows_separately_and_disappears_when_stale(self):
-        from gemini_review import VERSION
+    def test_saved_gemini_reviews_are_ignored(self):
         path = self.directory / 'gemini_reviews'
         path.mkdir()
-        saved = dict(prompt_version=VERSION, text_sha256='text-P0001', sections_sha256='sections-P0001',
-                     model='test-model', reviewed_at='2026-10-25', result=dict(status='uncertain'))
-        (path / 'P0001.json').write_text(json.dumps(saved))
+        (path / 'P0001.json').write_text(json.dumps(dict(result=dict(status='uncertain', corrected_sections={}))))
         record = self.store.detail('P0001')
-        self.assertEqual(record['gemini_review']['result']['status'], 'uncertain')
-        self.assertEqual(record['review']['privacy_reviewed'], '')
-        saved['sections_sha256'] = 'outdated'
-        (path / 'P0001.json').write_text(json.dumps(saved))
-        self.assertIsNone(self.store.detail('P0001')['gemini_review'])
+        self.assertNotIn('gemini_review', record)
+        self.assertEqual(record['manual_check'], [])
 
     def test_manual_check_lists_unsettled_papers_only(self):
         from review_app import manual_check_reasons
@@ -81,20 +75,6 @@ class ReviewAppTests(unittest.TestCase):
         record['quality_flags'].append('opening_cue_conflict')
         self.assertEqual(manual_check_reasons(record), ['A paragraph opens with a label for a different section'])
         self.assertEqual(manual_check_reasons(dict(record, training_ready=True)), [])
-
-    def test_manual_check_counts_gemini_moves_but_not_dropped_author_text(self):
-        from review_app import manual_check_reasons
-        body = dict(introduction='Quote. Intro words here', national='National words', international='Global words',
-                    resolutions='Proposal words', references='')
-        record = dict(quality_flags=[], sections=body, training_ready=False)
-        dropped = dict(body, introduction='Intro words here')
-        record['gemini_review'] = dict(result=dict(status='changes_needed', corrected_sections=dropped))
-        self.assertEqual(manual_check_reasons(record), [])
-        moved = dict(body, national='National words Global', international='words')
-        record['gemini_review'] = dict(result=dict(status='changes_needed', corrected_sections=moved))
-        self.assertEqual(manual_check_reasons(record), ['Gemini moves text between body sections'])
-        record['gemini_review'] = dict(result=dict(status='uncertain', corrected_sections={}))
-        self.assertEqual(manual_check_reasons(record), ['Gemini could not map the paragraphs onto the sections'])
 
     def test_index_reports_manual_check_reasons(self):
         records = [json.loads(line) for line in (self.directory / 'candidates.jsonl').read_text().splitlines()]

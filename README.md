@@ -93,7 +93,7 @@ sections and lists exactly what needs checking.
 </table>
 
 Reviewers can filter the queue (ambiguous boundaries, unclear sources cutoff, extraction
-issues, and suggestions saved from the one-off Gemini split check) and edit section text. Corrections are versioned and reapplied
+issues) and edit section text. Corrections are versioned and reapplied
 automatically when the pipeline runs again.
 
 > *The screenshots use invented countries and placeholder text, not real papers.*
@@ -184,7 +184,7 @@ documented in the **[technical guide](docs/TECHNICAL.md)**.
 | `grade_app.py`, `grade_ui/` | Local ranking page for one committee's papers |
 | `awards.py`, `blend.py` | Top-*k* award agreement and the nested model blend |
 | `scripts/padding_test.py`, `scripts/sample_sentences.py` | Gaming test and the sentence-labelling sample |
-| `gemini_review.py`, `gemini_compare.py` | One-off outside tests with Gemini, **not part of the project** ([guide](GEMINI_REVIEW.md)) |
+| Automated outside checks | One-off automated checks of the section splits and rubric grades, **not part of the project** (see the [technical guide](docs/TECHNICAL.md)) |
 | `notebooks/` | Grade analytics notebook (runs in Colab) |
 | `docs/` | Technical guide, decision case, images |
 

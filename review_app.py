@@ -11,7 +11,6 @@ from urllib.parse import urlparse
 
 from papergrader import read_csv, write_csv
 from text_pipeline import refresh_sections, digest, SECTIONS
-from gemini_review import current_result
 
 ROOT = Path(__file__).resolve().parent
 FIELDS = ['paper_id', 'text_sha256', 'sections_sha256', 'privacy_reviewed',
@@ -41,19 +40,6 @@ def manual_check_reasons(record):
         return []
     flags = set(record.get('quality_flags', []))
     reasons = list(dict.fromkeys(text for flag, text in MANUAL_CHECKS.items() if flag in flags))
-    result = (record.get('gemini_review') or {}).get('result') or {}
-    proposed = result.get('corrected_sections') or {}
-    if result.get('status') == 'uncertain' and not proposed:
-        reasons.append('Gemini could not map the paragraphs onto the sections')
-    elif result.get('status') in ('changes_needed', 'uncertain') and proposed:
-        body = SECTIONS[:4]
-        words = lambda sections: sum(len(sections.get(name, '').split()) for name in body)
-        current = record.get('sections', {})
-        moved = any(' '.join(proposed[name].split()) != ' '.join(current.get(name, '').split()) for name in body)
-        # When Gemini only drops words, it has discarded author text such as an opening quote;
-        # reviewed cases showed the local split was right. Moving text between sections is a real question.
-        if moved and abs(words(proposed) - words(current)) <= .02 * max(words(current), 1):
-            reasons.append('Gemini moves text between body sections')
     return reasons
 
 
@@ -78,15 +64,6 @@ class ReviewStore:
                    review.get('sections_sha256') == record['sections_sha256'])
         record['review'] = {k: review.get(k, '') for k in FIELDS}
         record['review_current'] = current
-        ai_path = self.directory / 'gemini_reviews' / (pid + '.json')
-        record['gemini_review'] = None
-        if ai_path.exists():
-            try:
-                ai = json.loads(ai_path.read_text(encoding='utf-8'))
-                if current_result(ai, record):
-                    record['gemini_review'] = {k: ai[k] for k in ['model', 'result', 'reviewed_at']}
-            except (ValueError, KeyError, OSError):
-                pass
         record['manual_check'] = manual_check_reasons(record)
         return record
 
@@ -95,7 +72,6 @@ class ReviewStore:
         for pid in sorted(self.records):
             r = self.detail(pid)
             row = {k: r[k] for k in ['paper_id', 'committee', 'quality_flags', 'source', 'training_ready']}
-            row['ai_status'] = r['gemini_review']['result']['status'] if r['gemini_review'] else None
             row['manual_check'] = r['manual_check']
             rows.append(row)
         return dict(papers=rows, token=self.token)
