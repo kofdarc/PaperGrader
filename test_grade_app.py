@@ -49,6 +49,8 @@ class BatchTests(unittest.TestCase):
             self.batches.add(batch, "escape.pdf", io.BytesIO(b"x"), 1)
         with self.assertRaises(ValueError):
             self.batches.add(batch, "short.pdf", io.BytesIO(b"x"), 5)
+        self.assertFalse((self.batches.folder(batch) / "papers" / "short.pdf").exists())
+        self.batches.add(batch, "short.pdf", io.BytesIO(b"xxxxx"), 5)
         with self.assertRaisesRegex(ValueError, "resave it as .docx"):
             self.batches.add(batch, "legacy.doc", io.BytesIO(b"x"), 1)
 
