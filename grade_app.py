@@ -66,14 +66,19 @@ class Batches:
             raise ValueError(f"{name} was already added, or the batch is full ({MAX_FILES} files).")
         if not 0 < size <= MAX_FILE_BYTES:
             raise ValueError(f"{name} is empty or larger than {MAX_FILE_BYTES // 1_000_000} MB.")
-        with open(target, "wb") as out:
-            remaining = size
-            while remaining:
-                chunk = stream.read(min(remaining, 1 << 20))
-                if not chunk:
-                    raise ValueError(f"{name} did not arrive completely.")
-                out.write(chunk)
-                remaining -= len(chunk)
+        try:
+            with open(target, "wb") as out:
+                remaining = size
+                while remaining:
+                    chunk = stream.read(min(remaining, 1 << 20))
+                    if not chunk:
+                        raise ValueError(f"{name} did not arrive completely.")
+                    out.write(chunk)
+                    remaining -= len(chunk)
+        except BaseException:
+            # A partial file would be graded, and would block sending the same file again.
+            target.unlink(missing_ok=True)
+            raise
 
     def discard(self, batch):
         with self.lock:
