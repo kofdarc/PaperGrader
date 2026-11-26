@@ -163,6 +163,36 @@ class UnreadablePaperTests(unittest.TestCase):
         self.assertEqual([(r["paper"], r["rank"]) for r in rows[:2]], [("long", 1), ("short", 2)])
         self.assertIn("format check failed for an unexpected reason (TypeError)", rows[-1]["not_graded"])
 
+    def test_award_reading_list_marks_the_top_ranks_and_never_an_ungraded_paper(self):
+        papers = dict(self.good, bad=dict(word=damaged(self.root / "bad", "paper.docx")))
+        rows, _ = assess(papers, self.model, self.run, 70, 10, error=1)
+        # Three ranked papers: ceil(0.4 x 3) = 2 on the list, by rank; the ungraded paper is not.
+        self.assertEqual([(r["rank"], r["award_reading_list"]) for r in rows[:3]], [(1, True), (2, True), (3, False)])
+        self.assertEqual((rows[-1]["paper"], rows[-1]["award_reading_list"]), ("bad", False))
+        text = report(rows, [], 70, 10, self.run["penalties"])
+        self.assertIn("Award reading list: 2 of 3 ranked papers", text)
+        self.assertIn("not a choice of winner", text)
+        self.assertIn("94% [84, 100]", text)
+        self.assertIn("has to be read by the chairs anyway", text)
+        self.assertEqual(text.count("[award reading list]"), 2)
+        output = self.root / "ranking.csv"
+        write_rows(output, rows)
+        with open(output, encoding="utf-8", newline="") as stream:
+            self.assertEqual([r["award_reading_list"] for r in csv.DictReader(stream)], ["True", "True", "False", "False"])
+        # The list is read off the ranks and changes nothing else.
+        with mock.patch.object(grade, "AWARD_READING_SHARE", 1.0):
+            everyone, _ = assess(papers, self.model, self.run, 70, 10, error=1)
+        keep = ["paper", "rank", "grade", "total_deviation", "likely_best", "likely_worst", "flags", "review"]
+        self.assertEqual([{k: r.get(k) for k in keep} for r in rows], [{k: r.get(k) for k in keep} for r in everyone])
+        self.assertEqual([r["award_reading_list"] for r in everyone], [True, True, True, False])
+
+
+class AwardReadingSizeTests(unittest.TestCase):
+    def test_the_top_forty_percent_is_rounded_up_to_a_whole_paper(self):
+        self.assertEqual(grade.AWARD_READING_SHARE, 0.40)
+        expected = {0: 0, 1: 1, 2: 1, 3: 2, 5: 2, 9: 4, 10: 4, 11: 5, 15: 6, 31: 13, 35: 14, 45: 18}
+        self.assertEqual({n: grade.award_reading_size(n) for n in expected}, expected)
+
 
 if __name__ == "__main__":
     unittest.main()

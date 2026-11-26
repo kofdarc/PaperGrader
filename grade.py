@@ -4,7 +4,9 @@ The model ranks the papers within the committee; committee leniency and topic ca
 the training data, so it predicts no absolute grade. Ranks are placed on one conference grade
 distribution that the user sets. Format is scored by the fixed rules. With the dais's grades, the
 report also flags model-vs-consensus and grader-vs-grader disagreements and strict or lenient graders.
-An emblem that looks like another country's is flagged for review.
+An emblem that looks like another country's is flagged for review. A paper that looks padded
+(padding_guard.py, models/padding_guard.json) gets a review flag; the rank is never changed.
+The top 40% of the ranked papers are marked as an award reading list for the chairs, not a pick.
 Everything runs locally and no paper text is written.
 """
 
@@ -12,6 +14,7 @@ import argparse
 import csv
 import functools
 import json
+import math
 import zlib
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
@@ -21,6 +24,7 @@ import numpy as np
 from pypdf.errors import PyPdfError
 from scipy.stats import norm, rankdata
 
+import padding_guard
 from baselines import TARGETS
 from final_model import score
 from format_rules import CHECKS, check_matrix, deducted_points, paper_checks
@@ -55,6 +59,12 @@ CHECK_TEXT = {
 DEFAULT_MODEL = "models/pooled_surface.json"
 STRICT_OFFSET = 9.0
 GRADER_SPREAD = 28.0
+# Award reading list: the top share of the ranked papers, rounded up to a whole paper. 0.40 is the smallest
+# share at which the model's development hit rate for the chairs' best paper had a lower interval bound of
+# at least 0.80 (rule R8, docs/runs/2026-11-26-pooled-strategy/awards.md and awards.json). A list for the
+# chairs to read, not a pick: neither the model nor one chair alone can name the winner.
+AWARD_READING_SHARE = 0.40
+AWARD_READING_HIT = "94% [84, 100] of development committee-years"
 
 
 def collect(paths):
@@ -156,6 +166,12 @@ def likely_ranks(deviations, error):
     return best, worst
 
 
+def award_reading_size(n):
+    """Papers on the award reading list for n ranked papers: the top share rounded up to a whole paper,
+    with the same rounding as pooled_awards.py."""
+    return max(1, math.ceil(round(AWARD_READING_SHARE * n, 9))) if n else 0
+
+
 def human_flags(grades, deviations, error):
     """Review flags from the dais's grades: (row, criterion values) pairs for papers in this batch."""
     pids, gids, fitted, components, count = fit_offsets(grades)
@@ -239,7 +255,9 @@ def load_inputs(model_path, format_run_path, evaluation_path):
 
 
 def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_bank=None,
-           cache_dir="artifacts/models"):
+           cache_dir="artifacts/models", guard=padding_guard.DEFAULT_GUARD):
+    """Rank one committee. guard: the padding guard (a path, a loaded dict, or None to skip it); it only
+    adds a review flag and never changes a rank, deviation or grade."""
     if len(papers) < 2:
         raise SystemExit("Supply a whole committee: the model ranks papers within their committee.")
     records, checks, rows, readable, not_graded = [], [], [], {}, []
@@ -299,6 +317,18 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
         row["failed_checks"] = [c for c in CHECKS if checks[i].get(c) is False]
         row["unknown_checks"] = [c for c in CHECKS if not isinstance(checks[i].get(c), bool)]
         row["flags"] = []
+    # Award reading list, read off the finished ranks (min-method, so a tie at the edge keeps both papers on
+    # the list). Papers that could not be graded have no rank and are never on it.
+    reading = award_reading_size(len(rows))
+    for row in rows:
+        row["award_reading_list"] = bool(row["rank"] <= reading)
+    # Padding guard: a review flag only, computed after the ranking and never fed back into it.
+    loaded = guard if isinstance(guard, dict) or guard is None else padding_guard.load_guard(guard)
+    padding_status, padding = padding_guard.check(records, loaded)
+    for row, result in zip(rows, padding):
+        row["padding_check"] = padding_status
+        if result and result["flagged"]:
+            row["flags"].append(result["message"])
     if emblem_bank and Path(emblem_bank).is_file():
         for row, result in zip(rows, emblem_reviews(readable, checks, emblem_bank, cache_dir)):
             row["emblem"] = result["emblem_status"] if result else "no emblem or PDF"
@@ -325,7 +355,19 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
 def ungraded_row(name, files, reason):
     """A report row for a paper that could not be graded: no rank, no grade, and the reason."""
     return dict(paper=name, files="+".join(sorted(files)), not_graded=reason, rank=None, grade=None, words=None,
-                format_points=None, review=[], flags=[], failed_checks=[], unknown_checks=[])
+                format_points=None, review=[], flags=[], failed_checks=[], unknown_checks=[], award_reading_list=False)
+
+
+def award_reading_line(rows):
+    """One report line on the award reading list; rows are all rows, graded or not."""
+    ranked = [r for r in rows if not r.get("not_graded")]
+    listed = sum(bool(r.get("award_reading_list")) for r in ranked)
+    line = (f"Award reading list: {listed} of {len(ranked)} ranked papers (the top {AWARD_READING_SHARE:.0%}, rounded up) "
+            f"are marked for the chairs to read first for awards. It is a reading list, not a choice of winner: "
+            f"it held the best paper in {AWARD_READING_HIT}.")
+    if len(ranked) < len(rows):
+        line += " A paper that could not be graded is not on the list and has to be read by the chairs anyway."
+    return line
 
 
 def report(rows, graders, mean, sd, penalties):
@@ -336,10 +378,12 @@ def report(rows, graders, mean, sd, penalties):
              f"mean {mean:.1f} and spread {sd:.1f}."]
     if ungraded:
         lines[0] += f" {len(ungraded)} could not be graded and are listed at the end without a rank."
+    lines.append(award_reading_line(rows + ungraded))
     for row in rows:
         likely = (f", likely {row['likely_best']}-{row['likely_worst']}" if "likely_best" in row else "")
         lines.append(f"\n{row['rank']:>3} of {n}  {row['paper']}  grade {row['grade']:.1f}{likely}"
-                     f"  ({row['files']}, {row['words']} words)")
+                     f"  ({row['files']}, {row['words']} words)" + ("  [award reading list]"
+                                                                   if row.get("award_reading_list") else ""))
         lines.append("      Criterion ranks: " + ", ".join(f"{LABELS[t]} {row[f'{t}_rank']}" for t in CONTENT))
         if penalties is None:  # the fitted penalties are not available (see load_inputs)
             lines.append("      Format points unavailable" + (", fails: " + "; ".join(
@@ -361,6 +405,8 @@ def report(rows, graders, mean, sd, penalties):
         lines.append(f"  --  {row['paper']}  ({row['files']})\n      {row['not_graded']}")
         for text in row["flags"]:
             lines.append(f"      Flag: {text}")
+    if rows and rows[0].get("padding_check"):
+        lines.append("\n" + rows[0]["padding_check"])
     if graders:
         lines.append("\nGrader offsets on the total (positive is lenient):")
         for grader in graders:
@@ -386,22 +432,26 @@ def main():
                         help="Reference emblems from coat_of_arms.py; the emblem check is skipped when missing")
     parser.add_argument("--cache-dir", default="artifacts/models")
     parser.add_argument("--output", help="Optional CSV of ranks, grades, checks and flags (no paper text)")
+    parser.add_argument("--padding-guard", default=padding_guard.DEFAULT_GUARD,
+                        help="Padding guard file (review flag only; skipped when missing)")
     args = parser.parse_args()
     model, format_run, error = load_inputs(args.model, args.format_run, args.evaluation)
     mean = model["label_mean"]["total"] if args.mean is None else args.mean
     sd = model["label_sd"]["total"] if args.sd is None else args.sd
     papers = collect(args.files)
     grades = read_grades(args.grades, papers) if args.grades else None
-    rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir)
+    rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir,
+                           guard=args.padding_guard)
     print(report(rows, graders, mean, sd, format_run["penalties"] if format_run else None))
     if args.output:
         write_rows(args.output, rows)
 
 
 def write_rows(path, rows):
-    """The report as CSV. A paper that could not be graded has empty rank and grade and its reason in
-    not_graded."""
-    fields = ["rank", "paper", "not_graded", "grade", "likely_best", "likely_worst", *[f"{t}_rank" for t in CONTENT],
+    """The report as CSV. A paper that could not be graded has empty rank and grade, its reason in
+    not_graded, and award_reading_list False."""
+    fields = ["rank", "paper", "not_graded", "grade", "award_reading_list", "likely_best", "likely_worst",
+              *[f"{t}_rank" for t in CONTENT],
               "format_points", "failed_checks", "unknown_checks", "emblem", "review", "flags", "files", "words"]
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as stream:

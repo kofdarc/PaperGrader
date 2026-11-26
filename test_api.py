@@ -88,6 +88,16 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["not_graded"][0]["paper"], "broken")
         self.assertIn("The Word file is damaged", body["not_graded"][0]["reason"])
 
+    def test_award_reading_list_is_marked_on_ranked_papers_only(self):
+        body = self.client.post("/rank", files=self.committee(
+            upload("broken.docx", b"PK\x03\x04 this is not a complete file"))).json()
+        # Three ranked papers: ceil(0.4 x 3) = 2, by rank; the not-graded paper carries no mark.
+        self.assertEqual([(p["rank"], p["award_reading_list"]) for p in body["ranked"]],
+                         [(1, True), (2, True), (3, False)])
+        self.assertEqual((body["award_reading_list_size"], body["award_reading_share"]), (2, 0.4))
+        self.assertNotIn("award_reading_list", body["not_graded"][0])
+        self.assertIn("not a choice of winner", api.DESCRIPTION)
+
     def test_word_and_pdf_with_the_same_name_are_one_paper(self):
         files = self.committee(upload("mid.pdf", b"<!DOCTYPE html>"))
         body = self.client.post("/rank", files=files).json()

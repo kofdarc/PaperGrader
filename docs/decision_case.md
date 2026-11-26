@@ -1,52 +1,114 @@
-# Decision case: costs, flag thresholds and pilot plan
+# Decision case: recommendation, costs, flag thresholds and pilot plan
 
-Draft, 29 October 2026. This document links the model results to the decision the
-AUBMUNC secretariat would actually make. Every result below comes from the committee-held-out
-runs recorded in [WORK_LOG.md](../WORK_LOG.md). Quantities marked **TO MEASURE** are
-not yet known, so they are kept as named parameters rather than guessed.
+Revised 26 November 2026 (first draft 29 October 2026). This document links the model results to the
+decision the AUBMUNC secretariat would actually make.
+
+**Where the numbers come from.** The first draft rested on an earlier study: 692 papers from 2026
+only, on a prepared dataset (reviewed section splits, grader-corrected labels) that is not in this
+repository. This revision rests on the two-year study of 26 November 2026: 1,231 papers from 2025 and
+2026, one automatic pipeline, whole committee families held out. Every new number below comes from the
+files in [docs/runs/2026-11-26-pooled-strategy/](runs/2026-11-26-pooled-strategy/README.md)
+(`development_results.json`, `final_test_results.json`, `error_analysis.json`, `padding.json`,
+`timing.json`). A number that still comes from the earlier study is marked **(earlier study, not
+comparable)**: its papers, labels and test design differ, so it cannot be set beside the new ones.
+Quantities marked **TO MEASURE** are not known yet and are kept as named parameters, not guessed.
+
+Agreement is the Spearman rank correlation between the model's order and the human score inside each
+committee-year, averaged over committee-years. Brackets are 95% intervals from a bootstrap over
+committee families.
+
+## Recommendation
+
+**Approve with changes.**
+
+- **What is approved.** The tool (M1, the ridge on 15 surface features in `models/pooled_surface.json`)
+  may be used as a **second opinion**: it orders each committee's papers for the chairs' attention,
+  shows a likely rank range, lists failed format checks and unreadable files, and flags papers where it
+  and the dais disagree, so the chairs look at those papers again. It also marks the top 40% of each
+  committee as an **award reading list**: the papers the chairs read first for awards. Every paper is
+  still read and graded by the chairs, and the dais's grades are the grades.
+- **What is not approved.** Replacing a human grade, setting any grade, choosing award winners or
+  treating the model's top 3 as an award pick, comparing papers across committees, ranking a single
+  paper, or any use that delegates know about in advance.
+- **Reason.** On committees it never saw, the model orders papers clearly better than paper length
+  alone: +0.145 [0.106, 0.192] Spearman in development (0.585 against 0.440), and the final test agrees
+  (M1 0.607 [0.487, 0.704] against 0.491 [0.383, 0.582] for length). That is enough to direct the
+  chairs' attention, but not enough to stand in for them, because of the evidence against it:
+  - **It can be gamed.** 100 words of generic filler lift a paper by 25.5 percentile points [24.3,
+    26.7] in its committee; about 100 words of keyword stuffing lift it by 47.3 [46.7, 47.9] and move
+    91% of the papers outside the top 3 into it. No manipulation ever lowered a rank. A padding guard
+    now flags such papers for the chairs (`padding_guard.json`, held-out families, 10% review budget):
+    98.5% [97.8, 99.1] of papers with 100 words of filler, all papers with keyword stuffing, 99.9% with
+    the resolutions pasted twice, but only 57.1% [52.6, 61.0] with ten fake references, at the cost
+    of flagging 9.1% [7.0, 11.6] of unmodified papers. It flags; it does not undo the rank gain. The
+    filler and keyword rates rest on the test text repeating a sentence: in a post-hoc test with
+    distinct sentences (`padding_guard_posthoc.json`), filler was flagged on only 31.9% [27.4, 36.2]
+    of papers, leaving about 19.0 [17.8, 20.2] of its 27.9 percentile points undetected.
+  - **Its ranks are loose.** The likely rank range holds the human place for 85% of papers [82, 88],
+    but to do so it covers 60% of the committee [57, 63], about 20 places in a committee of 31. The
+    typical miss is 20.0 percentile points [18.5, 21.4]; a random order misses by about 33.
+  - **It cannot name an award winner, and neither can one chair alone.** Its top 3 held the human best
+    paper in 52% of development committee-years [35, 67]; one chair's top 3, checked against the other
+    chairs, in 51% [32, 71]. It can cut the award reading: its top 40% of a committee held the best
+    paper in 94% [84, 100] of development committee-years (length 74%, one chair 92%). The final
+    test, with nine committee-years (7 of 9 held, the same as length), neither confirms nor
+    contradicts this, and it cannot be confirmed on untouched data until the next conference
+    (`awards.md`). Awards remain the chairs' decision.
+  - **It favours long papers.** The longest third of each committee is ranked 11.1 percentile points
+    too high [8.9, 13.3] and the shortest third 8.3 too low [6.2, 10.4]. Of the 20 most over-ranked
+    papers, 15 are long and all 20 have a human score in the bottom third.
+- **Condition that would change the decision.** If the frozen model, scored once on the next
+  conference (section 4), does not beat length with an interval entirely above zero, the decision
+  becomes **reject**: a second opinion that is no better than counting words is not worth the chairs'
+  attention.
 
 ## 1. The decision
 
-At each conference, every position paper is graded by two to four chairs, and each
-committee's papers are ranked to grade them and to choose awards. The decision being
-supported:
+At each conference, every position paper is graded by two to four chairs, and each committee's papers
+are ranked to grade them and to choose awards. The first draft asked:
 
-> For a paper that would normally receive a third human grade, can the model
-> replace that third grade? Papers the model is unsure about, or where graders
-> disagree, still go to a human.
+> For a paper that would normally receive a third human grade, can the model replace that third
+> grade? Papers the model is unsure about, or where graders disagree, still go to a human.
 
-The model is used **only for ranking within a committee**. Cross-committee leniency
-cannot be identified from 2026 data: no grader marked in more than one committee, and
-the text does not explain committee average grades (Spearman 0.02, permutation
-p = 0.92). The model must never assign an absolute grade or compare papers across
-committees.
+**Today's evidence does not answer that question.** The two-year study compares the model with paper
+length, not with a single human grader, because 2025 has one published score per paper and no
+per-grader marks. The only model-versus-human comparison is from the earlier study (section 2.3) and
+cannot be combined with the new results. The question the evidence does support is narrower:
+
+> Does the model order an unseen committee's papers well enough to tell the chairs where to look
+> first and which papers to read again?
+
+The answer is yes, within the limits in the Recommendation. Replacing a grader stays the question for
+the next conference (section 4, Stage 1).
+
+The model is used **only for ranking within a committee**. Centring within the committee removes the
+difference between the years (a classifier tells 2025 from 2026 papers apart from raw features, AUC
+0.86, but not after centring, 0.34; `eda.json`), and committee leniency cannot be separated from topic.
+The model must never assign an absolute grade or compare papers across committees.
 
 ## 2. What it is worth
 
 ### 2.1 Grading time
 
-The 2026 cohort has 1,961 usable grades on 692 papers. 549 papers have at least
-three grades (1,668 assessments), and the remaining 143 papers have about two each.
+The saving only exists if the model replaces a human grade, which this revision does **not**
+recommend yet. The formula is kept so that Stage 2 can use it:
 
-| Policy | Human grades needed | Saved vs 2026 |
-| --- | ---: | ---: |
-| 2026 practice | 1,961 | 0 |
-| Model replaces one grader on papers with 3+ grades | 1,961 − 549 = 1,412 | 549 grades |
-| As above, but flagged papers keep their third human (flag rate *f*) | 1,412 + 549·*f* | 549·(1 − *f*) grades |
+Hours saved = *N*<sub>3</sub> · (1 − *f*) · *t* / 60, where:
 
-Hours saved = 549 · (1 − *f*) · *t* / 60, where:
-
-- *t* = **minutes a chair spends grading one paper — TO MEASURE.** Ask chairs from
-  the 2026 conference, or time a sample of papers during the next one.
+- *N*<sub>3</sub> = **papers that would get a third human grade at the conference — TO MEASURE** for
+  the next conference. For scale: of the 602 development papers from 2026, 473 had three usable grades,
+  126 had two and 3 had one (`error_analysis.json`). The earlier study counted 549 papers with three or
+  more grades out of 692 and 1,961 grades in all **(earlier study, not comparable)**.
+- *t* = **minutes a chair spends grading one paper — TO MEASURE.** Ask chairs from the 2026
+  conference, or time a sample of papers during the next one.
 - *f* = share of those papers sent back to a third human by the flags (section 3).
 
-For example, at *t* = 20 min and *f* = 0.2, the saving is about 146 chair-hours.
-**This example illustrates the formula; it is not a measured value.** The final report
-must replace it with the measured *t*.
+The first draft gave an example: *t* = 20 min and *f* = 0.2 with 549 papers gives about 146
+chair-hours. **That example only illustrates the formula; it is not a measured value**, and its 549 is
+from the earlier study.
 
-This policy does **not** apply to the 143 papers that had only two graders. There,
-the model would replace half of the human evidence. The panel analysis does not cover
-that case, and it is excluded from the recommendation.
+The policy would not apply to papers with only two graders. There, the model would replace half of the
+human evidence, and no analysis covers that case.
 
 ### 2.2 What a wrong ranking costs
 
@@ -55,223 +117,281 @@ Ranking errors do not all cost the same:
 | Error | Consequence | Relative cost |
 | --- | --- | --- |
 | A deserving paper misses an award, or an undeserving one wins | Visible unfairness to a delegate; reputational cost to the conference | High |
-| A paper's grade moves within the middle of the ranking | Small change to a grade that has limited consequences | Low |
-| A paper is flagged for review that did not need it | One extra human grade (*t* minutes) | Low, and known |
+| A long, weak paper is placed high, or a short, strong one low | The chairs' attention goes to the wrong papers; harmful only if the order is trusted | Medium |
+| A paper's place moves within the middle of the ranking | Small change with limited consequences | Low |
+| A paper is flagged for review that did not need it | One extra reading (*t* minutes) | Low, and known |
 
-Mean within-committee Spearman treats every rank equally, so it understates the cost
-of errors at the top. The evaluation therefore adds an award-focused measure:
+Mean within-committee Spearman treats every rank equally, so it understates errors at the top. The
+two-year study therefore also reports awards measures (`error_analysis.json`, committee-years with at
+least six papers):
 
-- **Top-*k* agreement** (`awards.py`, results in `artifacts/awards/REPORT.md`), from the
-  existing out-of-fold predictions (`artifacts/baselines/minilm/predictions.csv`): for each
-  held-out committee, the share of the reference top *k* papers that the model also places
-  in its top *k* (*k* = number of awards per committee, **TO CONFIRM with the secretariat**;
-  *k* = 1, 3 and 5 are reported). The same measure is computed for a single held-out human
-  against the same reference, as in `benchmark.py`, so the model is judged against the
-  human it would replace. Ties count as the expected overlap under random tie-breaking.
+| Measure | Model (M1) | Length only | Model − length | Chance |
+| --- | ---: | ---: | --- | ---: |
+| Development: human best paper in the model's top 3 | 0.52 | 0.35 | +0.16 [0.03, 0.32] | 0.11 |
+| Development: share of the human top 3 in the model's top 3 | 0.40 | 0.20 | +0.20 [0.10, 0.29] | 0.11 |
+| Final test: human best paper in the model's top 3 | 0.44 | 0.44 | 0.00 [-0.27, 0.38] | 0.12 |
+| Final test: share of the human top 3 in the model's top 3 | 0.37 | 0.30 | +0.07 [-0.08, 0.21] | 0.12 |
 
-Results for the deployed hand-crafted model (19 committees, paired 95% committee-bootstrap
-intervals):
+- In development the model finds the best papers more often than length. On the final test it does
+  not: nine committee-years give intervals too wide to separate the two, and the point estimate for the
+  best paper is no gain at all.
+- Even in development the top 3 misses the human best paper in about half of the committees.
+- A later analysis with rules fixed in advance (`docs/runs/2026-11-26-pooled-strategy/awards.md`)
+  sized the list instead. One chair alone does no better at a top 3: 51% [32, 71] against the other
+  chairs' best. The model's top 40% held the best paper in 94% [84, 100] of development
+  committee-years (length 74% [59, 88]), the smallest share whose lower bound reaches 0.80 (rule R8).
+  The MiniLM blend was not better at the top of the list (R7), so M1 stays. On the final test the
+  top 40% held it in 7 of 9 committee-years, the same as length; nine committee-years neither confirm
+  nor contradict the development figure.
+- On this evidence the model must not choose award winners. It may mark its top 40% as a reading list
+  for the chairs, who decide. Awards stay a dais decision.
 
-| *k* | Chance | Single human | Model | Model − human | Panel with model − all-human panel |
-| ---: | ---: | ---: | ---: | --- | --- |
-| 1 | 0.04 | 0.19 | 0.18 | −0.01 (−0.18 to +0.16) | +0.02 (−0.06 to +0.09) |
-| 3 | 0.12 | 0.36 | 0.39 | +0.03 (−0.10 to +0.13) | +0.06 (−0.00 to +0.12) |
-| 5 | 0.18 | 0.45 | 0.47 | +0.02 (−0.05 to +0.08) | +0.02 (−0.03 to +0.06) |
+**Earlier study (not comparable): model against a single human.** For the deployed model of that
+study, on 19 committees, top-*k* agreement with the other graders' mean was 0.18, 0.39 and 0.47 at
+*k* = 1, 3 and 5, against 0.19, 0.36 and 0.45 for a single held-out human; replacing one grader of a
+panel with the model did not lower top-*k* agreement. One grader picked the same best paper as the
+other graders only 19% of the time. The two-year study's counterpart covers only the 2026
+committees with three graders per paper, because 2025 has no per-grader marks (`awards.md`, above). *k*, the number of awards per committee, is still **TO CONFIRM with the
+secretariat**.
 
-- At the top of a committee the model agrees with the other graders as often as a single
-  human does, and replacing one grader of a panel with the model did not lower top-*k*
-  agreement at any *k*. Dropping that grader without a replacement did: −0.045 at *k* = 5
-  (−0.085 to −0.006).
-- Humans themselves rarely agree on the best paper. One grader picks the same best paper as
-  the other graders' mean only 19% of the time, and finds 36% of their top 3. Any single
-  grade, human or model, is a weak basis for an award.
-- A length-only scorer is clearly worse than a human (−0.14 at *k* = 3, −0.27 to −0.02),
-  so the measure can detect a poor scorer.
-- At *k* = 1 the interval is too wide to decide anything: one best paper per committee
-  gives 19 data points. The Stage 1 rule in section 4 cannot be met at *k* = 1 by one
-  conference, even if the model is as good as a human.
+### 2.3 Evidence on ranking quality
 
-On this evidence the model may be **one of three grades** in the ranking that feeds award
-decisions. It must not choose awards on its own, and awards stay a dais decision.
+**Two-year study.** Mean within-committee Spearman on held-out committee families:
 
-### 2.3 Evidence that the replacement does not lose quality
-
-All values are mean within-committee Spearman on held-out committees, with paired
-95% committee-bootstrap intervals (19 committees with at least three graders).
-
-| Comparison (total score) | Hand-crafted model (deployed) | Embeddings + hand-crafted |
+| | Development (960 papers, 31 committee-years, 23 families) | Final test (271 papers, 9 committee-years, 6 families) |
 | --- | --- | --- |
-| One human vs other graders | 0.607 | 0.607 |
-| Model vs the same other graders | 0.626 (+0.018, −0.025 to +0.066) | 0.665 (+0.057, +0.006 to +0.111) |
-| Panel with one grader replaced by the model, minus all-human panel | −0.005 (−0.026 to +0.017) | +0.011 (−0.011 to +0.033) |
+| B0, paper length only | 0.440 [0.377, 0.499] | 0.491 [0.383, 0.582] |
+| M1, ridge on 15 surface features (the tool) | 0.585 [0.530, 0.637] | 0.607 [0.487, 0.704] |
+| M3, M1 and MiniLM averaged by rank (the study's chosen model) | 0.617 [0.565, 0.668] | 0.638 [0.537, 0.727] |
+| Model − length | M1: +0.145 [0.106, 0.192] | M3: +0.147 [0.086, 0.209] |
+| M3 − M1 | +0.032 [0.007, 0.059] | +0.031 [0.003, 0.066] |
 
-Interpretation, kept within the evidence:
+- The model beats length in development, and the final test agrees. On the final test the results
+  file reports the difference for M3 only; for M1 the point estimate is 0.607 − 0.491 = 0.116, with no
+  interval reported.
+- What the model learns carries across years: M1 trained only on the other year beats length by
+  +0.134 [0.098, 0.176], and scores 0.574 against 0.580 for a same-year model. Pooling both years does
+  no harm and gives no clear gain (+0.005 [-0.012, 0.018]).
+- The tool uses M1, not M3: M3's gain is small and uncertain, came entirely from the 2026 committees
+  on the final test, and needs PyTorch and a 90 MB model.
+- The committee matters more than the paper: per committee-year, Spearman runs from 0.12 to 0.85. It is
+  higher where human scores are more spread (rho 0.46 [0.14, 0.67]) and lower where many papers share a
+  score (rho -0.43 [-0.65, -0.15]).
+- The model's big misses are not where graders disagree (rho 0.01 [-0.06, 0.08] between the size of
+  the miss and the grader gap, 2026 development papers). Its failures are its own, mostly length.
+- The final test is **now used**. The 2026 test committees were also seen in the earlier experiments
+  that chose the 15 features, so the test was untouched by this study, not pristine.
 
-- The deployed model ranks papers about as consistently with peer graders as a
-  single human does. It is **not shown to be better**: its interval includes zero.
-- Replacing one grader of a three-grader panel changed panel agreement by between
-  −0.026 and +0.017. Losses larger than about 0.03 are unlikely on 2026 data.
-- These comparisons are rankings only, on one conference, and the model was selected
-  after exploratory runs on the same committees. Section 4 provides the untouched test.
-
-Criterion level: human agreement is low for introduction (0.351) and format (0.300).
-Per-criterion model ranks should be shown to chairs only as review aids, not as scores.
+**Earlier study (not comparable): model against a single human.** On 19 committees with at least three
+graders, one human against the other graders scored 0.607; the deployed model of that study against
+the same graders scored 0.626 (+0.018, −0.025 to +0.066); replacing one grader of a three-grader panel
+with the model changed panel agreement by −0.005 (−0.026 to +0.017). Human agreement per criterion was
+lowest for introduction (0.351) and format (0.300). These are the only model-versus-human results, and
+they come from a different model, dataset and label. The two-year study cannot repeat them.
 
 ## 3. Flag thresholds
 
-`grade.py` raises three flags. Their current thresholds are distribution cut-offs
-from 2026, not decisions justified by cost:
+`grade.py` raises three flags when the dais's grades are supplied:
 
 | Flag | Current rule | Basis |
 | --- | --- | --- |
-| Strict/lenient grader | Grader offset on the total ≥ 9 points | Top tenth of 2026 offsets |
-| Grader vs grader | A paper's graders ≥ 28 points apart | Top tenth of 2026 gaps |
-| Model vs consensus | Model and corrected dais consensus ≥ 10.8 points apart | Twice the held-out typical error (5.4) |
+| Strict/lenient grader | Grader offset on the total ≥ 9 points | Top tenth of 2026 offsets **(earlier study, not comparable)**; not re-derived |
+| Grader vs grader | A paper's graders ≥ 28 points apart | Top tenth of 2026 gaps **(earlier study, not comparable)**; not re-derived |
+| Model vs consensus | Model and dais consensus ≥ about 15.5 points apart | Twice the typical error of 7.75 points stored in the model: the family-held-out within-committee error on 2026 committees (`error_analysis.json`). The earlier study used 2 × 5.4 = 10.8 **(earlier study, not comparable)** |
+
+Two findings bear on these flags. Because the model's big misses follow length and not grader
+disagreement, a model-versus-consensus flag will often point at a long, weak paper or a short, strong
+one, that is, at the model's error rather than the dais's. That is still useful as "read this paper
+again", but it is not evidence that the dais erred. And the likely rank range that `grade.py` shows,
+one typical error either side, covers 60% of a committee.
 
 ### 3.1 Choose thresholds from review capacity, not percentiles
 
-The same reasoning as in lecture C4.1 applies here: staff can only review a fixed
-number of cases, so the threshold should follow from that capacity. Let *B* be the
-number of extra human reviews a committee's dais can do before the grading deadline
-(**TO MEASURE**: ask the secretariat). Rank papers by flag severity and send the top *B*
-for review. The threshold is then wherever the *B*-th paper falls, and the flag rate
-*f* in section 2.1 is *B* divided by the number of papers in the committee.
+The same reasoning as in lecture C4.1 applies: staff can only review a fixed number of cases, so the
+threshold should follow from that capacity. Let *B* be the number of extra readings a committee's dais
+can do before the grading deadline (**TO MEASURE**: ask the secretariat). Rank papers by flag severity
+and send the top *B* for review. The threshold is then wherever the *B*-th paper falls, and the flag
+rate *f* in section 2.1 is *B* divided by the number of papers in the committee.
 
-### 3.2 Measure whether flags find real problems (computable now, without new data)
+### 3.2 Measure whether flags find real problems (computable from the 2026 grades, not done)
 
-A flag is only useful if flagged papers are more likely to have an unreliable grade.
-This can be tested on the 549 papers with three or more grades, without leakage:
+A flag is only useful if flagged papers are more likely to have an unreliable grade. This can be tested
+on the 2026 papers with three usable grades (473 of the 602 development papers, plus those in the final
+test), without leakage:
 
-1. Hide one grader of each paper. Compute the flags and the consensus from the
-   remaining graders only.
-2. Count a flagged paper as a **real problem** when the hidden grade moves the
-   paper's consensus by at least *d* points (report *d* = 5 and *d* = 10). The hidden grader
-   plays the part of the extra review the flag would trigger.
-3. Report, for each flag and threshold, **precision** (share of flagged papers that are real
-   problems), **recall**, and the **base rate** (share of all papers that are real problems).
-   A flag is worth its review cost only if its precision is clearly above the base rate.
-4. Bootstrap by committee, as in `benchmark.py`.
+1. Hide one grader of each paper. Compute the flags and the consensus from the remaining graders only.
+2. Count a flagged paper as a **real problem** when the hidden grade moves the paper's consensus by at
+   least *d* points (report *d* = 5 and *d* = 10). The hidden grader plays the part of the extra review
+   the flag would trigger.
+3. Report, for each flag and threshold, **precision** (share of flagged papers that are real problems),
+   **recall**, and the **base rate** (share of all papers that are real problems). A flag is worth its
+   review cost only if its precision is clearly above the base rate.
+4. Bootstrap by committee family, as in `pooled_eval.py`.
 
-For the strictness flag, also check **stability**. Split each grader's papers in half
-at random, fit offsets on each half, and correlate the two estimates. If a 9-point
-offset does not recur in the other half, the flag reflects noise, not a strict
-grader. It should then be dropped or replaced by a shrunken estimate.
+For the strictness flag, also check **stability**: split each grader's papers in half at random, fit
+offsets on each half, and correlate the two estimates. If a 9-point offset does not recur in the other
+half, the flag reflects noise, not a strict grader, and should be dropped or replaced by a shrunken
+estimate. 2025 cannot be used for either test, because it has no per-grader marks.
 
 ### 3.3 Decision rule after measurement
 
-Keep a flag only if its precision exceeds the base rate with a committee-bootstrap
-interval that excludes zero. Set its threshold so that the expected number of flagged
-papers per committee does not exceed *B*. Drop flags that fail either test, and report
-the failure as a result.
+Keep a flag only if its precision exceeds the base rate with a committee-bootstrap interval that
+excludes zero. Set its threshold so that the expected number of flagged papers per committee does not
+exceed *B*. Drop flags that fail either test, and report the failure as a result.
 
 ## 4. Pilot plan for the next conference
 
-The pilot follows the course's guidance on testing: define success before collecting
-data, test on data never used for model choice, and stage the risk.
+The pilot follows the course's guidance on testing: define success before collecting data, test on
+data never used for model choice, and stage the risk.
 
-### Stage 0: offline, now (2026 data)
+**The final test is used.** It was opened once with M3 on 26 November 2026, and the tool's M1 was then
+refitted on all 1,231 papers, final test included. Any number from those papers now describes a model
+that has seen them or a test that has been read. **The next conference is the next untouched test.**
+Nothing may be tuned on it before it is scored.
 
-- Compute top-*k* agreement (section 2.2, done) and flag precision and stability (section 3.2).
-- Measure inference time and memory per paper on a CPU laptop, against the
-  proposal's constraint of **under 10 seconds per paper of up to 1,500 words**. Done
-  3 November with `scripts/time_grading.py` on an Intel Core Ultra 7 155H laptop, using one
-  thread to approximate a weaker machine. Over 109 papers, the 95th percentile is 0.50 s
-  for the deployed model and 0.82 s with MiniLM for the blend. The maximum is 7.3 s, for the one
-  old `.doc` paper converted through LibreOffice. Sections repeated to 1,200 to 1,800 words
-  add at most 0.8 s. Peak memory is 1.1 GB. CLIP loads once per run, in 18 s from a cold
-  disk.
-- Measure the misuse risk: the model's largest weights are on resolutions length, word
-  count and lexical diversity. Pad held-out papers with filler or repeated keywords and
-  report how far their ranks rise. Done 3 November with `scripts/padding_test.py`: **both
-  models are easily gamed.** Adding 100 words of generic filler to the resolutions raises a
-  paper by 28 percentile points within its committee with the deployed model, and by 21 with
-  the blend. With 300 words, 85% of papers outside the top 3 enter it (62% with the blend).
-  Keyword stuffing and pasting the resolutions twice work about as well; ten fake references
-  add 10 to 13 points. No manipulation ever lowered a rank. The blend resists by about a
-  quarter, because its MiniLM half barely changes when text is repeated, but its counts half
-  does not resist. Consequences: the model must stay hidden from delegates and
-  never grade alone; padded papers should be caught by the model-vs-consensus flag, and
+### Stage 0: offline, now (2025 and 2026 data)
+
+Done:
+
+- **Ranking against length** and **awards measures**: section 2.
+- **CPU time**, against the proposal's constraint of under 10 seconds per paper: over 819 papers in the
+  24 committee folders of 2026, the deployed path takes a median of 0.15 s, 0.32 s at the 95th
+  percentile and 3.5 s at most, with 0.46 GB peak memory (`timing.json`). The emblem check was not
+  timed, because its reference bank is not on the machine used. The earlier figure, 0.50 s at the 95th
+  percentile with the emblem check, is **(earlier study, not comparable)**: different model, machine
+  and stages.
+- **Misuse (padding)**, on the deployed model over 1,231 papers (`padding.json`): 100 words of filler
+  +25.5 percentile points [24.3, 26.7]; 300 words of filler +40.7 [39.5, 41.8]; about 100 words of
+  keyword stuffing +47.3 [46.7, 47.9]; the resolutions pasted twice +24.9 [23.5, 26.3]; ten fake
+  references +11.5 [10.7, 12.2]. No manipulation lowered any paper's rank. Training on two years did
+  not fix padding. Consequences: the model must stay hidden from delegates and never grade alone, and
   a repetition or boilerplate check is needed before any assisted use.
-- **Freeze** the model, features, thresholds and success rules below in a tagged commit.
-  Nothing changes after this point.
+- **Padding guard** (`padding_guard.json`, `padding_guard.md`), a review flag that never changes a
+  rank, fitted on unmodified papers only and checked on held-out families at a 10% review budget.
+  It flags 9.1% [7.0, 11.6] of unmodified papers. Detection: filler 100 words 98.5% [97.8, 99.1],
+  filler 300 words 100%, keyword stuffing 100%, resolutions pasted twice 99.9% [99.8, 100], resolutions
+  repeated with reworded sentences 98.7% [98.2, 99.3], ten fake references 57.1% [52.6, 61.0]. What
+  still cannot be caught, largest first: filler that does not repeat a sentence (post-hoc test, added
+  after these results: flagged on 31.9% [27.4, 36.2], about 19.0 [17.8, 20.2] of its 27.9 percentile
+  points undetected; non-repeating keyword stuffing is still flagged on all papers); 4.95 [4.50, 5.47]
+  of the 11.6 percentile points that fake references gain; a full rewrite of repeated text, which was
+  not tested; and any padding unlike the team's own synthetic attacks, including text written by a
+  language model. A density-based detector (DBSCAN noise rule) did no better than plain per-signal
+  rules (+0.004 [-0.0005, 0.009]), and repetition by meaning (MiniLM) lowered detection
+  (-0.014 [-0.021, -0.008]), so the tool uses the rules with word-overlap repetition. CPU cost:
+  0.002 s per paper (`timing_with_guard.json`).
 
-### Stage 1: shadow mode at the next conference (the untouched test set)
+Not done:
 
-- Chairs grade exactly as in 2026 and do not see model outputs. The frozen model scores
-  every paper in the background.
-- Accept Word submissions as **`.docx` only** (PDF alongside). The submission guide and
-  portal must say so; the tool refuses `.doc`, which was 2 of 692 papers in 2026.
-- Add **anchor papers**: two or three papers graded by members of every dais. This is the
-  only way to measure cross-committee leniency, which 2026 data cannot identify.
+- Flag precision and stability (section 3.2).
+- Whether padding-guard flags pick out papers that humans graded lower (no human score was used).
+
+**Freeze before the conference.** Fix the following in a tagged commit, and change nothing after it:
+
+| What is frozen | Value |
+| --- | --- |
+| Model file | `models/pooled_surface.json`, SHA-256 `7c626d406a788666c5f5020226ec8585fdd1404479bdd569d65d1e6fdf14d281` (as reported by `GET /health` and by `sha256sum` of the file, 26 November 2026). At scoring time, check the hash again from `GET /health` or the file itself; a different hash means a different model and the test does not count. |
+| Text pipeline | Word text first, PDF text when the Word text is under 50 words, then the automatic section split, as in `grade.py`. Whole committees only. |
+| Label | 2026 rule: the mean of the graders' totals (sum of the five criteria, before penalties), dropping all-zero grade rows; papers the audit rejected are excluded. |
+| Metric | Spearman between the model's order and the label inside each committee-year, averaged with every committee-year counting once; 95% interval from a bootstrap over committee families, 2,000 resamples, as in `pooled_eval.py`. |
+| Comparison | The same frozen model against B0, paper length (word count of the body), on the same papers: the difference M1 − B0 with its paired family-bootstrap interval. |
+| Decision rule | Keep the second-opinion use if M1 − B0 has an interval entirely above zero; otherwise reject (see Recommendation). Report whatever the result is. |
+| Secondary measures (reported, not rules) | Human best paper in the top 3 and top-3 overlap, both against length; coverage and width of the likely rank range; signed error in the longest and shortest thirds. |
+
+### Stage 1: shadow mode at the next conference (the untouched test)
+
+- Chairs grade exactly as in 2026 and do not see model outputs. The frozen model scores every
+  committee in the background, once.
+- Accept Word submissions as **`.docx` only** (PDF alongside). The submission guide and portal must say
+  so; the tool refuses `.doc`, which was 2 of 692 papers in 2026 **(earlier study, not comparable)**.
+- Add **anchor papers**: two or three papers graded by members of every dais. This is the only way to
+  measure cross-committee leniency, which neither year can identify.
+- Keep the per-grader marks, as the conference app recorded them in 2026. They make it possible to
+  test, for the first time with the frozen model, whether it can replace a grader.
 - Success rules, fixed before the conference:
 
 | Measure | Success if |
 | --- | --- |
-| Model vs held-out human, minus human vs human (total, mean committee Spearman) | Lower bound of the 95% committee-bootstrap interval above −0.05 (non-inferiority) |
-| Panel with model replacing one grader, minus all-human panel | Lower bound above −0.05 |
-| Top-*k* agreement, model vs single human, *k* ≥ 3 | Lower bound of the difference above −0.10 |
+| Frozen model minus length (total, mean committee Spearman) | Lower bound of the 95% family-bootstrap interval above 0 (the decision rule above) |
+| Model vs held-out human, minus human vs human (total) | Lower bound above −0.05 (non-inferiority); needed before Stage 2 |
+| Panel with the model replacing one grader, minus all-human panel | Lower bound above −0.05; needed before Stage 2 |
+| Human best paper in the model's top 3, minus length | Reported only; no award use whatever it shows |
+| Human best paper on the award reading list (top 40%), with length's top 40% beside it | Reported only; the first untouched check of the 94% [84, 100] development figure |
 | Flag precision | Above the base rate, interval excluding zero |
 | CPU inference time | Under 10 seconds per paper, 95th percentile |
-| Subgroup gap (for example by school type, computed locally and reported only in aggregate) | No group's mean rank residual beyond ±0.5 SD of residuals |
+| Subgroup gap (for example by school type, computed locally and reported only in aggregate) | No group's mean rank error beyond ±0.5 SD of errors |
 
-**Why a margin of 0.05:** with 19 committees, the 2026 paired intervals for the total had
-half-widths of about 0.02 to 0.05. One conference of similar size can therefore rule
-out losses of about 0.05, but not smaller ones. A tighter margin would need several
-conferences, and the plan should say so rather than claim more precision.
+**Why a margin of 0.05:** the development interval for M1 − B0 had a half-width of about 0.04 over 31
+committee-years, and the final-test interval for M3 − B0 about 0.06 over 9. A conference of about 24
+committees, as in 2026, can therefore rule out losses of about 0.05, but not smaller ones. A tighter
+margin would need several conferences, and the plan should say so rather than claim more precision.
 
-**Stop rule:** if any success rule fails, the model is not used to replace graders. The
-failure, and which rule caused it, is reported as the result.
+**Stop rule:** if the first rule fails, the tool is withdrawn. If any other rule fails, the model is not
+used to replace graders. The failure, and which rule caused it, is reported as the result.
 
-**Secondary hypotheses (reported, not success rules).** In 2026 the six committees with the
-lowest model rho (GA6, ECOSOC, UNICEF, CCPCJ, IMF, ESCWA) had narrower grade spreads (4.6
-against 8.0 points), lower human agreement (0.54 against 0.64), and a model that trailed a
-single human slightly (−0.05 against +0.05, p = 0.07). In them, resolutions length and
-reference counts tracked the grade much less, and these carry the model's largest weights.
-IMF, GA6 and ECOSOC, the economic and legal topics, were lower than their spread predicts.
-These were found after looking, so 2026 cannot confirm them. The next conference tests:
+**Secondary hypotheses (reported, not success rules).**
 
-- **H1, topic type.** The model-minus-human difference (as in `benchmark.py`, total) is lower
-  in economic, financial or legal committees than in the others. Two cabinet members classify
-  each committee from its topic title alone, before any paper is graded; disagreements count as
-  "other". Test: difference in committee means, two-sided permutation over committees.
-- **H2, grade spread.** Committees with a smaller spread of corrected totals have lower model
-  rho and lower human rho. Test: Spearman across committees. If it holds, the tool warns the
-  dais when a committee's grades are too close together to rank reliably.
-- **Power.** With about 6 committees in one group and 18 in the other, only a difference
-  of about 0.1 in rho is detectable, so a null result will not rule out a smaller gap.
+- **H1, topic type** **(earlier study, not comparable)**. In 2026 the six committees with the lowest
+  model rho had narrower grade spreads (4.6 against 8.0 points), lower human agreement (0.54 against
+  0.64) and a model that trailed a single human slightly (−0.05 against +0.05, p = 0.07); the economic
+  and legal committees were lower than their spread predicts. These were found after looking. Test at
+  the next conference: the model-minus-length difference is lower in economic, financial or legal
+  committees than in the others. Two cabinet members classify each committee from its topic title
+  alone, before any paper is graded; disagreements count as "other". Two-sided permutation over
+  committees.
+- **H2, grade spread and ties.** The two-year study supports this one: across 40 committee-years,
+  agreement is higher where human scores are more spread (rho 0.46 [0.14, 0.67]) and lower where many
+  papers share a score (rho -0.43 [-0.65, -0.15]); year and ties cannot be told apart. Test: Spearman
+  across committees at the next conference. If it holds, the tool warns the dais when a committee's
+  grades are too close together to rank reliably.
+- **Power.** With about 6 committees in one group and 18 in the other, only a difference of about 0.1
+  in rho is detectable, so a null result will not rule out a smaller gap.
 
-A 2026 check on embeddings was dropped from this list. The MiniLM models gained most over ridge
-in these six committees (+0.05 against −0.05 elsewhere). But ridge gained just as much in
-the six committees where the embeddings did worst (+0.17). That is what selecting committees
-on one model's errors produces, not evidence that embeddings read these topics better.
+### Stage 2: assisted grading (only if every Stage 1 rule passes)
 
-### Stage 2: assisted grading (only if Stage 1 passes)
-
-- Randomly assign half of the committees with three or more graders per paper to the
-  assisted policy: two humans plus the model, with a third human for flagged papers.
-  The other half keep three humans.
-- Measure actual chair-hours (*t* and *f* observed rather than assumed) and agreement on the
-  anchor papers in both arms.
-- Award decisions stay fully human in both arms. The model's top-*k* list is shown to chairs
-  only as a cross-check.
+- Randomly assign half of the committees with three or more graders per paper to the assisted policy:
+  two humans plus the model, with a third human for flagged papers. The other half keep three humans.
+- Measure actual chair-hours (*t* and *f* observed rather than assumed) and agreement on the anchor
+  papers in both arms.
+- Award decisions stay fully human in both arms. The model's award reading list (its top 40%) is
+  shown to chairs only as a list of papers to read first, not as a pick.
+- A padding or repetition check must be in place first, because delegates may learn that a model is
+  used. The padding guard is that check for repeated text and stuffed keywords; it misses many fake
+  reference lists and varied filler, so it does not make delegate-aware use safe.
 
 ## 5. When the system should not be used
 
 - To set absolute grades, or to compare papers across committees.
-- To choose award winners on its own.
-- For committees with only two human graders per paper.
-- For committees whose format or rubric differs from the training data (for example, the
-  ICC rubric, news-outlet or role-based committees) until each is checked separately.
-- If delegates are told which features the model rewards, because length-based features
-  can be gamed (see the Stage 0 misuse test).
-- In any year when the shadow-mode success rules have not been re-checked.
+- To choose award winners: its top 3 holds the human best paper in 52% of development
+  committee-years, about as often as one chair alone (51%). Its top 40%, marked as the award reading
+  list, held the best paper in 94% [84, 100] of development committee-years; the final test, with
+  nine committee-years, neither confirms nor contradicts this. Papers that could not be graded are
+  not on the list and must be read anyway.
+- To read an exact rank: the likely range covers 60% of a committee and still misses the human place
+  for 15% of papers.
+- Where delegates know it is used, or know which features it rewards: filler and keyword stuffing lift
+  papers sharply. The padding guard flags repeated text and stuffed keywords for review but leaves
+  ranks as they are, misses 68% of papers with non-repeating filler and 43% with ten fake
+  references, and was tested only on synthetic padding.
+- To compare a long paper with a short one without reading both: long papers are ranked about 11
+  points too high and short ones about 8 points too low.
+- Without a person checking papers whose text came from the PDF (10 development papers missed by 35
+  points [18, 48]; too few to judge) and papers of permanent Security Council members (ranked 7.1
+  points too low on average [3.2, 10.8]).
+- With care in committees with many tied scores or little spread; the worst committee-year scored 0.12.
+- On a single paper, or on papers from different committees together.
+- For committees whose format or rubric differs from the training data (for example news-outlet or
+  role-based committees) until each is checked separately.
+- In any year when the shadow-mode rules have not been re-checked with the frozen model.
 
 ## 6. Open inputs
 
-| Parameter | Needed for | Source |
-| --- | --- | --- |
-| *t*, minutes per paper per grader | Hours saved | Chairs' estimate now; timed sample at the next conference |
-| *k*, awards per committee | Top-*k* agreement | Secretariat |
-| *B*, extra reviews a dais can do | Flag thresholds | Secretariat and chairs |
-| Grading deadline and dais size | Feasibility of *B* | Secretariat |
-| Permission to run shadow mode and anchor papers | Stages 1 and 2 | Secretariat |
+| Parameter | Needed for | Source | Status |
+| --- | --- | --- | --- |
+| *t*, minutes per paper per grader | Hours saved | Chairs' estimate now; timed sample at the next conference | TO MEASURE |
+| *N*<sub>3</sub>, papers that would get a third grade | Hours saved | Next conference's grading plan | TO MEASURE |
+| *k*, awards per committee | Awards measures | Secretariat | TO MEASURE |
+| *B*, extra readings a dais can do | Flag thresholds | Secretariat and chairs | TO MEASURE |
+| Grading deadline and dais size | Feasibility of *B* | Secretariat | TO MEASURE |
+| Whether the published 2025 scores include penalties | Meaning of the 2025 label | Secretariat | Open |
+| Permission to use the papers and grades, and to run shadow mode and anchor papers | Stages 1 and 2 | Secretariat | To be confirmed by the team |

@@ -8,7 +8,7 @@ Trained on 1,231 graded position papers from two conference years (2025 and 2026
 The grading tool and its API run locally and send nothing out. Earlier research checks did send
 paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
-[How it works](#how-it-works) · [Results](#results) · [When not to use it](#when-not-to-use-it) · [Quick start](#quick-start) · [API](#the-api) · [Technical guide](docs/TECHNICAL.md)
+[How it works](#how-it-works) · [Results](#results) · [Recommendation](docs/decision_case.md) · [When not to use it](#when-not-to-use-it) · [Quick start](#quick-start) · [API](#the-api) · [Try it without the private data](#try-it-without-the-private-data) · [Technical guide](docs/TECHNICAL.md)
 
 </div>
 
@@ -125,12 +125,25 @@ the emblem check). Through the API it is about 0.24 s per paper, upload included
 - **Padding still works.** On the deployed model, 100 words of filler raise a paper by 25.5
   percentile points [24.3, 26.7] in its committee, and about 100 words of keyword stuffing by 47.3
   [46.7, 47.9]. Keyword stuffing moves 91% of the papers outside the top 3 into it. The features
-  count words and keywords without reading them.
+  count words and keywords without reading them. A padding guard now flags such papers for review
+  without changing their rank: on held-out families it flags 98.5% to 100% of papers padded with
+  filler, keywords or repeated resolutions and 57% [53, 61] of papers with ten fake references,
+  while flagging 9.1% [7.0, 11.6] of unmodified papers
+  ([padding_guard.md](docs/runs/2026-11-26-pooled-strategy/padding_guard.md)). Those filler and
+  keyword rates rest on the test text repeating a sentence: in a post-hoc test with distinct
+  sentences, filler was flagged on only 31.9% [27.4, 36.2] of papers (about 19 of its 28 points
+  undetected); keyword stuffing was still flagged on all.
 - **The likely rank range is wide.** It holds the human place for 85% of papers [82, 88] but covers
   60% of the committee [57, 63], about 20 places in a committee of 31.
-- **Awards: no better than length on the final test.** The model's top 3 held the human best paper
-  in 44% of final-test committees, the same as length alone (difference 0.00 [-0.27, 0.38]). In
-  development it did better (52% against 35%, +0.16 [0.03, 0.32]).
+- **Awards: a reading list, not a winner.** Neither the model nor one chair alone can name the best
+  paper: the model's top 3 held the human best paper in 52% of development committee-years, and one
+  chair's top 3, checked against the other chairs, in 51%. What the model can do is cut the award
+  reading: its top 40% of a committee held the best paper in 94% [84, 100] of development
+  committee-years, against 74% for length and 92% for one chair's top 40%. The tool now marks that
+  top 40% as an award reading list. The final test (9 committee-years, 7 of 9 held, the same as
+  length) neither confirms nor contradicts this, and it cannot be confirmed on untouched data until
+  the next conference ([awards.md](docs/runs/2026-11-26-pooled-strategy/awards.md)). Awards remain
+  the chairs' decision.
 - **The typical miss is 20 percentile points** in a committee (development 20.0 [18.5, 21.4], final
   test 20.1 [17.0, 24.4]). A random order misses by about 33. Long papers are ranked too high and
   short ones too low.
@@ -171,20 +184,28 @@ grader with the model changed panel agreement by between −0.026 and +0.017.
   Four were clearly wrong.
 - 🔀 **Blend:** averaging the hand-crafted and MiniLM + hand-crafted rankings reached 0.693 on the
   total. See [model alternatives](docs/model_alternatives.md).
-- The [decision case](docs/decision_case.md) (costs, flag thresholds, proposed pilot) was written
-  for that study and predates the two-year results.
+- The [decision case](docs/decision_case.md) (costs, flag thresholds, proposed pilot) was first
+  written for that study. It now rests on the two-year results; the numbers it still quotes from this
+  earlier study are labelled there as not comparable.
 
 ## When not to use it
 
 From the [error analysis](docs/runs/2026-11-26-pooled-strategy/error_analysis.md) of the deployed model:
 
-- **Not to pick award winners on its own.** Its top 3 missed the human best paper in about half of
-  development committees and in more than half of the final-test committees, where it did no
-  better than length.
+- **Not to pick award winners.** Its top 3 held the human best paper in 52% of development
+  committee-years, about as often as one chair alone (51%). Use the marked award reading list
+  instead: the top 40% of the committee, which held the best paper in 94% [84, 100] of development
+  committee-years. The final test, with nine committee-years, neither confirms nor contradicts
+  this ([awards.md](docs/runs/2026-11-26-pooled-strategy/awards.md)). Papers that could not be
+  graded are not on the list and must be read anyway. Awards remain the chairs' decision.
 - **Not to read an exact rank.** The likely range covers 60% of the committee and still misses the
   human place for 15% of papers.
 - **Not where delegates can pad.** Once delegates know the tool is used, filler and keyword
-  stuffing lift papers sharply, so its ranking is not safe.
+  stuffing lift papers sharply, so its ranking is not safe. The padding guard flags the team's own
+  test paddings (repeated text, stuffed keywords) but misses 68% of papers padded with 100 words of
+  filler that does not repeat itself (post-hoc test) and 43% of papers with ten fake references. It
+  also flags about one honest paper in eleven. A flag is a reason to read the paper, not
+  proof, and the rank is never changed.
 - **Not to compare a long paper with a short one without reading both.** Long papers are ranked
   about 11 points too high and short ones about 8 points too low on average.
 - **With care in committees with many tied scores or little spread.** Agreement falls as ties rise
@@ -220,7 +241,8 @@ python grade_app.py        # the same, as a local page at http://127.0.0.1:8767
 
 Without the fitted format penalties (`artifacts/format/run.json`, not in the repository), format
 points are left out and the failed checks are still listed. Without the emblem bank, the emblem
-check is skipped.
+check is skipped. The top 40% of the ranked papers are marked as the award reading list
+(`award_reading_list` in the CSV and the API); see [When not to use it](#when-not-to-use-it).
 
 **Reproduce the two-year study.** This needs the private data under `data/` (see
 [Data provenance](#data-provenance-and-visibility)):
@@ -246,11 +268,13 @@ The full list, with timing and padding, is in the
 folder, calls `grade.assess` and returns its answer. The docs page at `/docs` lists every field.
 
 - `GET /health`: the model, the papers and committee-years it was trained on, the API version, and
-  whether format points are available.
+  whether format points and the padding guard are available.
 - `POST /rank`: one committee's papers as `.docx` and/or `.pdf` files in the form field `files`.
   Returns, for each ranked paper, its rank, its deviation from the committee average (in rubric
   points), its likely rank range, criterion ranks, failed and unchecked format checks, and review
-  flags; then the papers that could not be graded, with the reason. Fewer than two gradable papers
+  flags (including a "Possible padding" line from `models/padding_guard.json`; `padding_check` says
+  whether the check ran, which needs at least five papers); then the papers that could not be
+  graded, with the reason. Fewer than two gradable papers
   gives a 422 with the reason. Other file types give 415; a file over 20 MB gives 413.
 
 **Without Docker:**
@@ -297,6 +321,64 @@ Uploaded files are deleted when the request ends, the service logs only counts a
 it makes no outbound calls. It has no login: keep it on `127.0.0.1` or behind your own access
 control.
 
+## Try it without the private data
+
+The real papers and grades are private, so the repository ships a **synthetic sample** in
+[`sample/`](sample/README.md): three invented committees ("Assembly of the Nine Seas" and two others),
+each in two invented conference years, ten Word papers per committee-year, written from templates by
+`scripts/make_sample.py`, with invented scores in `sample/scores.csv`. Every country, topic, source and
+score is made up. **Numbers produced on the sample say nothing about the real model**; they only show
+that the code runs. Install the requirements as in [Quick start](#quick-start) first.
+
+```bash
+python scripts/make_sample.py      # optional: rebuilds sample/ byte for byte (seed 490)
+```
+
+**(a) Grade a committee with the shipped model.** No format penalties or emblem bank are needed:
+
+```bash
+python grade.py sample/2026/nine-seas-assembly
+```
+
+It prints ten ranked papers with likely rank ranges, criterion ranks, failed format checks and
+"Format points unavailable".
+
+**(b) Rank the same committee through the API.** Start the server in a second terminal, then send
+every Word file of the committee in the field `files`:
+
+```bash
+uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
+curl http://127.0.0.1:8000/health
+curl $(for f in sample/2026/nine-seas-assembly/*.docx; do printf -- '-F files=@%s ' "$f"; done) \
+     http://127.0.0.1:8000/rank
+```
+
+In Windows PowerShell:
+`curl.exe @(Get-ChildItem sample/2026/nine-seas-assembly/*.docx | ForEach-Object { '-F'; "files=@$($_.FullName)" }) http://127.0.0.1:8000/rank`.
+The answer lists the ten papers with rank, deviation and likely rank range, and `not_graded` is empty.
+`/health` gives the SHA-256 of `models/pooled_surface.json`.
+
+**(c) Run the study's mechanics.** Build a prepared `papers.jsonl` from the sample, then run the
+development evaluation on it with small settings and a scratch output folder:
+
+```bash
+python scripts/prepare_sample.py --output artifacts/sample
+python pooled_eval.py development --input artifacts/sample --embeddings none \
+       --output artifacts/sample/run --repeats 2 --folds 3
+```
+
+`prepare_sample.py` stands in for `pooled_data.py join` and sends every paper through the study's own
+extraction (`pooled_data.extract_one`), so the records have the same fields as the real ones. It marks
+every committee-year as development, because three committee families leave no room for a final test.
+`--embeddings none` names a file that does not exist, so the MiniLM arms (M2, M3) are skipped and B0
+and M1 run. `--folds 3` is needed because the sample has only three families (the study uses five).
+The results land in `artifacts/sample/run/` (git-ignored) in the same format as
+`docs/runs/2026-11-26-pooled-strategy/development_results.json`. Never point `--output` at
+`docs/runs/`, and do not run `pooled_eval.py final` on the sample. It takes about ten seconds.
+
+`python -m unittest test_sample` checks that the generator is deterministic, that the committed
+sample matches it, and that a sample committee is graded, ranked by the API and loaded by the study code.
+
 ## Data provenance and visibility
 
 - **Where the data came from.** 2026: every grader's criterion marks and each paper's audit status
@@ -310,8 +392,13 @@ control.
 - **Permission.** Permission from the conference to use the papers and grades for this project is
   **to be confirmed by the team**. This repository does not claim that it exists.
 - **What an outside reader can reproduce:** the unit tests (on synthetic papers), the API and the
-  grading tool on their own papers, and the trained model, which is in `models/pooled_surface.json`
-  (numbers and feature names only, no text). The code of every step of the study can be read.
+  grading tool on their own papers or on the synthetic sample in `sample/`, the study's development
+  evaluation run on that sample (see [Try it without the private data](#try-it-without-the-private-data)),
+  and the trained model, which is in `models/pooled_surface.json` (numbers and feature names only, no
+  text). The code of every step of the study can be read.
+- **The synthetic sample is not data from the conference.** Its 60 papers and scores were generated
+  by `scripts/make_sample.py` from invented templates; no real paper was used to write them. Results
+  on it show that the code runs, not how well the model ranks real papers.
 - **What an outside reader cannot reproduce:** the study's numbers, figures and the model training,
   which all need the private papers and grades. The recorded outputs are in
   `docs/runs/2026-11-26-pooled-strategy/`. The earlier 2026-only prepared dataset is not available
@@ -336,7 +423,8 @@ control.
 | `papergrader.py` | Validates grades and fits grader-corrected labels |
 | `baselines.py`, `embeddings.py` | Feature extraction and the earlier committee-held-out comparisons; MiniLM embeddings |
 | `reliability.py`, `benchmark.py`, `error_analysis.py`, `awards.py`, `blend.py` | Analyses of the earlier 2026-only study |
-| `scripts/` | Timing, padding test, samples and one-off checks |
+| `scripts/` | Timing, padding test, the synthetic sample (`make_sample.py`, `prepare_sample.py`) and one-off checks |
+| `sample/` | Synthetic papers and invented scores, so the tool, the API and the study code can be run without the private data |
 | `test_*.py` | Unit tests on synthetic data (`test_api.py` for the API) |
 | Automated outside checks | One-off checks of section splits and grades by outside AI services, **not part of the tool** (see [Privacy](#privacy-and-limits)) |
 | `notebooks/` | Grade analytics notebook (runs in Colab) |
@@ -360,7 +448,7 @@ control.
   record each case. None of these checks is part of the tool.
 - Redaction is automatic and **not a guarantee of complete anonymisation**.
 - The model ranks papers within a committee. It is a review aid for chairs, not a replacement for
-  them, and it must not choose awards on its own.
+  them, and it must not choose awards: its award reading list only tells the chairs what to read first.
 - The features can be gamed by padding, so delegates must not know what the model rewards.
 - The meaning of the 2025 score (whether it includes penalties) is not confirmed with the
   conference secretariat.

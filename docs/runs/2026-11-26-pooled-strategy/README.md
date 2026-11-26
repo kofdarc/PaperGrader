@@ -66,6 +66,51 @@ M1's typical miss is 20 percentile points in a committee; its big misses follow 
 too high, short too low), not grader disagreement. The likely rank range holds the human place for
 85% of papers but spans 60% of the committee. Details and "when the tool should not be used": [error_analysis.md](error_analysis.md).
 
+## Award reading list
+
+Can the tool find a committee's best paper? Not as a top 3: M1's top 3 held the human best paper in
+52% of development committee-years, and one chair's top 3, checked against the other chairs, in
+51%. As a reading list it works: M1's top 40% of a committee held the best paper in 94% [84, 100]
+of development committee-years, against 74% for length and 92% for one chair's top 40%. The 40% is
+the smallest share whose lower bound reaches 0.80 (rule R8, fixed before the run); the MiniLM blend
+was not better (R7), so M1 stays. On the 9 final-test committee-years the top 40% held it in 7, the
+same as length; that neither confirms nor contradicts the development figure, and the rule can only
+be confirmed at the next conference. `grade.py`, `grade_app.py` and the API now mark the top 40% as
+an award reading list; ranks are unchanged, and awards remain the chairs' decision. Write-up:
+[awards.md](awards.md); `awards.json`, made by `python pooled_awards.py`.
+
+![Hit rate by shortlist size](figures/14_shortlist_hit_rate.png)
+
+## Padding guard
+
+A review flag for papers that look padded; it never changes a rank. Six signals per paper
+(repeated sentences, length and resolutions share and keyword density against the committee, generic
+sentences, repeated reference lines), thresholds learned from unmodified papers only, set to flag
+10% of them. Rules fixed in `WORK_LOG.md` before the run. Five family folds over all 1,231 papers,
+95% family-bootstrap intervals:
+
+| At a 10% budget | Rules (in the tool) | Density detector |
+|---|---:|---:|
+| Unmodified papers flagged | 9.1% [7.0, 11.6] | 8.8% [6.7, 10.9] |
+| 100 / 300 words of filler | 98.5% [97.8, 99.1] / 100% | 98.8% [98.2, 99.3] / 100% |
+| Keyword stuffing | 100% | 100% |
+| Resolutions pasted twice / reworded twice | 99.9% [99.8, 100] / 98.7% [98.2, 99.3] | 99.9% [99.8, 100] / 98.7% [98.2, 99.3] |
+| Ten fake references | 57.1% [52.6, 61.0] | 59.3% [56.0, 62.6] |
+
+- **R5:** rules kept. Detector minus rules on mean detection +0.004 [-0.0005, 0.009].
+- **R6:** repetition by words, not by meaning. Adding MiniLM changed mean detection by -0.014
+  [-0.021, -0.008], so the tool needs no PyTorch.
+- **Still undetected:** filler is caught mainly because the test filler repeats a sentence. In a
+  post-hoc test with distinct sentences (`padding_guard_posthoc.json`, not pre-registered), 100 words
+  of filler were flagged on 31.9% [27.4, 36.2] of papers, leaving about 19.0 [17.8, 20.2] of 27.9
+  points undetected; non-repeating keyword stuffing was still flagged on all. Of the pre-registered
+  paddings, fake references leave about 5 of 11.6 points (4.95 [4.50, 5.47]); the others under half
+  a point.
+- **Cost:** the guard adds 0.002 s per paper; the whole path is 0.29 s at the 95th percentile
+  (`timing_with_guard.json`).
+- The paddings are the team's own synthetic attacks; real padding may look different. A flag is a
+  reason to look, not proof. Write-up: [padding_guard.md](padding_guard.md).
+
 ## Where each course stage is
 
 | Stage | What was done | Where |
@@ -74,7 +119,7 @@ too high, short too low), not grader disagreement. The likely rank range holds t
 | C2, data preparation | One table for both years, alias table, exclusion log, final test set aside first | `pooled_data.py` |
 | C3, EDA | Score spread, length, shift between years, feature correlations, feature against score | `pooled_eda.py`, `figures/`, `eda.json` |
 | C4, supervised models | Length-only baseline, ridge on surface features, with scaling fitted on training committees only | `pooled_eval.py` |
-| C5, unsupervised | PCA used to look at the two years (figures 04 and 05). No clustering; the padding detector is not built | `pooled_eda.py` |
+| C5, unsupervised | PCA used to look at the two years (figures 04 and 05). Padding guard: per-signal rules against a DBSCAN-style density detector (k-distance plot, figure 13), both fitted on unmodified papers only; the rules were kept | `pooled_eda.py`, `padding_guard.py`, `scripts/padding_guard_eval.py` |
 | C6, tuning and testing | Penalty chosen inside training families, family-held-out folds, paired intervals, final test opened once | `pooled_eval.py`, the two results files |
 | C7, deep learning | Frozen MiniLM embeddings as transfer learning. No fine-tuning: about 1,230 papers is too few | `embeddings.py`, arms M2 and M3 |
 
@@ -91,6 +136,12 @@ too high, short too low), not grader disagreement. The likely rank range holds t
 | `final_test_results.json` | The one final-test run: B0, M1, M3, per committee-year and paired differences |
 | `timing.json` | CPU time per paper for the deployed path with `models/pooled_surface.json`, 2026 committee folders |
 | `padding.json` | Padding test against the deployed M1, held-out and as deployed, with the old numbers beside it |
+| `padding_guard.json`, `padding_guard.md` | Padding guard evaluation (every number) and its plain-language write-up |
+| `figures/12_padding_detection.png`, `13_k_distance.png`, `16_signals_fired.png` | Padding guard: detection per padding, the k-distance plot, which rule fires for which padding |
+| `padding_guard_posthoc.json` | Post-hoc stress test (not pre-registered): filler and keyword padding with no repeated sentence |
+| `timing_with_guard.json` | CPU time per paper with the padding guard on, same settings as `timing.json` |
+| `awards.json`, `awards.md` | Award shortlist: hit rate for the best paper by shortlist size, one grader against the model, rules R7 and R8 |
+| `figures/14_shortlist_hit_rate.png`, `15_human_vs_model_shortlist.png` | Award shortlist: hit rate by size; one grader against the models |
 
 Intermediate files (the joined table, exclusion log with a reason per paper, extracted text,
 MiniLM embeddings, split, logs) are in `artifacts/pooled/`. They are not part of the record.
@@ -107,6 +158,14 @@ python pooled_eval.py final --model M3   # refuses: already opened
 python pooled_model.py train     # deployed model -> models/pooled_surface.json
 python scripts/time_grading.py --committees data/2026-papers-by-committee --summary docs/runs/2026-11-26-pooled-strategy/timing.json
 python scripts/padding_test.py --pooled artifacts/pooled/papers.jsonl --output artifacts/padding_pooled
+# padding guard (the padding test now also runs "reworded_twice"; the five older rows are unchanged)
+python scripts/padding_test.py --pooled artifacts/pooled/papers.jsonl --output artifacts/padding_guard/padding_test
+python scripts/padding_guard_eval.py evaluate   # padding_guard.json, figures 12, 13, 16
+python scripts/padding_guard_eval.py train --variant rules --signals lexical   # models/padding_guard.json
+# post-hoc stress test (added after the results; not part of any decision rule)
+python scripts/padding_test.py --pooled artifacts/pooled/papers.jsonl --post-hoc --output artifacts/padding_guard/padding_test_posthoc
+python scripts/padding_guard_eval.py evaluate --post-hoc --new-gain artifacts/padding_guard/padding_test_posthoc/summary.csv
+python scripts/time_grading.py --committees data/2026-papers-by-committee --padding-guard models/padding_guard.json --summary docs/runs/2026-11-26-pooled-strategy/timing_with_guard.json
 ```
 
-Tests: `python -m unittest test_pooled`.
+Tests: `python -m unittest test_pooled test_padding_guard`.

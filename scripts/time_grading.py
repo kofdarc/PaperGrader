@@ -31,6 +31,8 @@ def main():
                                              "(e.g. data/2026-papers-by-committee), scoring each committee whole")
     parser.add_argument("--model", default="models/pooled_surface.json", help="Model for --committees")
     parser.add_argument("--summary", help="With --committees: aggregate JSON (no paper names or IDs)")
+    parser.add_argument("--padding-guard", help="With --committees: also time the padding guard (models/padding_guard.json), "
+                                                "once per committee and shared per paper, as grade.py runs it")
     args = parser.parse_args()
     if args.committees:
         return time_committees(args)
@@ -144,6 +146,12 @@ def time_committees(args):
     # and is not needed to time the stages (format checks do not use the penalties).
     model = json.loads(Path(args.model).read_text(encoding="utf-8"))
     load_seconds = time.perf_counter() - start
+    guard = None
+    if args.padding_guard:
+        import padding_guard
+        guard = padding_guard.load_guard(args.padding_guard)
+        if guard is None:
+            raise SystemExit(f"Padding guard not found: {args.padding_guard}")
     bank_path = Path("artifacts/format/emblem_bank.npz")
     emblem = bank_path.is_file()
     if emblem:
@@ -198,13 +206,20 @@ def time_committees(args):
         clock = time.perf_counter()
         score(model, records)
         share = (time.perf_counter() - clock) / len(records)
+        if guard is not None:  # as grade.assess runs it: once per committee, after the score
+            clock = time.perf_counter()
+            padding_guard.check(records, guard)
+            guard_share = (time.perf_counter() - clock) / len(records)
         for row in members:
             row["score"] = share
+            if guard is not None:
+                row["guard"] = guard_share
         rows += members
         print(f"Committee {c + 1}/{len(committees)}: {len(members)} papers", flush=True)
     frame = pd.DataFrame(rows)
-    frame["deployed"] = frame[["read", "split", "format", "emblem", "score"]].sum(axis=1)
-    stages = ["read", "split", "format", "emblem", "score", "deployed"]
+    timed = ["read", "split", "format", "emblem", "score"] + (["guard"] if guard is not None else [])
+    frame["deployed"] = frame[timed].sum(axis=1)
+    stages = timed + ["deployed"]
     table = frame[stages].describe(percentiles=[.5, .95]).loc[["mean", "50%", "95%", "max"]]
     print(f"{args.threads} threads; peak memory {peak / 2 ** 30:.2f} GB; model load {load_seconds:.3f} s; "
           f"emblem check {'on' if emblem else 'skipped (no emblem bank)'}")
@@ -219,11 +234,13 @@ def time_committees(args):
             not_graded=len(not_graded), not_graded_reasons=sorted(set(not_graded)),
             cpu=platform.processor(), cpu_count=os.cpu_count(), peak_memory_gb=round(peak / 2 ** 30, 3),
             model_load_seconds=round(load_seconds, 4), emblem_check=emblem,
+            padding_guard=args.padding_guard if guard is not None else None,
             body_words=dict(median=float(frame.words.median()), max=int(frame.words.max())),
             seconds_per_paper={s: {k: round(float(v), 4) for k, v in
                                    zip(["mean", "median", "p95", "max"], table[s])} for s in stages},
             stages_timed="read (Word first, PDF fallback), section split and quality flags, format checks, "
-                         "emblem check (only if the bank exists), ridge score once per committee shared per paper",
+                         "emblem check (only if the bank exists), ridge score once per committee shared per paper"
+                         + (", padding guard once per committee shared per paper" if guard is not None else ""),
             limit_seconds=10)
         Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
         Path(args.summary).write_text(json.dumps(summary, indent=2), encoding="utf-8")
