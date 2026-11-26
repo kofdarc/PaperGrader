@@ -2883,3 +2883,69 @@ allow. You hid it by default and kept it behind an explicit option.
 - New tests: no grade in the default report, CSV or page response; the labelled scale position in
   each when asked for.
 - Whole suite: 212 tests, all passed.
+
+## 27 November 2026
+
+### Fine-tuned text encoder: rules fixed before any run
+
+Your instructor said that text is still not solved with traditional machine learning, and you asked
+whether to add a small language model. A small language model was already tried in October as a
+grader and as a checklist reader, and it did badly (0.225 against 0.547 for the ridge on one
+committee, and about 24 seconds per paper on a CPU). The frozen MiniLM embeddings were tested on 26
+November and did not beat the count-based ridge on their own. What has not been tried is fine-tuning:
+continuing to train a pretrained text encoder on these papers and marks. You approved running that
+as one experiment. These rules were written before any code for it existed.
+
+**Why run it.** The error analysis shows the deployed model leans on length, and the padding test
+shows it can be gamed. A model that reads the text might do better on both. It might also do no
+better: about 1,200 papers is little data for fine-tuning.
+
+**The model, M4.**
+
+- Encoder: `microsoft/deberta-v3-small`, pretrained weights at a pinned revision, downloaded once.
+- Input: the paper's body text (the four sections joined, no reference list), cut at 1,024 tokens.
+- Output: one score per paper. Papers are ranked by it inside their committee, as with M1.
+- Training objective: for two papers from the same committee-year, the one with the higher human
+  score should get the higher model score (a pairwise logistic loss). No cross-committee pair is
+  ever formed, so committee leniency cannot leak in.
+- Settings, fixed: learning rate 2e-5, weight decay 0.01, warm-up over the first tenth of the
+  steps, batches of 8 papers from one committee-year, at most 6 epochs, one random seed
+  (20261127). None of these is tuned.
+- Early stopping: one fifth of the training families are held out inside each training run. The
+  epoch with the best rank agreement on them is kept. The test families play no part in this.
+- M5: the average of M1 and M4 after each is put on a rank scale within the committee, weight one
+  half, as M3 was built.
+
+**Evaluation.**
+
+- Development papers only (960 papers, 31 committee-years, 23 families), the five family folds of
+  the study's first repeat. M1 is recomputed on exactly these folds so the comparison is paired.
+- One repeat, not ten: fine-tuning is slow. The intervals will be wider than the study's and are
+  quoted with every number.
+- Main metric: mean Spearman within committee-year, with 95% family-bootstrap intervals, and the
+  paired differences M4 minus M1 and M5 minus M1. Training against validation scores are reported.
+- Length: Spearman inside each third of the committee by length, and how far the longest third is
+  over-ranked, for M4 beside M1.
+- Padding: the same held-out papers, changed by the six planned manipulations and the two post-hoc
+  non-repeating ones, with the gain in percentile points measured exactly as in `padding.json`.
+- CPU time per paper for M4 on the processor, against the 10-second limit.
+
+**Decision rule R9.**
+
+- M4 or M5 becomes the recommended model only if both hold: its Spearman minus M1's has an interval
+  entirely above zero, and its mean padding gain over the manipulations is not higher than M1's.
+- If it is more accurate but easier to game, that is reported and M1 stays in the tool.
+- If it is not more accurate, that is reported as evidence that the simple model is enough here.
+- The tool is not changed by this experiment in any case. Changing it is your decision afterwards.
+
+**The final test.**
+
+- M4 and M5 are not scored on the nine final-test committee-years during this experiment.
+- If R9 passes, M4 or M5 is scored on them exactly once, beside M1, as a confirmation. Those papers
+  were opened for M1 and M3 on 26 November, so this would be a check, not a pristine test.
+
+**Limits stated in advance.**
+
+- One seed and one repeat: a single fine-tuning run varies from seed to seed.
+- 1,024 tokens covers a paper of about 700 words; longer papers are cut at the end.
+- It adds code and a model that each team member has to be able to explain.
