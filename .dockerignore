@@ -1,0 +1,17 @@
+# Private papers, grades and intermediate files never enter the build context.
+data/
+artifacts/
+.venv/
+.git
+.gitignore
+notebooks/
+course-materials/
+docs/
+scripts/
+grade_ui/
+review_ui/
+__pycache__/
+*.pyc
+.env
+.env.*
+test_*.py

@@ -2013,3 +2013,318 @@ zeros and penalties in 2025; build the Docker image.
   stayed byte-identical (same SHA-256).
 - The permission system blocked the agent from opening the final test. You then approved it, and
   the reviewer ran it once.
+
+### Tool retrained on both years
+
+You decided to keep the plain surface-feature ridge (M1) in the grading tool, not the MiniLM blend,
+and asked for the tool to use a model trained on both years.
+
+**What was trained**
+
+- `pooled_model.py train` refits the frozen M1 procedure on all 1,231 papers, development and final
+  test together, because evaluation is finished. Nothing was added or tuned: the 15 surface features
+  centred within the committee-year, the z-scored label, median imputation, scaling, and the ridge
+  penalty chosen by family-grouped folds.
+- The penalty is 100, as in all 50 development fits. The largest standardised coefficients are
+  lexical diversity, proposal mentions, resolutions words, reference words and word count.
+- The model is saved in `models/pooled_surface.json`, a tracked folder. It holds numbers, feature names
+  and notes only. `grade.py` and `grade_app.py` use it by default; `--model` still takes another file,
+  and `final_model.py train` still works.
+- The total is trained on both years. The criterion ranks are trained on the 703 papers from 2026
+  only, from per-paper criterion means with the same row filters as the study, because 2025 has no
+  criterion marks. The file's notes say which target saw which years.
+- The JSON model gives the same deviations as the scikit-learn pipeline on all 1,231 papers, to 5e-15.
+
+**Units**
+
+- `grade.py` reads the deviations as points: it compares them with the dais consensus in points and
+  widens the likely rank range by an error in points. The z-unit coefficients are therefore
+  multiplied by 11.25, the pooled within-committee spread of the 2026 totals. The factor is stored in
+  the file.
+- The typical error, 7.7 points, is stored in the model too. It is the within-committee RMSE of the
+  total in family-held-out folds, averaged over the 2026 committees. The old error file is not on
+  this machine.
+- The default grade distribution is now the mean and spread of the 2026 per-paper totals, with no
+  grader-offset correction.
+- Two small changes keep the tool as it was trained: `grade.py` passes the section-split method and
+  body text to the model, and a failed split leaves the section features missing, as in the study.
+  No paper in the 1,231 has a failed split, so this changes nothing on the current data.
+
+**CPU time**
+
+- 812 papers in the 24 folders of 2026 papers: median 0.15 s, 95th percentile 0.29 s, slowest 3.3 s,
+  peak memory 0.45 GB. The limit is 10 s. The old result was 0.50 s at the 95th percentile.
+- The emblem check was not timed, because the emblem bank is not on this machine. The old figure
+  included it, and the two runs used different machines.
+- Seven papers stop the tool: six Word or PDF files are damaged, and one Word file has a decimal
+  line-spacing value that the format check cannot read. The tool should report these papers and
+  carry on, not stop the whole committee.
+
+**Padding**
+
+Same manipulations and same measure. The like-for-like numbers come from family-held-out fits, over
+1,231 papers in 40 committee-years. The deployed model gives the same numbers within 0.4 points.
+
+| Change | Old 2026-only model | This model |
+| --- | ---: | ---: |
+| 100 words of filler | 28 | 26 [24, 27] |
+| 300 words of filler | 45 | 41 [40, 42] |
+| About 100 words of keyword stuffing | 47 | 47 [46, 48] |
+| Resolutions pasted twice | 31 | 25 [24, 27] |
+| Ten fake references | 13 | 12 [11, 12] |
+
+- No change lowered any paper's rank. Keyword stuffing still takes 91% of the papers outside the top 3
+  into it.
+- Training on two years did not fix padding, as the 25 November plan expected. The model is still
+  mostly a length and keyword meter.
+
+**Tests and records**
+
+- The whole suite ran here for the first time with SciPy: 147 tests, all passed, none failed or
+  errored. Three new tests cover the saved model: it reproduces the pipeline's ranking, it ranks a new
+  committee, and it holds no text.
+- `timing.json`, `padding.json` and a "Deployed model" section are in
+  `docs/runs/2026-11-26-pooled-strategy/`.
+
+**2025 zeros**
+
+- You confirmed that a score of zero in 2025 means the paper was disqualified. Excluding the 49
+  zero-score papers therefore stands and needs no change.
+
+**Still open**
+
+- The Docker image.
+- The project README still quotes numbers from the old 692-paper dataset.
+- The secretariat question: do the published 2025 scores include penalties?
+- `grade.py` cannot run end to end here: the format penalties (`artifacts/format/run.json`) and the
+  emblem bank are not on this machine.
+- The tool stops on a damaged file or an unreadable line spacing.
+- The tool does not remove emails, IDs and header lines from the text before computing features,
+  while the training pipeline did. How much this shifts the features was not measured.
+- `padding.json` was assembled by a one-off script, so no single command in the repository rebuilds it.
+- The study itself is committed on the local branch `pooled-two-year-study`. The retrained tool is
+  not committed yet, and nothing is pushed.
+
+### Unreadable papers no longer stop a committee
+
+You asked for the seven papers that stopped the tool to be reported, not to halt the committee.
+
+**What was wrong**
+
+- `read_paper` in `grade.py` meant to copy the training rule, Word first and the PDF as a fallback.
+  But it only fell back when the Word text was short. A file that failed to open raised an error, and
+  that error stopped the whole committee. Training caught the same errors and used the other file.
+- Of the six "damaged" files, only two are damaged: one Word file is a broken zip and one "PDF" is a
+  saved web page. The other four Word files are valid packages whose main part is
+  `word/document2.xml`, not `word/document.xml`, as some programs other than Word export them. The
+  tool and the training pipeline both look only for `word/document.xml`, so both read these papers
+  from the PDF.
+- The line-spacing value is `278.00000000000006` with `lineRule="auto"`, set in the document's styles.
+  In the Word format an automatic line value counts 240ths of a line, so this is Word's default 278,
+  1.16 lines, written as a floating-point decimal. The format check called `int()` on it and failed.
+
+**What the tool does now**
+
+- Spacing and margin values are read as numbers, decimals included. A unit such as "12pt" converts to
+  twentieths of a point. A value with no defined meaning leaves only that check unknown. The paper
+  above now fails single spacing, as a whole-number 278 always did.
+- A paper with one unreadable file is graded from the other. A "Check by hand" line names the file,
+  the reason and the error type, and says to ask the delegate to resubmit it.
+- A paper with no readable file, or an unexpected failure in reading, splitting or the format check,
+  is listed after the ranking with no rank and no grade. The reason is in plain words with the error
+  type, in the printed report, a new `not_graded` CSV column and on the page.
+- Ranking, centring, the likely ranks, the dais comparison and the "at least two papers" rule use
+  only the scored papers. Readable papers get the same ranks and grades as before.
+- An unreadable PDF is no longer passed to the format check, which could open a web page as a page.
+
+**Real data**
+
+- The timing run over the 819 papers of 2026, with the same settings as before: 819 graded, 6 of
+  them from one file with a flag, 0 not graded. The 95th percentile is 0.32 s per paper, slowest
+  3.5 s. `timing.json` was rewritten; the run README still quotes the earlier 812 papers and 0.29 s.
+
+**Tests**
+
+- Five new tests: a damaged Word file with a good PDF, a committee with one paper whose two files are
+  both damaged, an unexpected format-check failure, the decimal line spacing, and the page's answer
+  for an ungraded paper. The whole suite: 152 tests, all passed.
+
+**Still open**
+
+- Reading the main Word part from the package's relationships would let four papers use their Word
+  file. Training reads them from the PDF too, so changing it means rebuilding the study's text.
+
+### Error analysis of the deployed model
+
+You asked for an error analysis of M1 with failure cases and a statement of when the tool should not
+be used, because the course requires both and the earlier analysis used a dataset that is not on
+this machine. This is description only: no new model, feature, arm, tuning or rule.
+
+**What was done**
+
+- New `pooled_errors.py` reuses `pooled_eval.py`. Development papers get out-of-fold M1 predictions
+  from the study's folds (same seed, 10 repeats, averaged per paper). Final-test papers get M1 fitted
+  on all development papers, reported apart. `pooled_eval.py final` was not run, and
+  `final_test_results.json` kept the same SHA-256.
+- A paper's error is its predicted percentile rank in its committee minus its human percentile rank.
+- Sanity check: the script reproduces the study's M1 Spearman, 0.585 on development and 0.607 on
+  the final test.
+- Outputs: `error_analysis.json`, `error_analysis.md`, figures 08 to 11, and an "Error analysis"
+  section in the run README. All aggregate: no text, IDs or countries.
+- `test_pooled_errors.py` adds 14 unit tests on synthetic data (percentile ranks, rank error,
+  thirds, rank bounds with ties, coverage).
+
+**Findings**
+
+- Typical miss: 20.0 percentile points [18.5, 21.4] on development, 20.1 [17.0, 24.4] on the test.
+  A random order misses by about 33.
+- Inside each length third M1 still ranks (Spearman 0.52, 0.44, 0.38; length alone 0.33, 0.20,
+  0.08). But long papers are ranked 11.1 points too high [8.9, 13.3] and short ones 8.3 too low.
+  15 of the 20 worst over-rankings are long papers with low human scores; 16 of the 20 worst
+  under-rankings are short papers, 18 with high human scores.
+- Committees differ: Spearman 0.12 to 0.85. Higher with more score spread (rho 0.46 [0.14, 0.67]),
+  lower with more ties (-0.43 [-0.65, -0.15]). Year and ties are tangled. Only 40 points.
+- Big misses are not where graders disagree (rho 0.01 [-0.06, 0.08]; 28% of big misses in the
+  widest-gap third, 33% expected).
+- The likely rank range holds the human place for 85% of papers [82, 88] but spans 60% of the
+  committee. Final test: 85%, 60%.
+- Awards: the top 3 holds the human best paper in 52% of development committees against 35% for
+  length (+0.16 [0.03, 0.32]). On the final test, 44% for both.
+- Permanent Security Council members are ranked 7.1 points too low on average [3.2, 10.8]. The 10
+  PDF-text papers miss by 35 [18, 48]; too few to judge.
+
+**Decisions and trade-offs**
+
+- The "year" link and the "ties" link cannot be separated with 40 committee-years, so the write-up
+  reports both and claims neither.
+- The residual figure uses z-scores, not percentile errors, because percentile errors are bounded
+  and would show a false funnel at the ends.
+- Coverage counts a tied human score as inside when any of its tied places is inside the range.
+- The 7.7-point typical error was estimated on these same 2026 committees, so development coverage is
+  not fully independent. The final test agrees.
+
+**Still open**
+
+- Nothing is committed.
+
+### Check against the project announcement
+
+You pointed to the course project announcement in your OneDrive course folder. A copy is now in
+`course-materials/project/`. Until today the project was checked against a second-hand list in
+`docs/instructor_review.md`. That list missed five things the announcement asks for: separation
+between data processing, model logic, evaluation and serving; the five problem-definition points;
+a final recommendation supported by evidence; a presentation of about five minutes with questions;
+and that every team member can explain and defend the work.
+
+Status against the announcement (Path A) at the end of today:
+
+- **Met:** a non-ML baseline; an ML approach; train, validation and test separation with leakage
+  controls; metrics tied to the use; a baseline comparison with a range; a reason for the final
+  model's complexity; error analysis and failure cases; the real-world constraint measured (0.32 s
+  per paper at the 95th percentile against 10 s); responsible ML with evidence on misuse (padding),
+  distribution shift (the cross-year test), fairness (permanent members ranked 7 points low) and
+  interpretability; a systematic comparison of the pretrained embedding model; experiment records;
+  a functional interface; a final trained model file.
+- **Partial:** reproducible setup (the data is private, so nobody outside can rerun it, and there
+  is no sample data or permission statement); the README (it still quotes the old numbers and the
+  wrong privacy claim); the final recommendation (the decision case predates today's results).
+- **Missing:** the Dockerized API; the record of each member's contribution; the presentation.
+- **To confirm with you:** that "under 10 seconds per paper on a CPU" is the constraint approved at
+  the project review.
+
+The announcement grades ownership: each member must be able to explain the split, the
+family-held-out folds and what the ranges mean. Most of today's code was written by agents.
+
+### API, Dockerfile and README
+
+You asked for the Dockerized API the announcement requires, an up-to-date README and a contribution
+record.
+
+**The option chosen**
+
+- A small FastAPI service in `api.py`. It only serves: it saves the upload, calls `grade.assess` and
+  returns its answer. All reading, checking and scoring stays in `grade.py`, `format_rules.py` and
+  `final_model.py`.
+- Not a container around `grade_app.py`: that is a hand-written local page protected by a session
+  token, not a documented API. Not Flask: it has no automatic request checks or docs page.
+
+**What the API returns**
+
+- `GET /health`: the model kind, the SHA-256 of the model file, 1,231 papers, 40 committee-years,
+  29 families, the version, and whether format points are available.
+- `POST /rank`: one committee's `.docx` and/or `.pdf` files in the form field `files`, paired by
+  name as `collect` pairs them. Per ranked paper: rank, number ranked, deviation in rubric points,
+  likely rank range, criterion ranks, words read, format points (or null), failed and unchecked
+  format checks, things to check by hand, and flags. Then the papers not graded, with the reason
+  from `assess`.
+- Refusals: fewer than two gradable papers gives 422 with `assess`'s message; another file type or
+  a legacy `.doc` gives 415; a repeated or empty file gives 400; a file over 20 MB, more than 400
+  files or an upload over 300 MB gives 413.
+- Privacy: each request has its own temporary folder, deleted when the request ends, even on an
+  error. The log holds one line per request with counts and seconds. Unexpected errors are logged by
+  type only, because a traceback can name a file. The Docker command turns the access log off. No
+  outbound calls. The docs page says this.
+
+**Running without the format penalties**
+
+- `artifacts/format/run.json` and the emblem bank are not on this machine and will not be in the
+  image. Before, `load_inputs` stopped with a missing-file error.
+- The change: `load_inputs` returns `None` for the format run when the file is missing. `assess` then
+  sets `format_points` to `None` and still lists failed and unchecked checks. `report` prints
+  "Format points unavailable" and the failed checks without point values. `grade_app.py` and its page
+  show a dash instead of a number. The emblem check was already skipped without its bank; the API
+  never asks for it.
+- When the file is present, every line runs as before. The ranking never used the penalties; a test
+  confirms the API's ranks and deviations are the same with and without them.
+
+**The container**
+
+- `Dockerfile`: `python:3.12-slim`, a non-root user, only the ten modules inference imports and
+  `models/pooled_surface.json`, a HEALTHCHECK on `/health`, and uvicorn with no access log.
+- `requirements-api.txt`: 24 packages (25 on Windows, with colorama) pinned to the versions in `.venv`, the full list including
+  dependencies, installed with `--no-deps`. That keeps out PyMuPDF's extras (onnxruntime, networkx)
+  and anything heavy: no PyTorch, sentence-transformers or pandas.
+- `.dockerignore` keeps `data/`, `artifacts/`, `.venv/`, `.git`, notebooks, course materials, docs
+  and tests out of the build context.
+
+**What was verified, and what was not**
+
+- **The image was not built.** Docker is not installed here.
+- What was done instead: exactly the files the image copies were put in a folder outside the
+  repository, with a fresh Python 3.12 environment holding only `requirements-api.txt`. The service
+  started there, `/health` answered, `/rank` ranked a synthetic committee and reported a damaged
+  file, and the wrong-type and one-paper requests were refused.
+- That run found a real gap: the first list missed `cloudpickle`, which joblib (under scikit-learn)
+  needs, and every `/rank` failed with a missing module. It was added, and the environment was
+  rebuilt from scratch to confirm.
+- Not checked: the Linux wheels, the non-root user, the HEALTHCHECK and the build itself.
+
+**Speed through the API**
+
+- Two real 2026 committees (read only, Word and PDF for every paper): 32 papers in 7.7 s and 57
+  papers in 13.9 s from sending to answer, about 0.24 s per paper with the upload. The ranks and
+  deviations were identical to calling `grade.assess` on the same files. No emblem check.
+- This project's labelled copy of the papers (made by an earlier download script, not by the
+  conference app) names the files `name (12).pdf` and `name (12) word.docx`. `collect` pairs by
+  exact name, so these count as two papers unless the Word file is renamed. The timing renamed them
+  in the upload. Both the tool and the API behave this way; the README says so.
+
+**Tests and records**
+
+- `test_api.py`: 9 tests with FastAPI's test client and synthetic Word files: health, a committee
+  ranked without format penalties, format points with penalties and the same ranks, a damaged file,
+  Word and PDF paired by name, too few papers, wrong types and bad uploads, oversize files, and no
+  upload left on disk. The whole suite: 175 tests, all passed.
+- `README.md` now leads with the two-year study (numbers from the run's JSON files), keeps the
+  earlier 2026-only results under a heading that says they are not comparable, corrects the privacy
+  statement, and adds "When not to use it", "Data provenance and visibility" and the API.
+- `CONTRIBUTIONS.md` has the structure only. Every name, area and commit count is marked TO FILL.
+
+**Still open**
+
+- Build and run the image; check its size and the HEALTHCHECK.
+- Permission from the conference to use the papers: to be confirmed by the team.
+- Fill in `CONTRIBUTIONS.md`.
+- The API has no login. It is meant for `127.0.0.1` or behind the team's own access control.
+- Nothing is committed. `models/pooled_surface.json` is not ignored but not committed either; a
+  build from a fresh clone needs it committed first.

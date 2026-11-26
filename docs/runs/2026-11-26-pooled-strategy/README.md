@@ -30,6 +30,42 @@ opened once, and the script refuses a second run.
 - **R3, complexity:** M2 failed (-0.020 [-0.061, 0.025]). M3 passed (+0.032 [0.007, 0.059]), so M3 was chosen.
 - **R4, target:** the z-score stays. Centred minus z = -0.001 [-0.005, 0.003].
 
+## Deployed model
+
+The grading tool keeps M1, not M3: M3's gain is small and uncertain, and it would add PyTorch and a
+90 MB model. `python pooled_model.py train` refits the frozen M1 procedure on all 1,231 papers
+(development and final test) and writes `models/pooled_surface.json`. `grade.py` and `grade_app.py`
+use it by default; `--model` still accepts another file.
+
+- **Total:** trained on both years. Penalty 100, the same as in all 50 development fits. Largest
+  standardised coefficients (z per feature SD): lexical diversity +0.20, proposal mentions +0.16,
+  resolutions words +0.16, reference words +0.15, word count +0.13.
+- **Units:** `grade.py` reads deviations as points. The z-unit coefficients are multiplied by 11.25,
+  the pooled within-committee spread of the 2026 totals; the factor is stored in the file.
+- **Criterion ranks:** trained on the 703 papers from 2026 only, because 2025 has no criterion marks.
+- **Typical error:** 7.7 points, the family-held-out within-committee RMSE of the total on 2026
+  committees. It sets the likely rank range and the model-versus-dais flag.
+- **Accuracy:** the estimates in the table above (M1 rows). The refitted model has no test set of its
+  own.
+
+| Check | Old 2026-only model | This model |
+|---|---|---|
+| CPU per paper, 95th percentile | 0.50 s (110 papers, with emblem check) | 0.32 s (819 papers, no emblem check) |
+| 100 words of filler, percentile points gained | 28 | 26 [24, 27] |
+| 300 words of filler | 45 | 41 [40, 42] |
+| About 100 words of keyword stuffing | 47 | 47 [46, 48] |
+| Resolutions pasted twice | 31 | 25 [24, 27] |
+| Ten fake references | 13 | 12 [11, 12] |
+
+Padding numbers are for family-held-out fits over all 1,231 papers. The deployed model gives the
+same numbers within 0.4 points. Details are in `timing.json` and `padding.json`.
+
+## Error analysis
+
+M1's typical miss is 20 percentile points in a committee; its big misses follow length (long papers
+too high, short too low), not grader disagreement. The likely rank range holds the human place for
+85% of papers but spans 60% of the committee. Details and "when the tool should not be used": [error_analysis.md](error_analysis.md).
+
 ## Where each course stage is
 
 | Stage | What was done | Where |
@@ -53,6 +89,8 @@ opened once, and the script refuses a second run.
 | `development_results.json` | All arms, both metrics, paired differences, 5 folds x 10 repeats |
 | `development_committee_scores.csv` | Spearman per development committee-year for every arm |
 | `final_test_results.json` | The one final-test run: B0, M1, M3, per committee-year and paired differences |
+| `timing.json` | CPU time per paper for the deployed path with `models/pooled_surface.json`, 2026 committee folders |
+| `padding.json` | Padding test against the deployed M1, held-out and as deployed, with the old numbers beside it |
 
 Intermediate files (the joined table, exclusion log with a reason per paper, extracted text,
 MiniLM embeddings, split, logs) are in `artifacts/pooled/`. They are not part of the record.
@@ -66,6 +104,9 @@ python embeddings.py --input artifacts/pooled/papers.jsonl --output artifacts/po
 python pooled_eda.py             # development part only
 python pooled_eval.py development
 python pooled_eval.py final --model M3   # refuses: already opened
+python pooled_model.py train     # deployed model -> models/pooled_surface.json
+python scripts/time_grading.py --committees data/2026-papers-by-committee --summary docs/runs/2026-11-26-pooled-strategy/timing.json
+python scripts/padding_test.py --pooled artifacts/pooled/papers.jsonl --output artifacts/padding_pooled
 ```
 
 Tests: `python -m unittest test_pooled`.

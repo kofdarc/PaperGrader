@@ -7,7 +7,8 @@ import pymupdf
 
 import numpy as np
 
-from format_rules import CHECKS, deducted_points, emblem_box, fit_penalties, format_points, pdf_checks, word_checks
+from format_rules import CHECKS, deducted_points, emblem_box, fit_penalties, format_points, measure, pdf_checks, \
+    word_checks
 
 WNS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 BODY = " ".join(["Spain supports cooperation on universal health coverage across regions"] * 3)
@@ -83,6 +84,21 @@ class WordCheckTests(unittest.TestCase):
         body = paragraph("Introduction") + compliant_body()
         with tempfile.TemporaryDirectory() as folder:
             self.assertIs(word_checks(docx(folder, body))["untitled_sections"], False)
+
+    def test_decimal_line_spacing_is_read_as_the_number_it_means(self):
+        # Some exporters write Word's default 278 (1.16 lines, in 240ths) as a floating-point decimal.
+        def spacing(line, rule="auto"):
+            gap = f'<w:spacing w:after="240" w:line="{line}" w:lineRule="{rule}"/>'
+            with tempfile.TemporaryDirectory() as folder:
+                return word_checks(docx(folder, "".join(paragraph(BODY, ppr=gap) for _ in range(4))))
+        self.assertIs(spacing("278.00000000000006")["single_spacing"], False)
+        self.assertIs(spacing("240.00000000000003")["single_spacing"], True)
+        self.assertIs(spacing("12pt", "exact")["single_spacing"], True)  # ISO strict unit, 240 twips
+        # A unit on an automatic line value has no defined meaning: the check is left unknown.
+        self.assertNotIn("single_spacing", spacing("12pt"))
+        self.assertIs(spacing("278.00000000000006")["blank_line_between_paragraphs"], True)
+        self.assertEqual((measure("278.00000000000006"), measure("1in"), measure("1.5pt", auto_line=True),
+                          measure("abc")), (278.00000000000006, 1440, None, None))
 
 
 class PdfAndScoreTests(unittest.TestCase):

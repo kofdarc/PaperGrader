@@ -1,12 +1,16 @@
+import csv
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
+import pymupdf
 
+import grade
 from final_model import train
 from format_rules import CHECKS
-from grade import assess, collect, human_flags, likely_ranks, place
+from grade import assess, collect, human_flags, likely_ranks, place, report, write_rows
 from test_final_model import fixture
 from test_format_rules import BODY, compliant_body, docx, paragraph
 
@@ -71,6 +75,93 @@ class GradeTests(unittest.TestCase):
         self.assertGreater(70, rows[1]["grade"])
         # Page placement and the emblem need the PDF.
         self.assertIn("image_top_right", rows[0]["unknown_checks"])
+
+
+def pdf_paper(folder, text):
+    document = pymupdf.open()
+    document.new_page().insert_textbox(pymupdf.Rect(72, 72, 540, 770), text, fontsize=10)
+    path = Path(folder) / "paper.pdf"
+    document.save(path)
+    return path
+
+
+def damaged(folder, name):
+    path = Path(folder) / name
+    path.write_bytes(b"PK\x03\x04 this is not a complete file" if name.endswith(".docx") else b"<!DOCTYPE html>")
+    return path
+
+
+class UnreadablePaperTests(unittest.TestCase):
+    """A damaged file must not stop the committee: grade from the other file, or report it ungraded."""
+
+    def setUp(self):
+        self.model = train(fixture(), [0.1], 1)
+        self.run = dict(penalties=dict(zip(CHECKS, np.full(len(CHECKS), .25))))
+        self.folder = tempfile.TemporaryDirectory()
+        root = Path(self.folder.name)
+        self.good = {}
+        for name, body in [("long", paragraph(BODY * 4) * 4 + compliant_body()), ("short", compliant_body()),
+                           ("mid", paragraph(BODY * 2) * 2 + compliant_body())]:
+            (root / name).mkdir()
+            self.good[name] = dict(word=docx(root / name, body))
+        (root / "bad").mkdir()
+        self.root = root
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def test_damaged_word_file_is_graded_from_the_pdf_with_a_flag(self):
+        papers = dict(self.good, bad=dict(word=damaged(self.root / "bad", "paper.docx"),
+                                          pdf=pdf_paper(self.root / "bad", " ".join([BODY] * 6))))
+        rows, _ = assess(papers, self.model, self.run, 70, 10, error=1)
+        self.assertEqual(sorted(r["rank"] for r in rows), [1, 2, 3, 4])
+        bad = next(r for r in rows if r["paper"] == "bad")
+        self.assertGreater(bad["words"], 50)
+        self.assertIn("The Word file is damaged", bad["review"][0])
+        self.assertIn("(BadZipFile)", bad["review"][0])
+        self.assertIn("graded from the PDF file only", bad["review"][0])
+        self.assertNotIn("not_graded", bad)
+
+    def test_paper_with_no_readable_file_is_reported_without_a_rank(self):
+        papers = dict(self.good, bad=dict(word=damaged(self.root / "bad", "paper.docx"),
+                                          pdf=damaged(self.root / "bad", "paper.pdf")))
+        rows, _ = assess(papers, self.model, self.run, 70, 10, error=1)
+        alone, _ = assess(self.good, self.model, self.run, 70, 10, error=1)
+        # The scored papers are ranked, centred and placed exactly as if the bad paper were absent.
+        self.assertEqual([(r["paper"], r["rank"], r["grade"]) for r in rows[:3]],
+                         [(r["paper"], r["rank"], r["grade"]) for r in alone])
+        bad = rows[-1]
+        self.assertEqual((bad["paper"], bad["rank"], bad["grade"]), ("bad", None, None))
+        for part in ["No file could be read", "The Word file is damaged", "(BadZipFile)",
+                     "The PDF file is damaged or is not a real PDF", "resubmit"]:
+            self.assertIn(part, bad["not_graded"])
+        text = report(rows, [], 70, 10, self.run["penalties"])
+        self.assertIn("3 papers ranked", text)
+        self.assertIn("1 could not be graded", text)
+        self.assertIn("Not graded (no rank):", text)
+        output = self.root / "ranking.csv"
+        write_rows(output, rows)
+        with open(output, encoding="utf-8", newline="") as stream:
+            csv_rows = list(csv.DictReader(stream))
+        self.assertEqual((csv_rows[-1]["paper"], csv_rows[-1]["rank"], csv_rows[-1]["grade"]), ("bad", "", ""))
+        self.assertIn("resubmit", csv_rows[-1]["not_graded"])
+        self.assertEqual(csv_rows[0]["not_graded"], "")
+
+    def test_too_few_readable_papers_and_unforeseen_check_failures(self):
+        bad = dict(word=damaged(self.root / "bad", "paper.docx"))
+        with self.assertRaisesRegex(SystemExit, "Only 1 of 2 papers could be graded"):
+            assess(dict(short=self.good["short"], bad=bad), self.model, self.run, 70, 10)
+        real = grade.paper_checks
+
+        def failing(word, pdf, sections):
+            if word == self.good["mid"]["word"]:
+                raise TypeError("an unforeseen layout")
+            return real(word, pdf, sections)
+
+        with mock.patch.object(grade, "paper_checks", side_effect=failing):
+            rows, _ = assess(self.good, self.model, self.run, 70, 10)
+        self.assertEqual([(r["paper"], r["rank"]) for r in rows[:2]], [("long", 1), ("short", 2)])
+        self.assertIn("format check failed for an unexpected reason (TypeError)", rows[-1]["not_graded"])
 
 
 if __name__ == "__main__":

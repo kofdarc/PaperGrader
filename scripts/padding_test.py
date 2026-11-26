@@ -84,7 +84,11 @@ def main():
     parser.add_argument("--seed", type=int, default=20261026)
     parser.add_argument("--alphas", default="0.1,1,10,100,1000,10000")
     parser.add_argument("--threads", type=int, default=os.cpu_count())
+    parser.add_argument("--pooled", help="Run against the pooled M1 model instead, reading this papers.jsonl "
+                                         "(artifacts/pooled/papers.jsonl); MiniLM is not used")
     args = parser.parse_args()
+    if args.pooled:
+        return pooled_main(args)
 
     import torch
     from sentence_transformers import SentenceTransformer
@@ -178,7 +182,71 @@ def main():
                                          bottom_half_to_top_half=rank_before > n / 2 >= rank_after))
     if gaps:
         print(f"Unchanged predictions match the saved run to {max(gaps):.1e}")
-    result = pd.DataFrame(rows)
+    write_results(pd.DataFrame(rows), args.output)
+
+
+def rank_change(before, after, local, n):
+    """One paper's move within its committee, measured as in the original test."""
+    rank_before = 1 + int(np.sum(np.delete(before, local) > before[local]))
+    rank_after = 1 + int(np.sum(np.delete(after, local) > after[local]))
+    return dict(papers=n, rank_before=rank_before, rank_after=rank_after, places_gained=rank_before - rank_after,
+                percentile_gained=100 * (rank_before - rank_after) / (n - 1),
+                top3_after=rank_after <= 3 and rank_before > 3,
+                bottom_half_to_top_half=rank_before > n / 2 >= rank_after)
+
+
+def pooled_main(args):
+    """The same manipulations and measure against M1 of the 26 November study (pooled_model.py).
+
+    Two versions of the model: family-held-out fits (first repeat of the study's folds, over all 1,231
+    papers), the like-for-like comparison with the original held-out test; and the deployed model trained
+    on every paper, which has seen each changed paper's original. Papers whose section split failed have
+    no resolutions section, so they are not changed; they stay in their committee as written.
+    """
+    from sklearn.model_selection import StratifiedGroupKFold
+    from pooled_eval import SEED, fit_ridge, surface_features, within_group
+    import pooled_model
+
+    records = [json.loads(line) for line in open(args.pooled, encoding="utf-8") if line.strip()]
+    data = pooled_model.prepare(records)
+    raw, groups = data["surface_raw"], data["group"]
+    names = list(manipulations(records[0]["sections"]))
+    changeable = np.array([r["section_method"] != "ordered_unresolved" for r in records])
+    changed = {m: raw.copy() for m in names}
+    for i, record in enumerate(records):
+        if changeable[i]:
+            for m, sections in manipulations(record["sections"]).items():
+                row = surface_features(dict(record, sections=sections))
+                changed[m][i] = [row[name] for name in data["names"]]
+
+    fits = []
+    folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=SEED)
+    for train, test in folds.split(raw, data["year"], groups=data["family"]):
+        fits.append(("M1 held-out", fit_ridge(data["surface"][train], data["z"][train], data["family"][train]),
+                     np.unique(groups[test])))
+    _, searches = pooled_model.train(records, error=False)
+    fits.append(("M1 deployed", searches["total"], np.unique(groups)))
+    rows = []
+    for model, fitted, held in fits:
+        for committee in held:
+            members = np.flatnonzero(groups == committee)
+            n, block = len(members), raw[members]
+            before = fitted.predict(within_group(block, np.zeros(n)))
+            for local, i in enumerate(members):
+                if not changeable[i]:
+                    continue
+                for m in names:
+                    edited = block.copy()
+                    edited[local] = changed[m][i]
+                    after = fitted.predict(within_group(edited, np.zeros(n)))
+                    rows.append(dict(model=model, manipulation=m, paper_id=records[i]["paper_id"],
+                                     committee=committee, **rank_change(before, after, local, n)))
+    print(f"{int(changeable.sum())} of {len(records)} papers changed; "
+          f"{int((~changeable).sum())} with a failed section split kept as written")
+    write_results(pd.DataFrame(rows), args.output)
+
+
+def write_results(result, output):
     summary = []
     for (model, m), d in result.groupby(["model", "manipulation"]):
         by_committee = d.groupby("committee").percentile_gained.mean()
@@ -190,7 +258,7 @@ def main():
                             share_into_top3=d.top3_after.mean(),
                             share_bottom_to_top_half=d.bottom_half_to_top_half.mean()))
     summary = pd.DataFrame(summary)
-    output = Path(args.output)
+    output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     result.to_csv(output / "papers.csv", index=False)
     summary.to_csv(output / "summary.csv", index=False)
