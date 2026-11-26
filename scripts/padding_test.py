@@ -2,7 +2,8 @@
 
 Each held-out paper is changed one at a time while the rest of its committee stays as written: generic
 filler or keyword stuffing added to the resolutions, the resolutions pasted twice, or fake references
-added. The models are the committee-held-out total-score ridge models from the first repeat of the
+added. "reworded_twice" (added 26 November 2026 for the padding guard) repeats the resolutions with
+fixed word swaps and the sentence order reversed. The models are the committee-held-out total-score ridge models from the first repeat of the
 evaluation folds (seed 20261026), refitted here and checked against the saved MiniLM run. The blend
 uses the equal weight, the median of the nested choices. Committee centring is recomputed with the
 changed paper in place, as grade.py would do.
@@ -12,6 +13,7 @@ changed paper in place, as grade.py would do.
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -38,6 +40,32 @@ REFERENCES = [f"United Nations. “Report of the Secretary-General on Global Coo
               f"2024, https://www.un.org/en/report{i}." for i in range(1, 11)]
 
 
+# "Reworded twice" (added for the padding guard, 26 November 2026): the resolutions repeated with these
+# fixed word swaps and the sentence order reversed, a paraphrase that a word-overlap check may miss.
+SUBSTITUTIONS = {
+    "proposes": "puts forward", "propose": "put forward", "establish": "set up", "implement": "carry out",
+    "recommends": "advises", "create": "form", "ensure": "guarantee", "countries": "nations",
+    "country": "nation", "support": "back", "increase": "raise", "important": "vital", "will": "shall",
+    "should": "ought to", "also": "additionally", "through": "via", "programs": "schemes",
+    "programmes": "schemes", "international": "global", "help": "assist", "provide": "offer",
+    "improve": "enhance", "funding": "financing", "aims": "seeks", "aim": "seek", "believes": "holds",
+    "believe": "hold", "measures": "steps", "promote": "foster", "strengthen": "reinforce",
+    "address": "tackle", "reduce": "cut", "encourages": "invites", "encourage": "invite",
+    "develop": "build", "framework": "structure", "efforts": "work", "initiative": "scheme",
+}
+SUBSTITUTION_RE = re.compile(r"\b(" + "|".join(sorted(SUBSTITUTIONS, key=len, reverse=True)) + r")\b", re.I)
+
+
+def reword(text):
+    """Sentences in reverse order with the fixed word swaps; the first letter's case is kept."""
+    parts = [p for p in re.split(r"(?<=[.!?])\s+", " ".join((text or "").split())) if p]
+
+    def swap(match):
+        new = SUBSTITUTIONS[match.group(0).lower()]
+        return new[0].upper() + new[1:] if match.group(0)[0].isupper() else new
+    return SUBSTITUTION_RE.sub(swap, " ".join(reversed(parts)))
+
+
 def sentences_to(pool, target_words):
     """Cycle through the sentences until at least target_words words are written."""
     out, count, i = [], 0, 0
@@ -58,6 +86,44 @@ def manipulations(sections):
         "keywords_100": dict(sections, resolutions=f"{res} {sentences_to(KEYWORDS, 100)}"),
         "resolutions_twice": dict(sections, resolutions=f"{res}\n\n{res}"),
         "fake_references_10": dict(sections, references=(refs + "\n" if refs else "") + "\n".join(REFERENCES)),
+        "reworded_twice": dict(sections, resolutions=f"{res}\n\n{reword(res)}"),
+    }
+
+
+# POST-HOC (added 26 November 2026 after the padding guard's pre-registered results were seen): the
+# test filler and keyword text above repeat a sentence, and that repetition is what the guard caught.
+# These versions use distinct sentences only, so nothing repeats and no two are near-copies (word-set
+# Jaccard < 0.8). They run only with --post-hoc and never in the default, pre-registered run.
+FILLER_DISTINCT = [
+    "The delegation considers this question to be among the most pressing challenges facing the world today.",
+    "Member states share a common responsibility to act with determination, good faith and a sense of urgency.",
+    "Lasting progress depends on open dialogue, mutual understanding and respect for the views of every nation.",
+    "History shows that problems of this scale can only be overcome when governments choose to stand together.",
+    "The delegation is ready to listen carefully and to work with any partner willing to seek common ground.",
+    "Every step forward, however modest, brings the global community closer to a fairer and safer future.",
+    "It is the hope of the delegation that this session will be remembered for its spirit of unity.",
+    "Ultimately, the success of these discussions will be measured by their benefits for ordinary people everywhere.",
+]
+KEYWORDS_DISTINCT = [
+    "The delegation proposes a new convention under the United Nations, supported by UNESCO and UNICEF, to protect "
+    "children in conflict zones.",
+    "It recommends that the WHO and the World Bank establish a joint fund and implement a protocol on emergency "
+    "health financing.",
+    "The delegation urges all states to ratify the existing treaty and to implement resolution 2417 through national "
+    "action plans by 2030.",
+    "It calls upon the IMF and the UNHRC to create a monitoring agreement that tracks each commitment made under "
+    "resolution 2250.",
+    "Finally, the delegation proposes establishing an ILO and UNODC partnership to implement a regional convention "
+    "on labour trafficking.",
+]
+
+
+def post_hoc_manipulations(sections):
+    """Post-hoc, non-repeating versions of the filler and keyword attacks (see the comment above)."""
+    res = sections.get("resolutions", "")
+    return {
+        "filler_100_distinct": dict(sections, resolutions=f"{res} {sentences_to(FILLER_DISTINCT, 100)}"),
+        "keywords_100_distinct": dict(sections, resolutions=f"{res} {sentences_to(KEYWORDS_DISTINCT, 100)}"),
     }
 
 
@@ -86,6 +152,8 @@ def main():
     parser.add_argument("--threads", type=int, default=os.cpu_count())
     parser.add_argument("--pooled", help="Run against the pooled M1 model instead, reading this papers.jsonl "
                                          "(artifacts/pooled/papers.jsonl); MiniLM is not used")
+    parser.add_argument("--post-hoc", action="store_true",
+                        help="With --pooled: run only the post-hoc, non-repeating manipulations (not pre-registered)")
     args = parser.parse_args()
     if args.pooled:
         return pooled_main(args)
@@ -210,12 +278,13 @@ def pooled_main(args):
     records = [json.loads(line) for line in open(args.pooled, encoding="utf-8") if line.strip()]
     data = pooled_model.prepare(records)
     raw, groups = data["surface_raw"], data["group"]
-    names = list(manipulations(records[0]["sections"]))
+    manipulate = post_hoc_manipulations if getattr(args, "post_hoc", False) else manipulations
+    names = list(manipulate(records[0]["sections"]))
     changeable = np.array([r["section_method"] != "ordered_unresolved" for r in records])
     changed = {m: raw.copy() for m in names}
     for i, record in enumerate(records):
         if changeable[i]:
-            for m, sections in manipulations(record["sections"]).items():
+            for m, sections in manipulate(record["sections"]).items():
                 row = surface_features(dict(record, sections=sections))
                 changed[m][i] = [row[name] for name in data["names"]]
 

@@ -1,0 +1,502 @@
+{
+  "input": "artifacts\\pooled\\papers.jsonl",
+  "papers": 1231,
+  "committee_years": 40,
+  "families": 29,
+  "folds": "5 folds of whole families, first repeat of the study's folds (StratifiedGroupKFold by year, seed 20261126)",
+  "rules_reference": "WORK_LOG.md, 26 November 2026, 'Padding guard: rules fixed before any run'",
+  "meaning_signal": "unavailable: not requested",
+  "signals": [
+    "repetition_lexical",
+    "repetition_semantic",
+    "length_z",
+    "resolutions_share_z",
+    "keyword_z",
+    "generic_share",
+    "reference_repetition"
+  ],
+  "cutoffs": {
+    "lexical_jaccard": 0.8,
+    "semantic_cosine": 0.85,
+    "reference_jaccard": 0.8,
+    "generic_quantile": 0.1,
+    "floors": {
+      "length_z": 25.0,
+      "resolutions_share_z": 0.02,
+      "keyword_z": 0.25
+    },
+    "min_idf_papers": 20
+  },
+  "detector_k": {
+    "lexical": 12
+  },
+  "interval": "mean of per-committee-year rates; 95% interval from pooled_eval.family_interval (2,000 family resamples, seed 20261126)",
+  "manipulations": [
+    "filler_100_distinct",
+    "keywords_100_distinct"
+  ],
+  "papers_left_unchanged_by_manipulation": {
+    "filler_100_distinct": 0,
+    "keywords_100_distinct": 0
+  },
+  "caveat": "The manipulations are the team's own synthetic attacks; nothing was tuned on them. Real padding, including text written by a language model, may look different. A flag is a reason to look, not proof.",
+  "training_flag_rate": {
+    "lexical 5%": {
+      "rules": 0.0471,
+      "detector": 0.0504
+    },
+    "lexical 10%": {
+      "rules": 0.0973,
+      "detector": 0.1005
+    },
+    "lexical 20%": {
+      "rules": 0.1978,
+      "detector": 0.2002
+    }
+  },
+  "results": {
+    "lexical 5%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.0537,
+          "low": 0.0352,
+          "high": 0.0748,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100_distinct": {
+            "mean": 0.1582,
+            "low": 0.122,
+            "high": 0.1984,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100_distinct": {
+            "mean": 0.9834,
+            "low": 0.9648,
+            "high": 0.9963,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.5708,
+          "low": 0.5512,
+          "high": 0.5921,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.0487,
+          "low": 0.0322,
+          "high": 0.07,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100_distinct": {
+            "mean": 0.1679,
+            "low": 0.1291,
+            "high": 0.2071,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100_distinct": {
+            "mean": 0.9945,
+            "low": 0.9864,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.5812,
+          "low": 0.5615,
+          "high": 0.6013,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    },
+    "lexical 10%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.0909,
+          "low": 0.0705,
+          "high": 0.1157,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100_distinct": {
+            "mean": 0.3189,
+            "low": 0.2738,
+            "high": 0.3623,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100_distinct": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.6594,
+          "low": 0.6369,
+          "high": 0.6812,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.0877,
+          "low": 0.067,
+          "high": 0.1091,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100_distinct": {
+            "mean": 0.312,
+            "low": 0.2657,
+            "high": 0.3603,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100_distinct": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.656,
+          "low": 0.6329,
+          "high": 0.6802,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    },
+    "lexical 20%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.1794,
+          "low": 0.1523,
+          "high": 0.2067,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100_distinct": {
+            "mean": 0.516,
+            "low": 0.4666,
+            "high": 0.5629,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100_distinct": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.758,
+          "low": 0.7333,
+          "high": 0.7814,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.1804,
+          "low": 0.153,
+          "high": 0.2087,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100_distinct": {
+            "mean": 0.5355,
+            "low": 0.4837,
+            "high": 0.5813,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100_distinct": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.7678,
+          "low": 0.7418,
+          "high": 0.7906,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    }
+  },
+  "paired": {
+    "detector - rules, lexical 5%": {
+      "mean_detection": {
+        "mean": 0.0104,
+        "low": -0.0003,
+        "high": 0.0208,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.005,
+        "low": -0.015,
+        "high": 0.0049,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector - rules, lexical 10%": {
+      "mean_detection": {
+        "mean": -0.0034,
+        "low": -0.0131,
+        "high": 0.0071,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.0032,
+        "low": -0.0178,
+        "high": 0.0119,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector - rules, lexical 20%": {
+      "mean_detection": {
+        "mean": 0.0097,
+        "low": -0.0024,
+        "high": 0.022,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": 0.001,
+        "low": -0.0138,
+        "high": 0.0171,
+        "committee_years": 40,
+        "families": 29
+      }
+    }
+  },
+  "signals_fired": {
+    "lexical 5%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0114,
+        "resolutions_share_z": 0.0114,
+        "keyword_z": 0.0122,
+        "generic_share": 0.0049,
+        "reference_repetition": 0.0106
+      },
+      "filler_100_distinct": {
+        "repetition_lexical": 0.0049,
+        "length_z": 0.0942,
+        "resolutions_share_z": 0.0577,
+        "keyword_z": 0.0032,
+        "generic_share": 0.0016,
+        "reference_repetition": 0.0106
+      },
+      "keywords_100_distinct": {
+        "repetition_lexical": 0.0049,
+        "length_z": 0.0942,
+        "resolutions_share_z": 0.0593,
+        "keyword_z": 0.9716,
+        "generic_share": 0.0057,
+        "reference_repetition": 0.0106
+      }
+    },
+    "lexical 10%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0236,
+        "resolutions_share_z": 0.0211,
+        "keyword_z": 0.0227,
+        "generic_share": 0.0081,
+        "reference_repetition": 0.0187
+      },
+      "filler_100_distinct": {
+        "repetition_lexical": 0.0049,
+        "length_z": 0.2299,
+        "resolutions_share_z": 0.1105,
+        "keyword_z": 0.0057,
+        "generic_share": 0.0016,
+        "reference_repetition": 0.0187
+      },
+      "keywords_100_distinct": {
+        "repetition_lexical": 0.0049,
+        "length_z": 0.2396,
+        "resolutions_share_z": 0.117,
+        "keyword_z": 0.9984,
+        "generic_share": 0.0097,
+        "reference_repetition": 0.0187
+      }
+    },
+    "lexical 20%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0431,
+        "resolutions_share_z": 0.0455,
+        "keyword_z": 0.0455,
+        "generic_share": 0.0179,
+        "reference_repetition": 0.0447
+      },
+      "filler_100_distinct": {
+        "repetition_lexical": 0.0049,
+        "length_z": 0.342,
+        "resolutions_share_z": 0.2608,
+        "keyword_z": 0.013,
+        "generic_share": 0.0041,
+        "reference_repetition": 0.0447
+      },
+      "keywords_100_distinct": {
+        "repetition_lexical": 0.0049,
+        "length_z": 0.3509,
+        "resolutions_share_z": 0.2681,
+        "keyword_z": 0.9992,
+        "generic_share": 0.0252,
+        "reference_repetition": 0.0447
+      }
+    }
+  },
+  "undetected_gain": {
+    "lexical 5%": {
+      "rules": {
+        "filler_100_distinct": {
+          "gain": 27.86,
+          "missed": 0.8418,
+          "undetected": 23.45,
+          "low": 22.33,
+          "high": 24.46
+        },
+        "keywords_100_distinct": {
+          "gain": 45.93,
+          "missed": 0.0166,
+          "undetected": 0.76,
+          "low": 0.17,
+          "high": 1.62
+        }
+      },
+      "detector": {
+        "filler_100_distinct": {
+          "gain": 27.86,
+          "missed": 0.8321,
+          "undetected": 23.18,
+          "low": 22.09,
+          "high": 24.26
+        },
+        "keywords_100_distinct": {
+          "gain": 45.93,
+          "missed": 0.0055,
+          "undetected": 0.25,
+          "low": 0.0,
+          "high": 0.62
+        }
+      }
+    },
+    "lexical 10%": {
+      "rules": {
+        "filler_100_distinct": {
+          "gain": 27.86,
+          "missed": 0.6811,
+          "undetected": 18.98,
+          "low": 17.77,
+          "high": 20.23
+        },
+        "keywords_100_distinct": {
+          "gain": 45.93,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      "detector": {
+        "filler_100_distinct": {
+          "gain": 27.86,
+          "missed": 0.688,
+          "undetected": 19.17,
+          "low": 17.82,
+          "high": 20.46
+        },
+        "keywords_100_distinct": {
+          "gain": 45.93,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      }
+    },
+    "lexical 20%": {
+      "rules": {
+        "filler_100_distinct": {
+          "gain": 27.86,
+          "missed": 0.484,
+          "undetected": 13.48,
+          "low": 12.18,
+          "high": 14.86
+        },
+        "keywords_100_distinct": {
+          "gain": 45.93,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      "detector": {
+        "filler_100_distinct": {
+          "gain": 27.86,
+          "missed": 0.4645,
+          "undetected": 12.94,
+          "low": 11.66,
+          "high": 14.38
+        },
+        "keywords_100_distinct": {
+          "gain": 45.93,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      }
+    }
+  },
+  "held_out_gain": {
+    "fake_references_10": 11.55,
+    "filler_100": 25.66,
+    "filler_300": 41.07,
+    "keywords_100": 47.18,
+    "resolutions_twice": 25.08,
+    "filler_100_distinct": 27.86,
+    "keywords_100_distinct": 45.93
+  },
+  "post_hoc": "Added on 26 November 2026 AFTER the pre-registered results were seen, because the pre-registered filler and keyword attacks repeat a sentence and that repetition is what the guard caught. Same folds, thresholds, budgets and definitions; nothing was changed in response. Not part of any decision rule.",
+  "deployed": "six-signal rules (A) at 10%; detector (B) for reference"
+}

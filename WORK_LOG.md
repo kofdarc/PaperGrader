@@ -2328,3 +2328,518 @@ record.
 - The API has no login. It is meant for `127.0.0.1` or behind the team's own access control.
 - Nothing is committed. `models/pooled_surface.json` is not ignored but not committed either; a
   build from a fresh clone needs it committed first.
+
+### Decision case and synthetic sample
+
+You asked for the decision case to rest on today's evidence, and for a synthetic sample so that
+someone outside the team can run the system. The announcement asks for both: a final recommendation
+supported by evidence, and a repository another person can understand, run and reproduce.
+
+**Decision case (`docs/decision_case.md`)**
+
+- A "Recommendation" section now opens it, in the form of lecture C4.1: **approve with changes**. The
+  tool may be used as a second opinion that orders a committee for the chairs' attention and flags
+  outliers. It may not replace a grade, set a grade, choose or shortlist awards, or be used where
+  delegates know about it.
+- The reason: it beats length on unseen committees (+0.145 [0.106, 0.192] in development; final test
+  0.607 against 0.491). The evidence against it is stated beside it: padding (+26 for filler, +47 for
+  keywords), a rank range covering 60% of a committee, awards no better than length on the final test,
+  long papers ranked 11 points too high.
+- The condition that would change it: if the frozen model, scored once on the next conference, does
+  not beat length with an interval above zero, the decision becomes reject.
+- The old question, "can the model replace the third grade?", is no longer claimed as answered. The
+  two-year study compares the model with length, not with a single human, because 2025 has no
+  per-grader marks. The only model-versus-human numbers are from the earlier study.
+- Every new number comes from the JSON files in `docs/runs/2026-11-26-pooled-strategy/`. Numbers kept
+  from the earlier study are marked "earlier study, not comparable": the 549 papers and 1,961 grades,
+  the 146-hour example, the model-versus-human and panel results, the old top-k table, the criterion
+  agreement, the strict-grader and grader-gap thresholds, the 10.8-point flag, the 0.50 s timing, the
+  ".doc was 2 of 692" count and the H1 topic evidence.
+- The model-versus-consensus flag is now about 15.5 points, twice the 7.75-point typical error stored
+  in the model.
+- The pilot plan now says the final test is used and the next conference is the next untouched test.
+  It lists what must be frozen before it: the model file and its SHA-256 (`7c626d40...d281`, the same
+  from `GET /health` and from the file), the text pipeline, the label, the metric, the comparison with
+  length and the decision rule.
+- Minutes per paper, papers per committee that get a third grade, awards per committee and review
+  capacity stay "TO MEASURE". No value was invented for them.
+
+**Synthetic sample**
+
+- `scripts/make_sample.py` (seed 490) writes 60 Word papers into `sample/`: three invented committees,
+  each in two invented years, ten papers per committee-year, about 3 KB per file. Countries, topics,
+  organisations, treaties, sources and scores are all invented, from templates and word lists in the
+  script. No real paper was opened to write them. Every paper's first line, the file properties and
+  `sample/README.md` say the data is synthetic.
+- A hidden "effort" value drives length, references, proposals and vocabulary, each with its own noise.
+  The score is made from those features plus noise, so a model has something to fit.
+- Two years instead of one: the study code compares pooled, same-year and cross-year training and
+  fails without both years.
+- The same seed gives byte-identical files: zip entries carry a fixed date.
+- `scripts/prepare_sample.py` stands in for `pooled_data.py join`. It sends each sample paper through
+  `pooled_data.extract_one`, so the records have the same fields as the real `papers.jsonl`. Every
+  committee-year is development: three families leave no room for a final test.
+
+**One change to `pooled_eval.py`**
+
+- A `--folds` option, default 5. `cross_validate` takes `folds=5` and passes it to
+  `StratifiedGroupKFold`; the report's `folds` field records it. Before, 5 was written in the code.
+  With the default, the real study runs exactly as before. The sample needs 3, because it has three
+  families.
+
+**What was run here**
+
+- `python grade.py sample/2026/nine-seas-assembly`: ten papers ranked, "Format points unavailable",
+  without `artifacts/format/run.json` or the emblem bank.
+- The API on a local port: `/health` gave the model's SHA-256, and the documented curl commands (bash
+  and PowerShell) ranked the same ten papers with nothing left ungraded.
+- `prepare_sample.py`, then `pooled_eval.py development --input artifacts/sample --embeddings none
+  --output artifacts/sample/run --repeats 2 --folds 3`: 60 papers, 6 committee-years, 3 families, in
+  about eight seconds. Its numbers are meaningless and are not quoted anywhere.
+- `pooled_eval.py final` was not run.
+
+**Checks**
+
+- `test_sample.py`, 4 tests: the generator is deterministic, the committed `sample/` matches it, a
+  sample committee is graded and ranked by the API in the same order, and the prepared records load in
+  `pooled_eval.load`. The whole suite: 179 tests, all passed.
+- `final_test_results.json` and `development_results.json` are unchanged: `git hash-object` gives the
+  same blob as `HEAD`, and their files were last written before today's work. A plain `sha256sum` of the
+  working file differs from `git show HEAD:<path> | sha256sum` only because Git writes these files with
+  Windows line endings on checkout (`core.autocrlf` is true); with carriage returns removed, the hashes
+  match.
+- Nothing under `data/` or `artifacts/pooled/`, the model file or the study's result files was changed.
+
+**Still open**
+
+- Nothing is committed.
+- The sample shows that the code runs. It cannot show how well the model ranks real papers.
+- Flag precision and stability (decision case, section 3.2) are still not measured.
+
+### Padding guard: rules fixed before any run
+
+You asked for a padding detector and left the design to the reviewer. The padding test shows why:
+about 100 words of filler lift a paper 26 percentile points in its committee, keyword stuffing 47,
+the resolutions pasted twice 25, ten fake references 12. These rules were written before any signal
+was computed on a paper. Nothing in them will be changed after numbers are seen; a deviation, if
+any, goes in the results with its reason.
+
+**What it is.**
+
+- A review flag only. It never changes a rank, a deviation or a grade. It tells the chair "check
+  this paper for padding" and names the signals that fired.
+- It is the project's unsupervised part (lecture C5). It learns only from unmodified papers and
+  never sees a manipulated one.
+- The manipulations below are the team's own synthetic attacks. Nothing is tuned on them. Real
+  padding, including text written by a language model, may look different. A flag is a reason to
+  look, not proof.
+
+**Text units, fixed.**
+
+- Body: the four rubric sections joined, as in `baselines.extract_features`. Words: its `WORD_RE`,
+  compared in lower case.
+- Sentences: the body is cut into paragraphs at line breaks, and each paragraph after a `.`, `!` or
+  `?` followed by a space. Only sentences of at least 6 words count.
+- Reference lines: the non-empty lines of the references section. Digits are removed, then only
+  lines with at least 4 words count.
+
+**The signals, one number per paper, higher is more suspicious.**
+
+1. Lexical repetition: the share of body sentences that have a near-copy elsewhere in the same paper.
+   A near-copy is a word-set Jaccard similarity of at least 0.8, about one word in ten different.
+2. Repetition by meaning: the same share, but a near-copy is a cosine similarity of at least 0.85
+   between sentence embeddings of the frozen MiniLM model (`embeddings.py`, pinned revision, cached
+   files only, offline). Paraphrases usually score above 0.85 with this model, and different
+   sentences on the same topic usually below it. This signal needs PyTorch, so it is optional: without
+   it the module still runs and reports the signal as unavailable.
+3. Length: body words as a robust z-score within the committee.
+4. Resolutions share: resolutions words over body words, as a robust z-score within the committee.
+5. Keyword density: treaty, UN-body and proposal matches (the three regexes in `baselines.py`, all
+   over the body) per 100 body words, as a robust z-score within the committee.
+6. Generic sentences: the share of body sentences whose mean word IDF is below a cut-off. IDF is
+   `ln((1 + N) / (1 + df)) + 1` over the training papers' bodies, N papers, df the number of papers
+   that use the word. Only words in at least 20 papers are kept; any other word gets the IDF of
+   df = 19. The cut-off is the 10th percentile of sentence mean IDF over the training papers'
+   sentences, so about one normal sentence in ten counts as generic.
+7. Reference repetition: the share of reference lines that have a near-duplicate line (word-set
+   Jaccard of at least 0.8 after digits are removed). Zero with fewer than two lines.
+
+- Robust z: `(x - median) / max(1.4826 x MAD, floor)` over the committee's papers, the paper itself
+  included. The floors stop a committee with almost no spread from making tiny gaps look huge: 25
+  words, 0.02 for the resolutions share, 0.25 matches per 100 words. Negative values are set to zero,
+  because padding cannot make a paper shorter or less dense than its committee.
+- The two cut-offs (0.8 and 0.85) and the floors are fixed by the reasoning above, not by the
+  manipulations.
+
+**Two ways to turn signals into a flag.**
+
+- A, rules (the baseline): a paper is flagged when any signal is strictly above its threshold. Each
+  threshold is the same upper quantile of that signal on the training papers. The quantile is the
+  smallest one whose union flags no more than the review budget of the training papers.
+- B, density-based detector (DBSCAN's noise rule, lecture C5): signals standardised with the
+  training papers' mean and spread. A paper's score is its distance to its k-th nearest training
+  paper, k = MinPts = 2 x the number of signals (12 without the meaning signal, 14 with it). For a
+  training paper itself, it is left out of its own neighbours. Epsilon is the budget quantile of the
+  training papers' scores (the k-distance plot). A paper above epsilon is noise and is flagged.
+- Review budget: 10% of unmodified papers. 5% and 20% are reported too.
+
+**Evaluation.**
+
+- Data: all 1,231 papers in `artifacts/pooled/papers.jsonl`. No human score is used, so the final
+  test papers are included. `pooled_eval.py final` is not run and no study result file changes.
+- Folds: five folds of whole committee families, the first repeat of the study's folds
+  (`StratifiedGroupKFold`, seed 20261126, by year), as in the padding test. IDF, the generic cut-off,
+  thresholds, standardisation and the detector are fitted on the training families' unmodified papers.
+- Test papers: each held-out paper unmodified, and under each manipulation of
+  `scripts/padding_test.py`: filler 100, filler 300, keywords 100, resolutions twice, ten fake
+  references, plus one new one, "reworded twice": the resolutions followed by a copy with a fixed,
+  hand-written list of word substitutions and the sentence order reversed. It tests the meaning
+  signal against a paraphrase. Committee statistics are recomputed with the changed paper in place.
+- Reported with 95% family-bootstrap intervals (`pooled_eval.family_interval`, per committee-year
+  rates): the false-flag rate on unmodified held-out papers; the detection rate per manipulation;
+  the share of manipulated papers on which each signal fires; and the undetected gain per
+  manipulation, the held-out gain in `padding.json` times the share missed. The new manipulation's
+  gain is measured with the padding test's own code.
+
+**Decision rules.**
+
+- R5, rules or detector, decided first on the six signals that need no PyTorch: the rules are kept
+  unless the detector's mean detection rate over the six manipulations, at the 10% budget, beats the
+  rules' with a paired interval entirely above zero.
+- R6, lexical or meaning-based repetition, decided second within the variant R5 chose: the meaning
+  signal goes into the tool only if adding it raises the mean detection rate at the 10% budget with
+  a paired interval entirely above zero. It costs PyTorch and a 90 MB model. Otherwise the tool uses
+  the lexical signal and the write-up says what the meaning signal would have added.
+
+**In the tool.**
+
+- The chosen variant is refitted on all 1,231 papers and saved as `models/padding_guard.json`:
+  numbers, the common-word IDF table, thresholds and notes. No paper text and no IDs. If the detector
+  wins, its stored training points are signal vectors only.
+- `grade.py` adds one plain-language flag line for a flagged paper, naming what fired. The API
+  returns it in the existing flags field. Without the guard file, or with fewer than five papers in
+  the committee, the check is skipped and the report says so.
+
+### Padding guard: results
+
+Run after the rules above, with no change to them. Every number is in
+`docs/runs/2026-11-26-pooled-strategy/padding_guard.json`; the write-up is `padding_guard.md` in the
+same folder.
+
+**What was run**
+
+- `scripts/padding_test.py` got the new manipulation, "reworded twice": the resolutions followed by a
+  copy with 38 fixed word swaps and the sentence order reversed. Its gain was measured with the
+  padding test's own code (`--pooled`, output in `artifacts/padding_guard/padding_test`): +23.9
+  percentile points held-out. The five older manipulations came out exactly as in `padding.json`.
+- `scripts/padding_guard_eval.py evaluate`: five family folds over all 1,231 papers. The MiniLM files
+  were found offline, so both signal sets were evaluated: 28,513 unique sentences embedded.
+- No paper was left unchanged by any manipulation. No human score was used. `pooled_eval.py final`
+  was not run, and `padding.json`, `timing.json` and the study's result files have the same Git blob
+  as `HEAD`.
+
+**Results at the 10% budget, six signals without PyTorch**
+
+| | Rules (A) | Detector (B) |
+| --- | ---: | ---: |
+| Unmodified papers flagged | 9.1% [7.0, 11.6] | 8.8% [6.7, 10.9] |
+| 100 words of filler | 98.5% [97.8, 99.1] | 98.8% [98.2, 99.3] |
+| 300 words of filler | 100% | 100% |
+| Keyword stuffing | 100% | 100% |
+| Resolutions pasted twice | 99.9% [99.8, 100] | 99.9% [99.8, 100] |
+| Resolutions reworded twice | 98.7% [98.2, 99.3] | 98.7% [98.2, 99.3] |
+| Ten fake references | 57.1% [52.6, 61.0] | 59.3% [56.0, 62.6] |
+| Mean over the six | 92.4% [91.6, 93.0] | 92.8% [92.2, 93.4] |
+
+- Training papers flagged, averaged over folds: rules 9.7%, detector 10.1%. The budget holds.
+- Which signal fires: repeated sentences on 97% to 100% of filler, stuffing and both repeated
+  resolutions; keyword density on all stuffed papers; reference repetition on 55% of fake-reference
+  papers and nothing else catches them; generic sentences on 6% or fewer of any padding.
+- 5% budget: rules flag 5.4% [3.5, 7.5] of unmodified papers and 19.5% of fake references. 20%: 17.9%
+  [15.2, 20.7] and 90.1%. The repeated-text paddings are caught at every budget.
+
+**Decisions**
+
+- **R5: rules.** Detector minus rules on mean detection: +0.004 [-0.0005, 0.009]. The interval
+  touches zero. At 5% the detector would have won (+0.011 [0.006, 0.017]) and at 20% it lost
+  (-0.004 [-0.007, -0.0001]); 10% was the budget fixed in advance.
+- **R6: lexical.** Within the rules, adding repetition by meaning changed mean detection by -0.014
+  [-0.021, -0.008]. It caught a few more reworded papers (+0.007 [0.003, 0.010]), but a seventh signal
+  under the same budget raises every threshold, and fake-reference detection fell from 57% to 48%.
+  The tool needs no PyTorch.
+
+**Undetected gain (held-out gain times the share missed, rules at 10%)**
+
+- Ten fake references: 4.95 [4.50, 5.47] of 11.55 points.
+- 100 words of filler 0.40 [0.23, 0.57]; reworded twice 0.30 [0.17, 0.44]; pasted twice 0.02;
+  300 words of filler and keyword stuffing 0.
+- The interval carries only the detection uncertainty, not the gain's.
+
+**What the numbers do not show**
+
+- The test filler cycles five sentences, so 100 words repeat one, and repetition is what catches
+  97% of it. Without that, the other signals fire on 26% to 44% of those papers (bounds from the
+  per-signal shares; no new run). Varied filler would mostly pass. The generic-sentence signal does
+  not catch it.
+- "Reworded twice" swaps only common words, so most sentences remain near-copies by word overlap.
+  It did not stress the meaning signal. A full paraphrase was not tested.
+- The attacks are the team's own; real padding, including text written by a language model, may look
+  different. A flag is a reason to look, not proof.
+
+**The tool**
+
+- `models/padding_guard.json`: the rules on the six signals, refitted on all 1,231 papers. Shared
+  quantile 0.977, 9.7% of papers flagged. Thresholds: any near-copy sentence; length z above 2.02;
+  resolutions-share z above 2.33; keyword z above 2.50; generic share above a third; reference
+  repetition above a half. 2,854 common words with their IDF. No text, no IDs.
+- `grade.py` runs the guard after scoring and adds one "Possible padding (check by hand; the rank is
+  not changed): ..." flag naming what fired. The report and the API's new `padding_check` field say
+  whether it ran; it is skipped without the file or with fewer than five graded papers. `/health`
+  reports `padding_guard`. The Dockerfile copies `padding_guard.py` and the guard file.
+- CPU, same settings as `timing.json` (819 papers, 12 threads): the guard adds 0.002 s per paper;
+  the whole path is 0.15 s median, 0.29 s at the 95th percentile, 3.3 s at most
+  (`timing_with_guard.json`). Limit 10 s.
+
+**Tests and records**
+
+- `test_padding_guard.py`, 15 tests: each signal on invented text, the budget for both variants, a
+  pasted-twice and a keyword-stuffed paper flagged in a synthetic committee, the skip messages, the
+  missing meaning signal, ranks and deviations identical with and without the guard, and the saved
+  file holding no text. The whole suite by `python -m unittest discover`: 206 tests, all passed (191
+  without the new file; the 179 counted earlier was presumably a narrower run).
+- Figures 12 (detection), 13 (k-distance plot) and 16 (which rule fires). Figures 14 and 15 had been
+  written meanwhile by the awards work in the same folder, so the third padding figure took 16.
+
+**Deviations from the rules**
+
+- None in the definitions, cut-offs, budget or decision rules. One addition: figure 16 shows the
+  seven-signal rules so the meaning column is visible; the tool's six-signal numbers are in the JSON.
+
+**Still open**
+
+- Nothing is committed.
+- Whether flagged papers are papers the humans graded lower was not checked.
+- Fake references hidden among ten or more real ones, varied filler, and full paraphrases are not
+  caught.
+- On the synthetic sample (`sample/`), 8 of 10 papers in one committee are flagged for repeated
+  sentences, because `make_sample.py` builds papers from shared templates. This says nothing about
+  real papers, but someone trying the sample will see the flag on most papers.
+
+### Padding guard: post-hoc stress test
+
+Added after the pre-registered results above were seen, at the reviewer's request. The reason: the
+pre-registered filler and keyword attacks repeat a sentence (the filler cycles five sentences, the
+keyword text is one sentence pasted three times), and repetition is what the guard caught. A careful
+delegate would not repeat a sentence. This test is not part of R5 or R6, and nothing was changed in
+response: same folds, thresholds, signals, budget and `models/padding_guard.json`.
+
+**What was run**
+
+- Two new manipulations in `scripts/padding_test.py`, kept apart from the pre-registered list and
+  run only with `--post-hoc`: `filler_100_distinct` (about 100 words from eight new bland sentences,
+  none repeated) and `keywords_100_distinct` (about 100 words from five different sentences naming
+  treaties, UN bodies and proposals). No two sentences in either are near-copies (largest word-set
+  Jaccard 0.19 and 0.23; a new test checks it).
+- `scripts/padding_guard_eval.py evaluate --post-hoc`: the six deployed signals, rules (A) at 10% and
+  the detector (B) for reference. Output: `padding_guard_posthoc.json`. Its false-flag rates match the
+  main run exactly, as they should.
+- The default commands were rerun afterwards. `padding_guard.json`, `padding.json`, the padding test's
+  `summary.csv` and `models/padding_guard.json` have the same SHA-256 before and after.
+
+**Results (held-out families, 10% budget)**
+
+| | Gain under M1 | Rules (A) | Detector (B) | Undetected gain (A) |
+| --- | ---: | ---: | ---: | ---: |
+| 100 words of filler, distinct sentences | +27.9 [26.5, 29.1] | 31.9% [27.4, 36.2] | 31.2% [26.6, 36.0] | 19.0 [17.8, 20.2] |
+| 100 words of keywords, distinct sentences | +45.9 [45.1, 46.7] | 100% | 100% | 0 |
+
+- Gains are from the padding test's own code (held-out M1, committee bootstrap as in `padding.json`).
+- Non-repeating filler is caught by length (23%) and resolutions share (11%). Generic sentences fire
+  on 0.2%. At 5% the rules catch 15.8%, at 20% 51.6%.
+- Non-repeating keywords are caught by keyword density alone (99.8%).
+
+**What it means**
+
+- The 98.5% for filler held only because the test filler repeats itself. Non-repeating filler is now
+  the largest undetected gain, about 19 percentile points, ahead of fake references (about 5).
+- Keyword stuffing is caught whether or not it repeats.
+- `padding_guard.md`, the run README, the project README and `docs/decision_case.md` now say so next
+  to the headline rates.
+
+**Checks**
+
+- Whole suite: 207 tests, all passed.
+
+### Award shortlist: rules fixed before any run
+
+Written on 26 November 2026, before `pooled_awards.py` was run on the real papers. No model, feature
+or tool changes in this step; it only measures.
+
+You asked for award selection to be "fixed". The error analysis found that M1's top 3 held the
+chairs' best paper in 52% of development committees against 35% for length, but in 44% against 44%
+on the final test. Before changing anything, three questions need numbers: how good one human is at
+the same task, how the hit rate grows with the size of the shortlist, and whether M3 beats M1 at the
+top of the list.
+
+**Target and metric.**
+
+- The best paper of a committee-year is the paper with the highest human score. If several tie for
+  best, a shortlist holding any of them is a hit.
+- hit@k is the share of committee-years whose best paper is in a method's top k. Reported for
+  k = 1, 3, 5, 8, 10, and for shortlists sized as a share of the committee: 10%, 20%, 30%, 40%, 50%,
+  rounded up to a whole paper. Committees differ a lot in size, so the share version is the main one.
+- When a method ties papers at the edge of its shortlist (word count can tie, and one grader's
+  totals often do), the hit counts as the chance of a hit if those ties were broken at random. A tie
+  is never read as a decision. If k is at least the committee size, the hit is 1.
+
+**Arms (development papers only).**
+
+- Out-of-fold, the study's five family folds and seed, 10 repeats averaged per paper.
+- B0 length only; M1, the deployed ridge on 15 surface features; M3, the rank average of M1 and the
+  MiniLM model, as in the study. No other arm, feature or tuning.
+
+**Human ceiling (2026 development committees).**
+
+- Grade rows filtered as in `pooled_data.join_2026`: all-zero rows and rows outside the rubric range
+  dropped. Only papers kept in the study and with at least three usable grade rows.
+- For each grader in a committee: order that grader's papers by the grader's own total. The best
+  paper is defined from the mean of the other graders' totals on the same papers. The same hit
+  rates are computed for that grader's shortlist, sized on the grader's own number of papers.
+- A grader counts only with at least 5 such papers. Average over graders, then over committees.
+- Like for like: M1 and M3 are scored against the same "other graders' best" target, on the same
+  papers, averaged the same way.
+- The same is reported for the 2026 final-test committees, as part of the final-test check.
+
+**Intervals.** 95% bootstrap over committee families (`pooled_eval.family_interval`, 2,000 resamples,
+seed 20261126), paired for differences.
+
+**Decision rules.**
+
+- R7: M3 is offered for an award shortlist only if hit@top-20% for M3 minus M1 on development has
+  an interval entirely above zero. Otherwise M1 stays.
+- R8: the recommended shortlist size is the smallest share of the committee at which the chosen
+  arm's development hit rate has a lower interval bound of at least 0.80. If no share up to 50%
+  reaches it, the conclusion is that the tool cannot produce a useful award shortlist, and that is
+  what gets reported.
+
+**Final test.** The same numbers for its 9 committee-years, from models fitted on all development
+papers, reported apart as a check. It was already opened; it chooses nothing. `pooled_eval.py final`
+is not run and its results file does not change.
+
+**Known limits, stated in advance.**
+
+- 31 development committee-years is few.
+- The best paper is often decided by a small margin or a tie.
+- Nothing here can be confirmed on an untouched test until the next conference.
+
+### Award shortlist: results
+
+`python pooled_awards.py` (about 90 seconds). Outputs in `docs/runs/2026-11-26-pooled-strategy/`:
+`awards.json`, `awards.md`, figures 14 and 15. Tests: `test_pooled_awards.py` (12). A rerun gave an
+identical `awards.json`. `final_test_results.json`, `papers.jsonl` and `table.csv` have the same
+checksums as before the run.
+
+You asked whether award selection can be fixed. The answer is: not as a top 3, and not by changing
+the model. What the tool can honestly offer is a long shortlist for the chairs to read.
+
+**Development (31 committee-years), hit rate by shortlist share.**
+
+- Top 10%: length 0.37 [0.22, 0.52]; M1 0.61 [0.44, 0.78]; M3 0.68 [0.50, 0.85].
+- Top 20%: length 0.45 [0.31, 0.59]; M1 0.84 [0.72, 0.94]; M3 0.73 [0.58, 0.88].
+- Top 30%: length 0.61; M1 0.87 [0.76, 0.97]; M3 0.90 [0.79, 1.00].
+- Top 40%: length 0.74; M1 0.94 [0.84, 1.00]; M3 0.94 [0.84, 1.00].
+- Top 50%: length 0.87; M1 0.94; M3 0.94. Two committee-years miss even at half the committee.
+- Fixed sizes for M1: top 1 0.32, top 3 0.52 (matches the error analysis), top 5 0.71, top 8 0.90.
+- M1 beats length at every share up to 40% (top 20%: +0.39 [0.24, 0.55]).
+
+**One human grader.** 16 committee-years of 2026 with three graders per paper, 48 graders. Each
+grader's own order is scored against the other two graders' best.
+
+- One grader: top 3 0.51 [0.32, 0.71]; top 10% 0.45; top 20% 0.70 [0.51, 0.88]; top 40% 0.92.
+- Same target, same papers: M1 top 20% 0.73 [0.54, 0.90]; M3 0.67 [0.48, 0.86].
+- M1 minus one grader at top 20%: +0.03 [-0.18, 0.22]. No grader-model difference is clear of
+  zero at any size. The model is about as good as one grader at this task, and neither is good at
+  a top 3.
+
+**Decisions.**
+
+- R7: M3 minus M1 at top 20% = -0.11 [-0.23, -0.01]. Not above zero, so M1 stays. At 10% and 30%
+  the sign flips; this is noise from 31 committees.
+- R8: M1's lower bounds for 10% to 50% are 0.44, 0.72, 0.76, 0.84, 0.84. The recommended
+  shortlist is the top 40% of the committee.
+
+**Final test (9 committee-years, a check only).**
+
+- Top 40%: M1 0.78 [0.33, 1.00]; length 0.78; M3 0.89 [0.57, 1.00]. The list missed in 2 of 9.
+- Top 20%: M1 0.67; length 0.78; M3 0.61. Top 3: M1 0.44; length 0.44; M3 0.28.
+- Three test committees have three or more graders: one grader 0.92 at top 20%, M1 0.75.
+- It does not support anything stronger than "a long list to read".
+
+**Why a top 3 cannot work.**
+
+- No development committee had a tie for best, but the median gap from best to runner-up is 0.21
+  of the committee's spread (1.7 points), and under a quarter in 58% of committees.
+- On the final test the median gap is 0.10, with one tie in 9.
+
+**Limits.** 31 development committee-years is few; one committee moves a rate by about 3 points.
+The human ceiling covers 2026 only and its target uses two graders. The final test was already
+opened, so the 40% rule can only be confirmed at the next conference.
+
+**Next, yours to decide.** Whether the tool should drop its "top 3" framing and mark the top 40% of
+a committee as "read first for awards". No change has been made to the tool.
+
+### Award reading list in the tool
+
+You decided the tool should drop the "top 3" framing and mark a reading list for awards. This step
+changes what the tool shows. It does not change the model, any rank, deviation, grade or flag.
+
+**Why "top 3" was the wrong promise**
+
+- A top 3 asks the tool to name the winner, or nearly. Nobody can do that from one reading: one
+  chair's top 3, checked against the other chairs, held their best paper 51% of the time; M1's top 3
+  held the human best paper in 52% of development committee-years.
+- The best paper usually wins by a small margin (median gap 0.21 of the committee's spread), so
+  close papers swap places between any two readers.
+- The earlier line "no better than length" came from the top 3 on the final test (44% against 44%).
+  It was true for that measure but answered the wrong question.
+
+**What the tool shows now**
+
+- `grade.py`: each ranked paper has `award_reading_list`, true for the top 40% of the ranked papers
+  by rank, rounded up to a whole paper (`AWARD_READING_SHARE = 0.40`, rule R8 in `awards.md`). The
+  rounding is the same as in `pooled_awards.py`. Ranks use the minimum method, so a tie at the edge
+  keeps both papers on the list.
+- The text report has one line: how many papers are on the list, that it is a reading list and not
+  a choice of winner, and the development figure, 94% [84, 100]. Listed papers carry
+  "[award reading list]" on their line. The CSV has the column.
+- A paper that could not be graded is never on the list. When there is one, the report says it has
+  to be read by the chairs anyway.
+- `api.py`: `award_reading_list` on each ranked paper, `award_reading_list_size` and
+  `award_reading_share` in the response, and a paragraph in the docs text.
+- The ranking page marks listed rows with a small grey "award list" tag next to the paper name, and
+  the footnote explains it in one sentence.
+- README, `docs/decision_case.md`, the error analysis and the run README now say: the tool cannot
+  name a winner, and neither can one chair alone; it can cut the award reading to the top 40%. The
+  error analysis keeps its original numbers with a pointer to `awards.md`. The decision case adds the
+  reading list's hit rate as a reported measure for the next conference.
+
+**What was not changed**
+
+- The model (`models/pooled_surface.json`), the ranking logic, the study's result files and
+  `awards.json`. M3 was not brought in: it did not pass R7.
+
+**Checks**
+
+- New tests: list size for committees of 0 to 45 papers (rounding up, including 35, where 0.4 x 35 is
+  not exactly 14 in floating point), ranks, grades, deviations and flags identical with and without
+  the list, a not-graded paper never on it, the report line and CSV column, and the API fields.
+- Whole suite: 210 tests, all passed.
+
+**Still open**
+
+- The 94% rests on 31 development committee-years; the lower bound is 84%. On the final test the
+  list held the best paper in 7 of 9, the same as length. That neither confirms nor contradicts it.
+- It can only be confirmed on untouched data at the next conference.
+- 40% is a long list: about 13 papers in a committee of 31. It saves reading time, not the reading.
+- Padding can push a paper onto the list, as it can push the rank. The padding flag still applies.
+- The number of awards per committee is still to confirm with the secretariat.

@@ -135,7 +135,7 @@ function renderResults() {
     const likely = row.likely_best != null ? (row.likely_best === row.likely_worst ? `${row.likely_best}` : `${row.likely_best}â€“${row.likely_worst}`) : 'â€“';
     const tr = el('tr', {class: 'paper', tabindex: '0', 'aria-expanded': 'false'},
       el('td', {class: 'num rank', text: String(row.rank)}),
-      el('td', {text: row.paper}),
+      el('td', {}, row.paper, row.award_reading_list ? el('span', {class: 'tag award', title: 'On the award reading list', text: 'award list'}) : null),
       el('td', {class: 'num', text: row.grade.toFixed(1)}),
       el('td', {class: 'num', text: likely}),
       settings.content.map(t => el('td', {class: 'num', text: String(row[`${t}_rank`])})),
@@ -154,7 +154,9 @@ function renderResults() {
   $('footnote').textContent = (result.typical_error ? `Likely rank: the ranks a paper could hold if its standing were one typical model error ` +
     `(${result.typical_error.toFixed(1)} points on the total) better or worse. ` : '') +
     'Criterion columns are ranks within this committee (1 is best). Format starts at 5 and loses the grader-fitted penalty ' +
-    'for each failed rule. Ranks hold only within this upload. The dais remains the final grader.';
+    'for each failed rule. Ranks hold only within this upload. ' +
+    `Award list: the top ${Math.round(settings.award_share * 100)}% of the ranked papers, a list for the chairs to read first for awards, not a choice of winner ` +
+    '(it held the best paper in 94% [84, 100] of development committee-years); papers that could not be graded must be read anyway. The dais remains the final grader.';
   $('results').hidden = false;
   $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
@@ -165,7 +167,7 @@ function csvCell(value) {
 }
 
 function download() {
-  const fields = ['rank', 'paper', 'not_graded', 'grade', 'likely_best', 'likely_worst', ...settings.content.map(t => `${t}_rank`),
+  const fields = ['rank', 'paper', 'not_graded', 'grade', 'award_reading_list', 'likely_best', 'likely_worst', ...settings.content.map(t => `${t}_rank`),
     'format_points', 'failed_checks', 'unknown_checks', 'emblem', 'review', 'flags', 'files', 'words'];
   const lines = [fields.join(','), ...result.rows.map(row => fields.map(f => csvCell(f === 'grade' && row.grade != null ? row.grade.toFixed(1) : row[f])).join(','))];
   const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], {type: 'text/csv'}));
