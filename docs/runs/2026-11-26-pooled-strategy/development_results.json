@@ -1,0 +1,582 @@
+{
+  "papers": 960,
+  "committee_years": 31,
+  "families": 23,
+  "papers_by_year": {
+    "2025": 358,
+    "2026": 602
+  },
+  "repeats": 10,
+  "folds": 5,
+  "alphas": [
+    0.1,
+    1,
+    10,
+    100,
+    1000,
+    10000,
+    100000
+  ],
+  "chosen_alpha_counts": {
+    "100": 50
+  },
+  "spearman": {
+    "B0 length only": {
+      "all": {
+        "mean": 0.4404,
+        "low": 0.377,
+        "high": 0.4994,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.3157,
+        "low": 0.1943,
+        "high": 0.4337,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.509,
+        "low": 0.4424,
+        "high": 0.5751,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M1 pooled": {
+      "all": {
+        "mean": 0.5853,
+        "low": 0.5296,
+        "high": 0.6365,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.4768,
+        "low": 0.3686,
+        "high": 0.5637,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.645,
+        "low": 0.5979,
+        "high": 0.6935,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M1 same year only": {
+      "all": {
+        "mean": 0.58,
+        "low": 0.5328,
+        "high": 0.6289,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.4756,
+        "low": 0.403,
+        "high": 0.5459,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6374,
+        "low": 0.5921,
+        "high": 0.6839,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M1 other year only": {
+      "all": {
+        "mean": 0.5744,
+        "low": 0.5157,
+        "high": 0.6261,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.4698,
+        "low": 0.3521,
+        "high": 0.5683,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6319,
+        "low": 0.584,
+        "high": 0.6799,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M2 pooled": {
+      "all": {
+        "mean": 0.5649,
+        "low": 0.509,
+        "high": 0.6218,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.4744,
+        "low": 0.3526,
+        "high": 0.5844,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6147,
+        "low": 0.5426,
+        "high": 0.6745,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M2 same year only": {
+      "all": {
+        "mean": 0.5644,
+        "low": 0.5024,
+        "high": 0.6252,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.4551,
+        "low": 0.3338,
+        "high": 0.5552,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6244,
+        "low": 0.5585,
+        "high": 0.6801,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M2 other year only": {
+      "all": {
+        "mean": 0.5145,
+        "low": 0.4625,
+        "high": 0.5684,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.465,
+        "low": 0.3653,
+        "high": 0.5771,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.5417,
+        "low": 0.4556,
+        "high": 0.6141,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M3 pooled": {
+      "all": {
+        "mean": 0.6171,
+        "low": 0.5646,
+        "high": 0.6678,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.5245,
+        "low": 0.4172,
+        "high": 0.6111,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.668,
+        "low": 0.6149,
+        "high": 0.7201,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M3 same year only": {
+      "all": {
+        "mean": 0.6135,
+        "low": 0.5553,
+        "high": 0.6675,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.5203,
+        "low": 0.4088,
+        "high": 0.61,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6647,
+        "low": 0.6098,
+        "high": 0.7153,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M3 other year only": {
+      "all": {
+        "mean": 0.6004,
+        "low": 0.5497,
+        "high": 0.6505,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.5238,
+        "low": 0.4383,
+        "high": 0.6224,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6425,
+        "low": 0.584,
+        "high": 0.6984,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M1 pooled, centred target": {
+      "all": {
+        "mean": 0.5842,
+        "low": 0.5272,
+        "high": 0.6359,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.4759,
+        "low": 0.3613,
+        "high": 0.5656,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6438,
+        "low": 0.5949,
+        "high": 0.6924,
+        "committee_years": 20,
+        "families": 20
+      }
+    }
+  },
+  "pairwise_agreement": {
+    "B0 length only": {
+      "all": {
+        "mean": 0.6587,
+        "low": 0.6348,
+        "high": 0.6802,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.6147,
+        "low": 0.5701,
+        "high": 0.6579,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6829,
+        "low": 0.6566,
+        "high": 0.711,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M1 pooled": {
+      "all": {
+        "mean": 0.7211,
+        "low": 0.699,
+        "high": 0.741,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.6783,
+        "low": 0.6381,
+        "high": 0.7116,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.7447,
+        "low": 0.7242,
+        "high": 0.7644,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M2 pooled": {
+      "all": {
+        "mean": 0.7108,
+        "low": 0.6893,
+        "high": 0.7336,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.6747,
+        "low": 0.6319,
+        "high": 0.7128,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.7306,
+        "low": 0.7015,
+        "high": 0.7566,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M3 pooled": {
+      "all": {
+        "mean": 0.7314,
+        "low": 0.71,
+        "high": 0.7529,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.6893,
+        "low": 0.6492,
+        "high": 0.7224,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.7546,
+        "low": 0.7325,
+        "high": 0.7762,
+        "committee_years": 20,
+        "families": 20
+      }
+    }
+  },
+  "m1_training_spearman": 0.5983,
+  "differences": {
+    "R1 M1 pooled - B0": {
+      "all": {
+        "mean": 0.1449,
+        "low": 0.1059,
+        "high": 0.1916,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.1611,
+        "low": 0.0838,
+        "high": 0.2367,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.136,
+        "low": 0.0847,
+        "high": 0.186,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "R2 M1 pooled - M1 same year only": {
+      "all": {
+        "mean": 0.0053,
+        "low": -0.0123,
+        "high": 0.0181,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.0012,
+        "low": -0.0448,
+        "high": 0.0275,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.0075,
+        "low": -0.004,
+        "high": 0.0177,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M1 pooled - M1 other year only": {
+      "all": {
+        "mean": 0.0109,
+        "low": 0.0003,
+        "high": 0.0221,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.007,
+        "low": -0.0176,
+        "high": 0.0291,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.013,
+        "low": 0.0027,
+        "high": 0.0238,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M1 other year only - B0": {
+      "all": {
+        "mean": 0.134,
+        "low": 0.0984,
+        "high": 0.1762,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.1541,
+        "low": 0.0792,
+        "high": 0.222,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.1229,
+        "low": 0.0734,
+        "high": 0.1724,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "R4 M1 centred target - M1 z target": {
+      "all": {
+        "mean": -0.0011,
+        "low": -0.0048,
+        "high": 0.0025,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": -0.0009,
+        "low": -0.0095,
+        "high": 0.0056,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": -0.0012,
+        "low": -0.0052,
+        "high": 0.0032,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "R3 M2 pooled - M1 pooled": {
+      "all": {
+        "mean": -0.0204,
+        "low": -0.0609,
+        "high": 0.0252,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": -0.0024,
+        "low": -0.0805,
+        "high": 0.0887,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": -0.0302,
+        "low": -0.0945,
+        "high": 0.0329,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "R3 M3 pooled - M1 pooled": {
+      "all": {
+        "mean": 0.0318,
+        "low": 0.0066,
+        "high": 0.0586,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.0477,
+        "low": 0.0078,
+        "high": 0.0943,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.023,
+        "low": -0.0175,
+        "high": 0.0619,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M2 pooled - M2 same year only": {
+      "all": {
+        "mean": 0.0006,
+        "low": -0.0231,
+        "high": 0.0235,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.0192,
+        "low": -0.0127,
+        "high": 0.0591,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": -0.0097,
+        "low": -0.0423,
+        "high": 0.0187,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M3 other year only - M1 other year only": {
+      "all": {
+        "mean": 0.026,
+        "low": -0.0032,
+        "high": 0.0547,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.0541,
+        "low": -0.0035,
+        "high": 0.1198,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.0106,
+        "low": -0.0266,
+        "high": 0.0441,
+        "committee_years": 20,
+        "families": 20
+      }
+    }
+  }
+}
