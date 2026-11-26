@@ -1,0 +1,276 @@
+{
+  "papers": {
+    "2025": 358,
+    "2026": 602
+  },
+  "committee_years": {
+    "2025": 11,
+    "2026": 20
+  },
+  "label": {
+    "2025": {
+      "committee_median_min": 53.0,
+      "committee_median_max": 84.5,
+      "committee_spread_min": 6.1,
+      "committee_spread_max": 18.6,
+      "share_of_papers_with_a_tied_score": 0.265
+    },
+    "2026": {
+      "committee_median_min": 55.8,
+      "committee_median_max": 87.4,
+      "committee_spread_min": 3.6,
+      "committee_spread_max": 16.4,
+      "share_of_papers_with_a_tied_score": 0.186
+    }
+  },
+  "text": {
+    "2025": {
+      "median_words": 479,
+      "p5_words": 356,
+      "p95_words": 580,
+      "length_outliers_beyond_3_spreads": 4,
+      "text_from_pdf": 4,
+      "section_methods": {
+        "ordered_paragraphs": 316,
+        "ordered_cues": 42
+      },
+      "share_sections_unresolved": 0.0,
+      "share_no_reference_list": 0.017,
+      "quality_flags": {
+        "broken_characters": 1,
+        "word_pdf_mismatch": 2,
+        "word_missing": 4,
+        "pdf_missing": 3
+      }
+    },
+    "2026": {
+      "median_words": 488,
+      "p5_words": 358,
+      "p95_words": 591,
+      "length_outliers_beyond_3_spreads": 4,
+      "text_from_pdf": 6,
+      "section_methods": {
+        "ordered_paragraphs": 577,
+        "ordered_cues": 25
+      },
+      "share_sections_unresolved": 0.0,
+      "share_no_reference_list": 0.002,
+      "quality_flags": {
+        "word_missing": 3,
+        "pdf_missing": 1,
+        "broken_characters": 1,
+        "word_pdf_mismatch": 3,
+        "word_KeyError": 2,
+        "word_BadZipFile": 1
+      }
+    }
+  },
+  "missing_feature_values": {},
+  "year_shift_in_spreads": {
+    "words_resolutions": -0.78,
+    "proposal_mentions": -0.56,
+    "reference_url_count": -0.33,
+    "mean_word_length": -0.28,
+    "reference_word_count": -0.28,
+    "un_body_mentions": -0.27,
+    "reference_entries": -0.27,
+    "sentence_count": -0.23,
+    "word_count": -0.03,
+    "treaty_mentions": 0.0,
+    "words_international": 0.12,
+    "lexical_diversity": 0.2,
+    "words_national": 0.25,
+    "digit_count": 0.29,
+    "words_introduction": 1.2
+  },
+  "can_a_classifier_tell_the_year": {
+    "note": "Area under the ROC curve; 0.5 means the years cannot be told apart, 1.0 means always.",
+    "raw_features": 0.855,
+    "features_centred_within_committee": 0.338
+  },
+  "04_pca_raw": {
+    "variance_explained": [
+      0.226,
+      0.137,
+      0.101,
+      0.071,
+      0.067
+    ],
+    "components_for_90_percent": 11,
+    "largest_loadings_component_1": {
+      "word_count": 0.49,
+      "lexical_diversity": 0.41,
+      "words_resolutions": 0.33,
+      "digit_count": 0.33,
+      "reference_word_count": 0.3
+    }
+  },
+  "05_pca_centred": {
+    "variance_explained": [
+      0.234,
+      0.112,
+      0.105,
+      0.071,
+      0.067
+    ],
+    "components_for_90_percent": 11,
+    "largest_loadings_component_1": {
+      "word_count": 0.48,
+      "lexical_diversity": 0.41,
+      "words_resolutions": 0.35,
+      "digit_count": 0.34,
+      "reference_word_count": 0.29
+    }
+  },
+  "correlation_with_word_count": {
+    "words_introduction": 0.23,
+    "words_national": 0.47,
+    "words_international": 0.45,
+    "words_resolutions": 0.7,
+    "sentence_count": 0.38,
+    "mean_word_length": -0.33,
+    "lexical_diversity": 0.66,
+    "digit_count": 0.43,
+    "treaty_mentions": 0.1,
+    "un_body_mentions": 0.17,
+    "proposal_mentions": 0.27,
+    "reference_word_count": 0.3,
+    "reference_url_count": 0.08,
+    "reference_entries": -0.02
+  },
+  "feature_vs_score": {
+    "2025": {
+      "word_count": {
+        "raw": 0.316,
+        "beyond_length": null
+      },
+      "lexical_diversity": {
+        "raw": 0.317,
+        "beyond_length": 0.198
+      },
+      "words_resolutions": {
+        "raw": 0.253,
+        "beyond_length": 0.064
+      },
+      "proposal_mentions": {
+        "raw": 0.368,
+        "beyond_length": 0.331
+      },
+      "reference_word_count": {
+        "raw": 0.302,
+        "beyond_length": 0.2
+      },
+      "digit_count": {
+        "raw": 0.28,
+        "beyond_length": 0.161
+      },
+      "reference_entries": {
+        "raw": 0.271,
+        "beyond_length": 0.17
+      },
+      "sentence_count": {
+        "raw": 0.164,
+        "beyond_length": 0.08
+      },
+      "words_international": {
+        "raw": 0.27,
+        "beyond_length": 0.114
+      },
+      "words_national": {
+        "raw": 0.194,
+        "beyond_length": 0.017
+      },
+      "reference_url_count": {
+        "raw": 0.071,
+        "beyond_length": 0.01
+      },
+      "treaty_mentions": {
+        "raw": -0.029,
+        "beyond_length": 0.038
+      },
+      "mean_word_length": {
+        "raw": 0.115,
+        "beyond_length": 0.221
+      },
+      "words_introduction": {
+        "raw": 0.03,
+        "beyond_length": -0.118
+      },
+      "un_body_mentions": {
+        "raw": -0.033,
+        "beyond_length": -0.074
+      }
+    },
+    "2026": {
+      "word_count": {
+        "raw": 0.509,
+        "beyond_length": null
+      },
+      "lexical_diversity": {
+        "raw": 0.507,
+        "beyond_length": 0.214
+      },
+      "words_resolutions": {
+        "raw": 0.521,
+        "beyond_length": 0.147
+      },
+      "proposal_mentions": {
+        "raw": 0.387,
+        "beyond_length": 0.21
+      },
+      "reference_word_count": {
+        "raw": 0.392,
+        "beyond_length": 0.194
+      },
+      "digit_count": {
+        "raw": 0.319,
+        "beyond_length": 0.093
+      },
+      "reference_entries": {
+        "raw": 0.293,
+        "beyond_length": 0.201
+      },
+      "sentence_count": {
+        "raw": 0.256,
+        "beyond_length": 0.041
+      },
+      "words_international": {
+        "raw": 0.098,
+        "beyond_length": -0.125
+      },
+      "words_national": {
+        "raw": 0.124,
+        "beyond_length": -0.11
+      },
+      "reference_url_count": {
+        "raw": 0.136,
+        "beyond_length": 0.076
+      },
+      "treaty_mentions": {
+        "raw": 0.2,
+        "beyond_length": -0.025
+      },
+      "mean_word_length": {
+        "raw": 0.044,
+        "beyond_length": 0.232
+      },
+      "words_introduction": {
+        "raw": 0.004,
+        "beyond_length": -0.067
+      },
+      "un_body_mentions": {
+        "raw": 0.058,
+        "beyond_length": -0.07
+      }
+    }
+  },
+  "graders_2026": {
+    "papers_by_number_of_graders": {
+      "3": 473,
+      "1": 3,
+      "2": 126
+    },
+    "median_gap_between_graders": 13.0,
+    "share_with_gap_of_28_or_more": 0.075
+  }
+}

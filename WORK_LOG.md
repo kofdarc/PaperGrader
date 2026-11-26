@@ -1524,3 +1524,807 @@ use `INTRO`, `NAT`, `INTL` and `RES`. Both workbooks were regenerated before any
 saved in them: the sentences and their order are unchanged, and all 1,107 IDs (221 in John's) are
 unique. `sentences_ai_review.csv` still holds the old IDs; join it on its Excel row or sentence
 hash, which did not change.
+
+## 21–25 November 2026
+
+This round was review and planning. No model was retrained and no result was recomputed. The
+only code change is the upload fix below.
+
+### Instructor-style review
+
+You asked for a critique of the whole project as a course instructor would give it.
+`docs/instructor_review.md`, with a PDF copy, checks the project against the EECE 490 lectures
+and the course project announcement. It was updated to `main` at `f9dff19` before it was pushed
+as `bb7d760`. Its main points:
+
+- **The model is mostly a length meter.** Word count alone ranks papers at 0.524; the 15 surface
+  features reach 0.648. The padding test confirms it.
+- **The evaluated system is not the deployed one.** The panel benchmark puts the model on the
+  replaced grader's own mean and spread. `grade.py` instead places ranks on a fixed normal curve.
+- **The panel test covers the two-grader case.** With three graders and one held out as the
+  reference, it compares two humans with one human plus the model. The decision case recommends
+  the three-grader case, which is supported only by extrapolation.
+- **The obvious policy baseline is missing:** a third human only when the first two disagree.
+- **Four Path A deliverables are missing:** a Dockerized API, committed experiment records, the
+  trained model and a record of each member's contribution. The CPU constraint is met.
+- **The README still says no paper text leaves the machine,** although the research sent text to
+  Gemini, Claude and Codex.
+
+Its priorities: build the missing deliverables first, then add a padding guard and decide between
+ridge and the nested blend with a written rule.
+
+### Local copy synced
+
+One local copy of `main` was 21 commits behind and held 14 staged files from an earlier session.
+Thirteen were older versions of files already on `main`. The one change found nowhere else was a
+fix in `grade_app.py`: a failed upload left a half-written file in the batch folder, which would
+be graded as a paper and block re-adding the same file. The copy was brought up to `main`, the
+fix was re-applied with its test, and it was pushed as `d6260e7`. Its two upload tests pass and
+fail without the fix. The full suite was not run, because that machine has no `scipy`.
+
+### Naming the features
+
+"Hand-crafted features" is standard terminology, but it says who chose the features, not what
+they measure. All 15 are counts and ratios that do not read meaning: section lengths, sentences,
+word length, lexical diversity, and keyword and reference counts. The essay-scoring literature
+calls these **surface features**, which also explains the padding result. Proposed use: introduce
+them once as "hand-crafted surface features" and call the model the surface-feature ridge model.
+Code identifiers stay as they are, so saved runs still load.
+
+### What the feature weights can and cannot show
+
+The largest weights on the total are resolutions length, lexical diversity, word count, mean
+word length, proposal wording and bibliography length. These weights are not a measure of each
+feature's importance:
+
+- Word count is the exact sum of the four section word counts, and several other features grow
+  with length. When features overlap like this, ridge spreads the weight among them fairly
+  arbitrarily.
+- Root type-token ratio still grows with paper length.
+- The rho-explorer notebook has single-feature and drop-one-feature experiments, but their results
+  were never written up.
+
+Three analyses would answer which features matter beyond length: correlation after removing the
+length part of each feature within committee, dropping whole feature families on the same folds,
+and the paired interval for hand-crafted minus length only, which is still missing. None has been
+run yet.
+
+### Unsupervised add-on (paused)
+
+You asked whether clustering or other unsupervised learning fits. The useful place is detecting
+padded or copied papers, which nobody has labelled. Clustering graders or committees was ruled
+out because 69 graders and 24 committees are too few points. PCA before ridge was ruled out
+because ridge already handles many dimensions, and C5.1 shows PCA can discard a rare signal.
+
+Your proposed signals:
+
+- **Repetition within a paper, by meaning.** A sentence-embedding check also catches exact copies,
+  and the padding test did include a pasted section.
+- **Length well above the committee's other papers.**
+
+What is still open:
+
+- These are hand-set rules. They are not unsupervised learning in the C5 sense, but they are the
+  baseline that any learned detector would have to beat.
+- Keyword stuffing and modest filler (100 words already gives +28 percentile points) slip past
+  both signals.
+- The length threshold (z-score, IQR or a fixed number per committee) is not chosen.
+
+The design is paused while the training strategy was decided.
+
+### Grader disagreement
+
+You asked whether removing papers or committees where graders disagree would improve the model.
+
+- **Removing them from the training data** can help, because those labels are noisier.
+- **Removing them from the test data** only raises the reported score. The deployed tool will
+  still meet those papers, so the score would no longer describe real use.
+- **A middle option** is to keep those papers and give them less weight in training, using the
+  per-paper weights the code already supports.
+- **Dropping whole committees is riskier.** There are only 24, the low-agreement ones are
+  particular topics, and low agreement goes with narrow grade spreads, not with wrong grades.
+
+Before any filtering, the papers where one grader gave 0 for a whole criterion should be checked.
+They are four of the five largest errors, and the zeros may be unfinished grading rather than
+judgments. No filtering was applied.
+
+### The 2025 data
+
+The grades are in the conference app repository, `data/2025/grades.json`: 16 committees (FJCC EU
+and MENA combined), 593 graded delegations, one published position-paper score and rank each, plus
+best-delegate and diplomacy scores. There are no per-grader or per-criterion marks. 59 scores are
+0; whether these mean "no paper submitted" is not yet confirmed. Committee medians run from 49
+(UNESCO) to 88 (GA4), so leniency differs across committees, as in 2026.
+
+The papers are in a shared Drive folder as 17 committee zips. The app repository's 2025 import
+notes say the zips differ from the final papers in `pos-papers/final`. Another session found that
+the HRC 1 and HRC 2 zips match `final` except one HRC 2 paper with no grade row, so earlier HRC
+results stand. All 16 committees were already scored from `final` on 7 November with
+`beymun2025_all.py`, which is not on GitHub. 2025 has therefore been looked at once with the
+current model, and it cannot be an untouched test for any model changed afterwards.
+
+### Other conferences
+
+You asked whether other MUN conferences could use the tool, or whether it is better to "overfit"
+to this one. Overfitting means learning noise and is never the goal. Specialising to one
+conference series is a legitimate choice. A claim that the tool works at other conferences needs
+data from a conference with a different guide and rubric. It also needs checking whether BEYMUN
+2025 and AUBMUNC 2026 count as different conferences or one series, since the 2025 data sits in
+the same app. Several parts are tied to this conference's guide: the four-section splitter, the
+format rules, and a model whose largest weights are on length, which depends on page limits.
+Proposed position: specialise the model, make the system portable (a new conference supplies its
+guide settings and grades a few committees to check the model), and state the limit.
+
+### New training strategy: pool 2025 and 2026 (chosen, not implemented)
+
+You decided to train on the 2025 papers as well, not keep them only as a test. The plan, confirmed
+on 25 November:
+
+- **Data:** about 1,200 papers in 40 committee-years (683 from 2026, about 534 graded above 0 from
+  2025). GA6 2025 and GA6 2026 are separate groups.
+- **Target:** the total only, as a z-score within each committee-year. 2025 has no criterion marks.
+  The z-score removes committee leniency and the different scales between years. Criterion ranks
+  stay on 2026-only models, or are dropped, since the reused total does nearly as well.
+- **Text:** the same pipeline for 2025, checking how many papers land in the manual-check queue.
+  Papers come from `pos-papers/final`, not the zips.
+- **EDA first:** compare paper length, feature distributions and label spread between years
+  before modelling.
+- **Evaluation:** five folds of whole committee-years, repeated, penalty chosen inside the
+  training committees. Results reported per year and overall. Compared with length only and the
+  current 2026-only model on the same folds, with paired intervals.
+- **Cross-year check:** train on 2026 and test on 2025, then the reverse.
+- **Zeros:** drop a zero when the delegation has no paper in `final`; check by hand any zero that
+  has a paper.
+- **Year weight:** start equal; try down-weighting 2025 inside the training folds only.
+- **Same-name committees:** if GA6, ECOSOC and the others had the same topic in both years, keep
+  each pair in the same fold.
+- **Untouched test:** the next conference. Freeze the pooled model and its rules before its papers
+  arrive.
+
+Trade-offs:
+
+- **More committees** make comparisons sharper. The 24-committee limit on detecting small gains
+  shrinks.
+- **Criterion predictions** gain nothing from 2025.
+- **Mixed label types add noise.** Per-year reporting and the cross-year check show whether that
+  hurts.
+- **Pooling does not fix padding.** The same features still reward length; the padding guard is a
+  separate decision.
+- **No untouched test this year.** The 2025 data was already looked at, and pooling uses it for
+  training.
+
+The code has to run on the machine that holds both years' papers.
+
+## 26 November 2026
+
+Both years' papers are now on one machine under `data/`. You asked for the whole training strategy
+to be re-evaluated in the order of the course (C1 to C7), criticised now, fixed, and criticised
+again. This entry is the first critique. No model was trained and no code was changed.
+
+### What was checked
+
+A read-only count of the files and grades on disk, using plain Python. This machine has no NumPy,
+SciPy, scikit-learn or PyMuPDF and no `.venv`, so nothing in the repository can run here yet.
+
+**2026**
+
+- The raw export has 739 graded papers. 25 belong to "Fake Committee - Testing", leaving 714 in 24
+  committees. 713 of them have a paper on disk; one ESCWA paper does not.
+- 819 delegates submitted a paper. The 106 without grades are explained: 103 were rejected in the
+  audit and 3 have no audit row. Eight graded papers also carry a rejected status.
+- 20 grade rows are all zero and 78 have at least one zero criterion.
+- One paper in ten has graders 28 or more points apart, as the README says.
+- The earlier results used 692 and then 683 papers from the prepared dataset with hand-corrected
+  sections. That dataset is not on this machine.
+
+**2025**
+
+- 593 grade rows and 593 paper folders, but they are not the same 593. Joining by committee and
+  country name matches 563. About 16 more fail only on spelling or abbreviation (UAE, UK, USA,
+  "Alghanistan", "Phillipines", airline names). About 14 on each side have no counterpart.
+- 49 of the 59 zero scores belong to delegations that did submit a paper. Their files are the same
+  size as scored papers (median 171 KB in both groups). A zero is therefore unlikely to mean a bad
+  paper. The plan's zero rule (drop a zero only when there is no paper) would have removed 10 and
+  left 49 for a hand check.
+- Usable 2025 papers: 514 by exact match with a score above zero, about 530 after fixing names.
+- Within-committee spread of the published score runs from 5.7 (GA4) to 24.4 (HSSC). The lowest
+  non-zero scores are 4.3, 11 and 12. Whether the published score includes penalties is not known.
+- Seven committee names appear in both years (CCPCJ, UNICEF, ECOSOC, UNESCO, UNEP, GA6, WHO) and 93
+  countries appear in both.
+
+### First critique, in course order
+
+- **C1, framing.** The claim being tested is not written down. "Rank papers in a committee of a
+  future conference" needs evidence across years; the 25 November plan's headline was pooled folds,
+  which mix years. Nothing is fixed in advance: metric, comparison rule and exclusions.
+- **C2, data.** The 2025 join was assumed, not checked. The zero rule covered 10 of 59 cases. The
+  two years have different labels (corrected mean of 2 to 4 graders against one published number of
+  unknown make-up). 2026 results rest on hand-corrected sections that deployment does not have and
+  2025 does not have. No test set is set aside, and the course puts the split first.
+- **C3, EDA.** There is none for text features against the target, and none comparing the years.
+  Word count is the exact sum of four other features, so the weights cannot be read.
+- **C4, models.** The model is mostly a length meter (length alone 0.524, 15 features 0.648) and
+  pooling adds more data of the same kind. The paired interval for model minus length was never
+  reported. Ridge, folds and the solver are hand-written, which is hard to defend in questions.
+- **C5, unsupervised.** Optional. The padding detector is still an open design. A two-dimensional
+  PCA picture of the features by year would be a cheap check for a shift between years.
+- **C6, testing.** Z-scoring the label within a committee gives a committee with almost no grade
+  spread the same pull as one with a wide spread, which amplifies noise. The year weight is a
+  tuning knob with two data points. "Same topic in one fold" depends on topics nobody has listed.
+  Countries recur across folds. Train against validation scores were never compared.
+- **C7, deep learning.** Frozen MiniLM embeddings are transfer learning in the course's sense and
+  were the one alternative that showed a gain. The pooled set is the fairer place to test them.
+  Fine-tuning or training a network on about 1,240 papers is not justified.
+
+**Verdict on pooling:** probably right for the deployed model, but unproven. The question "does
+adding the other year help on committees the model has not seen" has to be answered by a paired
+comparison on the same held-out committees, and by training on one year and testing on the other.
+
+### Proposed fixes (awaiting your go-ahead)
+
+1. Write the claim, metric, comparison rule and exclusions before any modelling.
+2. One prepared table for both years, with a name-alias table for 2025, an exclusion log with a
+   reason per paper, and the same automatic text pipeline for both years.
+3. Set aside about one fifth of the committee-years as a final test before any EDA, drawn with a
+   fixed seed.
+4. EDA on the development part only: sizes, missing text, label and feature distributions by
+   committee and year, correlations, feature against target within committee, PCA by year.
+5. Baselines and models with scikit-learn pipelines: length only, surface-feature ridge, and
+   frozen MiniLM as the one alternative.
+6. Three evaluations on the development part: pooled grouped folds, each year alone, and one year
+   to the other. Paired intervals for model minus length and pooled minus single year.
+7. Open the final test once, then write the second critique.
+
+Three choices are yours: whether to set aside a final test now, what to do with the 49 zeros that
+have a paper, and whether to rebuild 2026 from the raw files here or wait for the prepared dataset.
+
+### Your decisions
+
+You approved the fix list with the three recommended choices: set aside a final test now, exclude
+the 49 zero scores that have a paper, and rebuild 2026 from the raw files on this machine.
+
+### Rules fixed before any modelling
+
+Written before any paper text was extracted and before any model was fitted. The file is not yet
+committed, so the only proof of the order is this log.
+
+**Claim.** A model trained on past conferences ranks the position papers of a committee it has
+never seen better than paper length alone does.
+
+**Unit and metric.**
+
+- The unit is a committee-year: one committee at one conference (up to 40).
+- Main metric: Spearman rank correlation between the model's order and the human score, computed
+  inside each committee-year and averaged with every committee-year counting once.
+- Second metric: pairwise order agreement, the share of paper pairs in a committee that the model
+  orders the same way as the humans (ties in the human score left out).
+- Training scores are reported beside validation scores.
+
+**Labels.**
+
+- 2026: the mean of the graders' totals (sum of the five criteria, before any penalty), after
+  dropping grade rows that are all zero. The grader-offset correction is not used: it changed ranks
+  by less than 0.001 and it does not exist for 2025.
+- 2025: the published position-paper score.
+- Main target: the z-score of the label within its committee-year, as chosen on 25 November.
+- Sensitivity arm: the label centred within its committee-year but left in points. This tests the
+  critique that z-scores amplify noise in committees with little spread. The z-score stays unless
+  the centred target is better with an interval entirely above zero.
+
+**Exclusions, each logged with a reason.**
+
+- 2026: the test committee; papers with no file; papers with no grade row left; papers the audit
+  rejected.
+- 2025: scores of zero; delegations whose grade and paper cannot be matched after a hand-written
+  alias table that fixes only spelling and abbreviations. Ambiguous names (Congo against Democratic
+  Republic of the Congo) are not matched.
+- Both years: papers with fewer than 100 words of extracted text; committee-years left with fewer
+  than five papers.
+
+**Text and features.**
+
+- One automatic pipeline for both years: Word text first, PDF text if the Word text is under 50
+  words, then the existing automatic section splitter. No hand corrections.
+- The 15 existing surface features, centred within the committee-year. Centring uses the papers of
+  the committee being ranked, which is how the tool is used: it always sees a whole committee.
+- Scaling and the ridge penalty are fitted on training committees only.
+
+**Models.**
+
+- B0, no learning: rank by word count, longer is better.
+- M1: ridge on the 15 surface features.
+- M2: ridge on frozen MiniLM section embeddings plus the surface features.
+- M3: the average of M1 and M2 after each is put on a rank scale within the committee. The weight
+  is fixed at one half.
+- The year weight is fixed at equal. No other arm will be added after results are seen.
+
+**Splits.**
+
+- Committees are grouped into families by name, so the same committee in both years, and the I and
+  II sessions of one committee, always sit on the same side of a split.
+- Final test: about one fifth of the families, drawn with seed 20261126 before any text is read.
+  If the draw leaves either year with fewer than two test committee-years, the seed goes up by one
+  until it does not.
+- Development: five folds of whole families, repeated ten times. The ridge penalty is chosen by
+  folds inside the training families.
+
+**Three evaluations on the development part.**
+
+1. Pooled: train on both years, test on held-out families.
+2. Same year only: the same folds, but the training papers come only from the test committee's
+   year.
+3. Cross-year: train on all of one year, test on the other, in both directions.
+
+Differences are reported as paired 95% intervals from a bootstrap over families, 2,000 resamples.
+
+**Decision rules.**
+
+- R1, is learning justified: M1 is kept only if M1 minus B0 has an interval entirely above zero.
+- R2, pool or not: both years are used unless pooled minus same-year-only has an interval entirely
+  below zero for either year. The burden is on showing harm, because the model is meant for a
+  future year and a second year is the only evidence of that.
+- R3, complexity: M2 or M3 replaces M1 only if its interval against M1 is entirely above zero.
+- R4, target: stated under Labels.
+
+**Final test.** Opened once, after the model, target and rules above are frozen. It reports the
+chosen model, M1 and B0, trained on the whole development part. Whatever it shows is reported.
+
+**Known limits, stated in advance.**
+
+- The final test is untouched by this study, not pristine. The 2026 committees were used in the
+  earlier experiments that produced the 15 features, and all of 2025 was scored once on 7 November
+  by the earlier model.
+- The course teaches significance tests for classifiers only. A paired bootstrap interval is used
+  here for the same purpose: not claiming a difference the data cannot support.
+
+### Data after the rules
+
+All outputs for this run are in `docs/runs/2026-11-26-pooled-strategy/`; its README has the table
+of results and the commands. Intermediate files are in `artifacts/pooled/`.
+
+- 1,231 papers kept: 528 from 2025 and 703 from 2026, in 40 committee-years and 29 families.
+- Excluded, each with a reason in `artifacts/pooled/exclusions.csv`: 2025, 49 zero scores, 16 grades
+  with no paper, 16 papers with no grade; 2026, 25 test-committee papers, 7 audit rejections, 2 with
+  no usable grade row, 1 with no file, 1 with too little text.
+- The final-test draw (seed 20261126, first try) took 6 families: 9 committee-years, 271 papers.
+  That left 960 development papers (358 from 2025, 602 from 2026) in 31 committee-years and 23 families.
+- 18 papers needed the PDF text. Every paper got sections from the automatic splitter.
+
+### EDA (development part only)
+
+- Paper length is the same in both years (median 479 and 488 words). Length tracks the score less
+  in 2025 (Spearman 0.32 within committee) than in 2026 (0.51).
+- On raw features a classifier tells the years apart well (AUC 0.86). After centring within the
+  committee it cannot (0.34). The shift between years is mostly a per-committee offset, which the
+  centring removes.
+- Several features add to length inside a committee, most clearly proposal mentions, lexical
+  diversity and reference length.
+- 27% of 2025 papers share their score with another paper in the committee, against 19% in 2026.
+
+### Development results
+
+Spearman, 5 folds of whole families repeated 10 times. The ridge penalty was 100 in all 50 fits.
+
+- B0 0.440 [0.377, 0.499]; M1 0.585 [0.530, 0.637]; M2 0.565 [0.509, 0.622]; M3 0.617 [0.565, 0.668].
+- M1 training score 0.598 against 0.585 on validation. No sign of overfitting.
+- **R1:** M1 - B0 = +0.145 [0.106, 0.192]. Learning is justified.
+- **R2:** pooled - same year only = +0.005 [-0.012, 0.018]; 2025 +0.001 [-0.045, 0.028]; 2026
+  +0.008 [-0.004, 0.018]. No harm shown, so both years are used. Pooling also does not clearly help.
+- **Cross-year:** M1 trained only on the other year still beats length by +0.134 [0.098, 0.176].
+  What the model learns carries from one conference to the next.
+- **R3:** M2 - M1 = -0.020 [-0.061, 0.025], so M2 failed. M3 - M1 = +0.032 [0.007, 0.059], so M3 was
+  chosen. In development the gain came mostly from 2025 (+0.048 [0.008, 0.094]), not 2026 (+0.023 [-0.018, 0.062]).
+- **R4:** centred target - z target = -0.001 [-0.005, 0.003]. The z-score stays.
+
+### Final test
+
+Opened once with M3, trained on all 960 development papers. 271 papers, 9 committee-years, 6
+families. Numbers from `final_test_results.json`.
+
+- B0 0.491 [0.383, 0.582]; M1 0.607 [0.487, 0.704]; M3 0.638 [0.537, 0.727].
+- M3 - B0 = +0.147 [0.086, 0.209].
+- M3 - M1 = +0.031 [0.003, 0.066] overall; 2025 -0.006 [-0.019, 0.014]; 2026 +0.078 [0.025, 0.130].
+- By year, M3 scores 0.583 [0.414, 0.697] in 2025 and 0.708 [0.637, 0.779] in 2026.
+- A second run is refused by the script.
+
+### Second critique
+
+**What improved since the first critique**
+
+- The join is checked and every excluded paper has a logged reason.
+- A final test exists, and it was drawn before any text was read.
+- Both years go through one automatic pipeline with no hand corrections. That is the condition the
+  tool is used in.
+- Standard scikit-learn pipelines replaced the hand-written ridge and folds for this study, and nine
+  tests cover the new code.
+- The model-minus-length interval, missing until now, is reported.
+- The pooling question has an answer backed by a paired comparison.
+- One criticism was wrong: z-scoring the label instead of centring it made no difference. It was
+  tested, not assumed, and the z-score stays.
+
+**What the final test adds**
+
+- **The final test agrees with development.** M3 scores 0.638 against 0.617 in development. Its gain
+  over length is +0.147, against +0.145 for M1 in development. The development estimate was not
+  optimistic.
+- **M3's gain over M1 holds, but only just and only in one year.** Overall it is +0.031 with a lower
+  bound of 0.003, just above zero. All of it comes from the 2026 committees (+0.078). In 2025 the
+  embeddings add nothing (-0.006). In development it was the other way round (larger in 2025).
+  Which year benefits is therefore not stable. The honest reading is a small gain whose size is
+  uncertain.
+- **"2025 is much harder" is weaker than development suggested.** The 2025 test committees score
+  0.583, well above the 0.524 that M3 got on 2025 in development. Committees differ a lot from one
+  another. Per committee-year, M3 runs from 0.393 (2025 GA Sixth Committee) to 0.785 (2025
+  Historical Supreme Soviet Council). The committee matters more than the year.
+- **The test is small.** Nine committee-years in six families give wide intervals: M3 [0.537, 0.727].
+  Quote the interval with every number.
+- **The test is now used.** Any later change to the model (features, weights, a new arm) has no
+  untouched test until the next conference. Development folds can still compare variants, but
+  they cannot confirm one.
+- **The limits stated in advance still apply.** The 2026 test committees were seen in the earlier
+  experiments that produced the 15 features, so the test is untouched by this study, not pristine.
+
+**Still weak, or newly visible**
+
+- **Pooling does no harm but gives no measurable gain** (+0.005 [-0.012, 0.018]). What 2025 adds is
+  evidence, not accuracy: a model trained on one year ranks the other year almost as well as a
+  same-year model (0.574 against 0.580).
+- **It is still mostly a length meter.** The model adds about 0.15 to length alone, and every
+  feature is still a count. Nothing here changes the padding result.
+- **Deploying M3 has a cost.** It needs a 90 MB model and PyTorch, its gain over M1 is small and
+  uncertain, and the 10-second CPU limit has to be measured again. Keeping M1 in the tool and
+  reporting M3 as the study result is a defensible choice; it is yours to make.
+- **Fewer independent units than it looks.** 23 families in development, 11 committee-years for
+  2025 there, and 9 committee-years in 6 families in the final test.
+- **"Every paper got sections" does not mean the sections are right.** Almost no paper has
+  headings, so sections come from paragraph order and wording. No 2025 split was checked by a
+  person, and 2025 needed the wording fallback more often (63 of 528 against 28 of 703).
+- **The 2025 label is still undefined.** Whether the published score includes penalties is not
+  known, and the meaning of a zero is not confirmed with the secretariat.
+- **The years differ before centring.** A classifier tells them apart from raw features (0.86).
+  Centring within the committee removes that, which is why the tool must always be given a whole
+  committee and never a single paper.
+- **Not examined:** the 93 countries that appear in both years, subgroup fairness, and grader
+  disagreement as a training weight.
+- **The deployed tool is unchanged.** `final_model.py` and `grade.py` still use the old 2026-only
+  model, the README still quotes numbers from the old 692-paper dataset, and there is no Dockerfile.
+- **Nothing is committed.** The order "rules first, results after" is shown only by this log.
+- **The padding detector (C5) is still an open design.** PCA was used only to look at the data.
+
+**Next, in order:** commit this state; decide between M1 and M3 for the tool and retrain it on both
+years; measure CPU time again; rerun the padding test on the new model; ask the secretariat about
+zeros and penalties in 2025; build the Docker image.
+
+### Who did what
+
+- You set the goal (re-evaluate the training strategy in course order, critique, fix, critique again)
+  and approved the fix list and the three choices.
+- The reviewing agent wrote the rules above and the first versions of `pooled_data.py`,
+  `pooled_eda.py`, `pooled_eval.py` and `test_pooled.py`.
+- At your request, to save tokens, an Opus 5.5 agent at medium effort ran the pipeline: the join,
+  the extraction, the embeddings, the EDA and the development evaluation. It fixed four bugs in
+  `pooled_eda.py` (a rounding-noise correlation, a deprecated plot argument and two layout
+  problems) and drafted the results in this entry and the run README.
+- The environment is `.venv` with Python 3.12, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1,
+  PyTorch 2.15.0 (CPU) and sentence-transformers 5.7.0.
+- The reviewer checked the work between phases: the split, duplicate texts, and the length-only
+  score recomputed with separate code. A CSV header bug came up in review: an arm name
+  containing a comma was split into two columns. The agent fixed it, and `development_results.json`
+  stayed byte-identical (same SHA-256).
+- The permission system blocked the agent from opening the final test. You then approved it, and
+  the reviewer ran it once.
+
+### Tool retrained on both years
+
+You decided to keep the plain surface-feature ridge (M1) in the grading tool, not the MiniLM blend,
+and asked for the tool to use a model trained on both years.
+
+**What was trained**
+
+- `pooled_model.py train` refits the frozen M1 procedure on all 1,231 papers, development and final
+  test together, because evaluation is finished. Nothing was added or tuned: the 15 surface features
+  centred within the committee-year, the z-scored label, median imputation, scaling, and the ridge
+  penalty chosen by family-grouped folds.
+- The penalty is 100, as in all 50 development fits. The largest standardised coefficients are
+  lexical diversity, proposal mentions, resolutions words, reference words and word count.
+- The model is saved in `models/pooled_surface.json`, a tracked folder. It holds numbers, feature names
+  and notes only. `grade.py` and `grade_app.py` use it by default; `--model` still takes another file,
+  and `final_model.py train` still works.
+- The total is trained on both years. The criterion ranks are trained on the 703 papers from 2026
+  only, from per-paper criterion means with the same row filters as the study, because 2025 has no
+  criterion marks. The file's notes say which target saw which years.
+- The JSON model gives the same deviations as the scikit-learn pipeline on all 1,231 papers, to 5e-15.
+
+**Units**
+
+- `grade.py` reads the deviations as points: it compares them with the dais consensus in points and
+  widens the likely rank range by an error in points. The z-unit coefficients are therefore
+  multiplied by 11.25, the pooled within-committee spread of the 2026 totals. The factor is stored in
+  the file.
+- The typical error, 7.7 points, is stored in the model too. It is the within-committee RMSE of the
+  total in family-held-out folds, averaged over the 2026 committees. The old error file is not on
+  this machine.
+- The default grade distribution is now the mean and spread of the 2026 per-paper totals, with no
+  grader-offset correction.
+- Two small changes keep the tool as it was trained: `grade.py` passes the section-split method and
+  body text to the model, and a failed split leaves the section features missing, as in the study.
+  No paper in the 1,231 has a failed split, so this changes nothing on the current data.
+
+**CPU time**
+
+- 812 papers in the 24 folders of 2026 papers: median 0.15 s, 95th percentile 0.29 s, slowest 3.3 s,
+  peak memory 0.45 GB. The limit is 10 s. The old result was 0.50 s at the 95th percentile.
+- The emblem check was not timed, because the emblem bank is not on this machine. The old figure
+  included it, and the two runs used different machines.
+- Seven papers stop the tool: six Word or PDF files are damaged, and one Word file has a decimal
+  line-spacing value that the format check cannot read. The tool should report these papers and
+  carry on, not stop the whole committee.
+
+**Padding**
+
+Same manipulations and same measure. The like-for-like numbers come from family-held-out fits, over
+1,231 papers in 40 committee-years. The deployed model gives the same numbers within 0.4 points.
+
+| Change | Old 2026-only model | This model |
+| --- | ---: | ---: |
+| 100 words of filler | 28 | 26 [24, 27] |
+| 300 words of filler | 45 | 41 [40, 42] |
+| About 100 words of keyword stuffing | 47 | 47 [46, 48] |
+| Resolutions pasted twice | 31 | 25 [24, 27] |
+| Ten fake references | 13 | 12 [11, 12] |
+
+- No change lowered any paper's rank. Keyword stuffing still takes 91% of the papers outside the top 3
+  into it.
+- Training on two years did not fix padding, as the 25 November plan expected. The model is still
+  mostly a length and keyword meter.
+
+**Tests and records**
+
+- The whole suite ran here for the first time with SciPy: 147 tests, all passed, none failed or
+  errored. Three new tests cover the saved model: it reproduces the pipeline's ranking, it ranks a new
+  committee, and it holds no text.
+- `timing.json`, `padding.json` and a "Deployed model" section are in
+  `docs/runs/2026-11-26-pooled-strategy/`.
+
+**2025 zeros**
+
+- You confirmed that a score of zero in 2025 means the paper was disqualified. Excluding the 49
+  zero-score papers therefore stands and needs no change.
+
+**Still open**
+
+- The Docker image.
+- The project README still quotes numbers from the old 692-paper dataset.
+- The secretariat question: do the published 2025 scores include penalties?
+- `grade.py` cannot run end to end here: the format penalties (`artifacts/format/run.json`) and the
+  emblem bank are not on this machine.
+- The tool stops on a damaged file or an unreadable line spacing.
+- The tool does not remove emails, IDs and header lines from the text before computing features,
+  while the training pipeline did. How much this shifts the features was not measured.
+- `padding.json` was assembled by a one-off script, so no single command in the repository rebuilds it.
+- The study itself is committed on the local branch `pooled-two-year-study`. The retrained tool is
+  not committed yet, and nothing is pushed.
+
+### Unreadable papers no longer stop a committee
+
+You asked for the seven papers that stopped the tool to be reported, not to halt the committee.
+
+**What was wrong**
+
+- `read_paper` in `grade.py` meant to copy the training rule, Word first and the PDF as a fallback.
+  But it only fell back when the Word text was short. A file that failed to open raised an error, and
+  that error stopped the whole committee. Training caught the same errors and used the other file.
+- Of the six "damaged" files, only two are damaged: one Word file is a broken zip and one "PDF" is a
+  saved web page. The other four Word files are valid packages whose main part is
+  `word/document2.xml`, not `word/document.xml`, as some programs other than Word export them. The
+  tool and the training pipeline both look only for `word/document.xml`, so both read these papers
+  from the PDF.
+- The line-spacing value is `278.00000000000006` with `lineRule="auto"`, set in the document's styles.
+  In the Word format an automatic line value counts 240ths of a line, so this is Word's default 278,
+  1.16 lines, written as a floating-point decimal. The format check called `int()` on it and failed.
+
+**What the tool does now**
+
+- Spacing and margin values are read as numbers, decimals included. A unit such as "12pt" converts to
+  twentieths of a point. A value with no defined meaning leaves only that check unknown. The paper
+  above now fails single spacing, as a whole-number 278 always did.
+- A paper with one unreadable file is graded from the other. A "Check by hand" line names the file,
+  the reason and the error type, and says to ask the delegate to resubmit it.
+- A paper with no readable file, or an unexpected failure in reading, splitting or the format check,
+  is listed after the ranking with no rank and no grade. The reason is in plain words with the error
+  type, in the printed report, a new `not_graded` CSV column and on the page.
+- Ranking, centring, the likely ranks, the dais comparison and the "at least two papers" rule use
+  only the scored papers. Readable papers get the same ranks and grades as before.
+- An unreadable PDF is no longer passed to the format check, which could open a web page as a page.
+
+**Real data**
+
+- The timing run over the 819 papers of 2026, with the same settings as before: 819 graded, 6 of
+  them from one file with a flag, 0 not graded. The 95th percentile is 0.32 s per paper, slowest
+  3.5 s. `timing.json` was rewritten; the run README still quotes the earlier 812 papers and 0.29 s.
+
+**Tests**
+
+- Five new tests: a damaged Word file with a good PDF, a committee with one paper whose two files are
+  both damaged, an unexpected format-check failure, the decimal line spacing, and the page's answer
+  for an ungraded paper. The whole suite: 152 tests, all passed.
+
+**Still open**
+
+- Reading the main Word part from the package's relationships would let four papers use their Word
+  file. Training reads them from the PDF too, so changing it means rebuilding the study's text.
+
+### Error analysis of the deployed model
+
+You asked for an error analysis of M1 with failure cases and a statement of when the tool should not
+be used, because the course requires both and the earlier analysis used a dataset that is not on
+this machine. This is description only: no new model, feature, arm, tuning or rule.
+
+**What was done**
+
+- New `pooled_errors.py` reuses `pooled_eval.py`. Development papers get out-of-fold M1 predictions
+  from the study's folds (same seed, 10 repeats, averaged per paper). Final-test papers get M1 fitted
+  on all development papers, reported apart. `pooled_eval.py final` was not run, and
+  `final_test_results.json` kept the same SHA-256.
+- A paper's error is its predicted percentile rank in its committee minus its human percentile rank.
+- Sanity check: the script reproduces the study's M1 Spearman, 0.585 on development and 0.607 on
+  the final test.
+- Outputs: `error_analysis.json`, `error_analysis.md`, figures 08 to 11, and an "Error analysis"
+  section in the run README. All aggregate: no text, IDs or countries.
+- `test_pooled_errors.py` adds 14 unit tests on synthetic data (percentile ranks, rank error,
+  thirds, rank bounds with ties, coverage).
+
+**Findings**
+
+- Typical miss: 20.0 percentile points [18.5, 21.4] on development, 20.1 [17.0, 24.4] on the test.
+  A random order misses by about 33.
+- Inside each length third M1 still ranks (Spearman 0.52, 0.44, 0.38; length alone 0.33, 0.20,
+  0.08). But long papers are ranked 11.1 points too high [8.9, 13.3] and short ones 8.3 too low.
+  15 of the 20 worst over-rankings are long papers with low human scores; 16 of the 20 worst
+  under-rankings are short papers, 18 with high human scores.
+- Committees differ: Spearman 0.12 to 0.85. Higher with more score spread (rho 0.46 [0.14, 0.67]),
+  lower with more ties (-0.43 [-0.65, -0.15]). Year and ties are tangled. Only 40 points.
+- Big misses are not where graders disagree (rho 0.01 [-0.06, 0.08]; 28% of big misses in the
+  widest-gap third, 33% expected).
+- The likely rank range holds the human place for 85% of papers [82, 88] but spans 60% of the
+  committee. Final test: 85%, 60%.
+- Awards: the top 3 holds the human best paper in 52% of development committees against 35% for
+  length (+0.16 [0.03, 0.32]). On the final test, 44% for both.
+- Permanent Security Council members are ranked 7.1 points too low on average [3.2, 10.8]. The 10
+  PDF-text papers miss by 35 [18, 48]; too few to judge.
+
+**Decisions and trade-offs**
+
+- The "year" link and the "ties" link cannot be separated with 40 committee-years, so the write-up
+  reports both and claims neither.
+- The residual figure uses z-scores, not percentile errors, because percentile errors are bounded
+  and would show a false funnel at the ends.
+- Coverage counts a tied human score as inside when any of its tied places is inside the range.
+- The 7.7-point typical error was estimated on these same 2026 committees, so development coverage is
+  not fully independent. The final test agrees.
+
+**Still open**
+
+- Nothing is committed.
+
+### Check against the project announcement
+
+You pointed to the course project announcement in your OneDrive course folder. A copy is now in
+`course-materials/project/`. Until today the project was checked against a second-hand list in
+`docs/instructor_review.md`. That list missed five things the announcement asks for: separation
+between data processing, model logic, evaluation and serving; the five problem-definition points;
+a final recommendation supported by evidence; a presentation of about five minutes with questions;
+and that every team member can explain and defend the work.
+
+Status against the announcement (Path A) at the end of today:
+
+- **Met:** a non-ML baseline; an ML approach; train, validation and test separation with leakage
+  controls; metrics tied to the use; a baseline comparison with a range; a reason for the final
+  model's complexity; error analysis and failure cases; the real-world constraint measured (0.32 s
+  per paper at the 95th percentile against 10 s); responsible ML with evidence on misuse (padding),
+  distribution shift (the cross-year test), fairness (permanent members ranked 7 points low) and
+  interpretability; a systematic comparison of the pretrained embedding model; experiment records;
+  a functional interface; a final trained model file.
+- **Partial:** reproducible setup (the data is private, so nobody outside can rerun it, and there
+  is no sample data or permission statement); the README (it still quotes the old numbers and the
+  wrong privacy claim); the final recommendation (the decision case predates today's results).
+- **Missing:** the Dockerized API; the record of each member's contribution; the presentation.
+- **To confirm with you:** that "under 10 seconds per paper on a CPU" is the constraint approved at
+  the project review.
+
+The announcement grades ownership: each member must be able to explain the split, the
+family-held-out folds and what the ranges mean. Most of today's code was written by agents.
+
+### API, Dockerfile and README
+
+You asked for the Dockerized API the announcement requires, an up-to-date README and a contribution
+record.
+
+**The option chosen**
+
+- A small FastAPI service in `api.py`. It only serves: it saves the upload, calls `grade.assess` and
+  returns its answer. All reading, checking and scoring stays in `grade.py`, `format_rules.py` and
+  `final_model.py`.
+- Not a container around `grade_app.py`: that is a hand-written local page protected by a session
+  token, not a documented API. Not Flask: it has no automatic request checks or docs page.
+
+**What the API returns**
+
+- `GET /health`: the model kind, the SHA-256 of the model file, 1,231 papers, 40 committee-years,
+  29 families, the version, and whether format points are available.
+- `POST /rank`: one committee's `.docx` and/or `.pdf` files in the form field `files`, paired by
+  name as `collect` pairs them. Per ranked paper: rank, number ranked, deviation in rubric points,
+  likely rank range, criterion ranks, words read, format points (or null), failed and unchecked
+  format checks, things to check by hand, and flags. Then the papers not graded, with the reason
+  from `assess`.
+- Refusals: fewer than two gradable papers gives 422 with `assess`'s message; another file type or
+  a legacy `.doc` gives 415; a repeated or empty file gives 400; a file over 20 MB, more than 400
+  files or an upload over 300 MB gives 413.
+- Privacy: each request has its own temporary folder, deleted when the request ends, even on an
+  error. The log holds one line per request with counts and seconds. Unexpected errors are logged by
+  type only, because a traceback can name a file. The Docker command turns the access log off. No
+  outbound calls. The docs page says this.
+
+**Running without the format penalties**
+
+- `artifacts/format/run.json` and the emblem bank are not on this machine and will not be in the
+  image. Before, `load_inputs` stopped with a missing-file error.
+- The change: `load_inputs` returns `None` for the format run when the file is missing. `assess` then
+  sets `format_points` to `None` and still lists failed and unchecked checks. `report` prints
+  "Format points unavailable" and the failed checks without point values. `grade_app.py` and its page
+  show a dash instead of a number. The emblem check was already skipped without its bank; the API
+  never asks for it.
+- When the file is present, every line runs as before. The ranking never used the penalties; a test
+  confirms the API's ranks and deviations are the same with and without them.
+
+**The container**
+
+- `Dockerfile`: `python:3.12-slim`, a non-root user, only the ten modules inference imports and
+  `models/pooled_surface.json`, a HEALTHCHECK on `/health`, and uvicorn with no access log.
+- `requirements-api.txt`: 24 packages (25 on Windows, with colorama) pinned to the versions in `.venv`, the full list including
+  dependencies, installed with `--no-deps`. That keeps out PyMuPDF's extras (onnxruntime, networkx)
+  and anything heavy: no PyTorch, sentence-transformers or pandas.
+- `.dockerignore` keeps `data/`, `artifacts/`, `.venv/`, `.git`, notebooks, course materials, docs
+  and tests out of the build context.
+
+**What was verified, and what was not**
+
+- **The image was not built.** Docker is not installed here.
+- What was done instead: exactly the files the image copies were put in a folder outside the
+  repository, with a fresh Python 3.12 environment holding only `requirements-api.txt`. The service
+  started there, `/health` answered, `/rank` ranked a synthetic committee and reported a damaged
+  file, and the wrong-type and one-paper requests were refused.
+- That run found a real gap: the first list missed `cloudpickle`, which joblib (under scikit-learn)
+  needs, and every `/rank` failed with a missing module. It was added, and the environment was
+  rebuilt from scratch to confirm.
+- Not checked: the Linux wheels, the non-root user, the HEALTHCHECK and the build itself.
+
+**Speed through the API**
+
+- Two real 2026 committees (read only, Word and PDF for every paper): 32 papers in 7.7 s and 57
+  papers in 13.9 s from sending to answer, about 0.24 s per paper with the upload. The ranks and
+  deviations were identical to calling `grade.assess` on the same files. No emblem check.
+- This project's labelled copy of the papers (made by an earlier download script, not by the
+  conference app) names the files `name (12).pdf` and `name (12) word.docx`. `collect` pairs by
+  exact name, so these count as two papers unless the Word file is renamed. The timing renamed them
+  in the upload. Both the tool and the API behave this way; the README says so.
+
+**Tests and records**
+
+- `test_api.py`: 9 tests with FastAPI's test client and synthetic Word files: health, a committee
+  ranked without format penalties, format points with penalties and the same ranks, a damaged file,
+  Word and PDF paired by name, too few papers, wrong types and bad uploads, oversize files, and no
+  upload left on disk. The whole suite: 175 tests, all passed.
+- `README.md` now leads with the two-year study (numbers from the run's JSON files), keeps the
+  earlier 2026-only results under a heading that says they are not comparable, corrects the privacy
+  statement, and adds "When not to use it", "Data provenance and visibility" and the API.
+- `CONTRIBUTIONS.md` has the structure only. Every name, area and commit count is marked TO FILL.
+
+**Still open**
+
+- Build and run the image; check its size and the HEALTHCHECK.
+- Permission from the conference to use the papers: to be confirmed by the team.
+- Fill in `CONTRIBUTIONS.md`.
+- The API has no login. It is meant for `127.0.0.1` or behind the team's own access control.
+- Nothing is committed. `models/pooled_surface.json` is not ignored but not committed either; a
+  build from a fresh clone needs it committed first.

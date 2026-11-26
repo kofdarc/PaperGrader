@@ -1,0 +1,171 @@
+{
+  "chosen_model": "M3",
+  "training_papers": 960,
+  "test_papers": 271,
+  "test_committee_years": [
+    "2025|Historical Supreme Soviet Council",
+    "2025|United Nations General Assembly Fourth Committee",
+    "2025|United Nations General Assembly Sixth Committee",
+    "2025|United Nations Human Rights Council I",
+    "2025|United Nations Human Rights Council II",
+    "2026|Council of the European Union",
+    "2026|International Criminal Court",
+    "2026|United Nations General Assembly Sixth Committee",
+    "2026|United Nations Human Rights Council"
+  ],
+  "m1_alpha": 100,
+  "spearman": {
+    "B0 length only": {
+      "all": {
+        "mean": 0.4914,
+        "low": 0.3832,
+        "high": 0.582,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": 0.4331,
+        "low": 0.2931,
+        "high": 0.5738,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.5643,
+        "low": 0.4428,
+        "high": 0.6858,
+        "committee_years": 4,
+        "families": 4
+      }
+    },
+    "M1": {
+      "all": {
+        "mean": 0.6071,
+        "low": 0.4874,
+        "high": 0.7038,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": 0.5888,
+        "low": 0.4303,
+        "high": 0.6945,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.63,
+        "low": 0.5067,
+        "high": 0.7533,
+        "committee_years": 4,
+        "families": 4
+      }
+    },
+    "M3": {
+      "all": {
+        "mean": 0.6382,
+        "low": 0.5366,
+        "high": 0.7274,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": 0.5826,
+        "low": 0.4136,
+        "high": 0.6972,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.7078,
+        "low": 0.6371,
+        "high": 0.7785,
+        "committee_years": 4,
+        "families": 4
+      }
+    }
+  },
+  "per_committee_year": {
+    "B0 length only": {
+      "2025|Historical Supreme Soviet Council": 0.669,
+      "2025|United Nations General Assembly Fourth Committee": 0.2012,
+      "2025|United Nations General Assembly Sixth Committee": 0.433,
+      "2025|United Nations Human Rights Council I": 0.3437,
+      "2025|United Nations Human Rights Council II": 0.5183,
+      "2026|Council of the European Union": 0.4807,
+      "2026|International Criminal Court": 0.6545,
+      "2026|United Nations General Assembly Sixth Committee": 0.4049,
+      "2026|United Nations Human Rights Council": 0.717
+    },
+    "M1": {
+      "2025|Historical Supreme Soviet Council": 0.7584,
+      "2025|United Nations General Assembly Fourth Committee": 0.4439,
+      "2025|United Nations General Assembly Sixth Committee": 0.4166,
+      "2025|United Nations Human Rights Council I": 0.5383,
+      "2025|United Nations Human Rights Council II": 0.7867,
+      "2026|Council of the European Union": 0.7439,
+      "2026|International Criminal Court": 0.5455,
+      "2026|United Nations General Assembly Sixth Committee": 0.4679,
+      "2026|United Nations Human Rights Council": 0.7628
+    },
+    "M3": {
+      "2025|Historical Supreme Soviet Council": 0.7849,
+      "2025|United Nations General Assembly Fourth Committee": 0.434,
+      "2025|United Nations General Assembly Sixth Committee": 0.3932,
+      "2025|United Nations Human Rights Council I": 0.5191,
+      "2025|United Nations Human Rights Council II": 0.7816,
+      "2026|Council of the European Union": 0.7738,
+      "2026|International Criminal Court": 0.6515,
+      "2026|United Nations General Assembly Sixth Committee": 0.6226,
+      "2026|United Nations Human Rights Council": 0.7833
+    }
+  },
+  "differences": {
+    "M3 - B0": {
+      "all": {
+        "mean": 0.1468,
+        "low": 0.0859,
+        "high": 0.2086,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": 0.1495,
+        "low": 0.0284,
+        "high": 0.2238,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.1435,
+        "low": 0.0316,
+        "high": 0.2554,
+        "committee_years": 4,
+        "families": 4
+      }
+    },
+    "M3 - M1": {
+      "all": {
+        "mean": 0.0311,
+        "low": 0.0029,
+        "high": 0.0664,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": -0.0062,
+        "low": -0.0189,
+        "high": 0.014,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.0778,
+        "low": 0.0252,
+        "high": 0.1304,
+        "committee_years": 4,
+        "families": 4
+      }
+    }
+  }
+}

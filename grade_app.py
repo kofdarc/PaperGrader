@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from format_rules import CHECKS
-from grade import CHECK_TEXT, CONTENT, LABELS, assess, collect, load_inputs, read_grades
+from grade import CHECK_TEXT, CONTENT, DEFAULT_MODEL, LABELS, assess, collect, load_inputs, read_grades
 from papergrader import CRITERIA
 
 ROOT = Path(__file__).resolve().parent
@@ -103,7 +103,7 @@ def grade_batch(folder, settings, inputs, emblem_bank, cache_dir):
     grades = read_grades(grades_path, papers) if grades_path.is_file() else None
     rows, graders = assess(papers, model, format_run, mean, sd, error, grades, emblem_bank, cache_dir)
     return dict(rows=rows, graders=graders, mean=mean, sd=sd, typical_error=error, used_grades=grades is not None,
-                penalties={c: format_run["penalties"][c] for c in CHECKS})
+                penalties={c: format_run["penalties"][c] for c in CHECKS} if format_run else None)
 
 
 def make_handler(batches, inputs, port, token, emblem_bank, cache_dir):
@@ -197,7 +197,7 @@ def make_handler(batches, inputs, port, token, emblem_bank, cache_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8767)
-    parser.add_argument("--model", default="artifacts/model/handcrafted.json")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--format-run", default="artifacts/format/run.json")
     parser.add_argument("--evaluation", default="artifacts/baselines/minilm/summary.csv")
     parser.add_argument("--emblem-bank", default="artifacts/format/emblem_bank.npz")

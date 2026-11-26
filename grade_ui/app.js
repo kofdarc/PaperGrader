@@ -102,24 +102,36 @@ function list(title, items) {
   return items.length ? el('div', {}, el('h3', {text: title}), el('ul', {}, items.map(text => el('li', {text})))) : null;
 }
 
+const ranked = () => result.rows.filter(row => !row.not_graded);
+
 function detail(row) {
-  const ranks = settings.content.map(t => `${settings.labels[t]}: ${row[`${t}_rank`]} of ${result.rows.length}`);
+  const ranks = settings.content.map(t => `${settings.labels[t]}: ${row[`${t}_rank`]} of ${ranked().length}`);
   return el('div', {class: 'detail-grid'},
     list('Flags', row.flags),
     list('Check by hand', row.review),
-    list(`Format: ${row.format_points.toFixed(1)} / 5`, row.failed_checks.length
-      ? row.failed_checks.map(c => `Fails ${checkText(c)} (âˆ’${result.penalties[c].toFixed(2)})`) : ['Passes every checked rule']),
+    list(row.format_points == null ? 'Format points unavailable' : `Format: ${row.format_points.toFixed(1)} / 5`, row.failed_checks.length
+      ? row.failed_checks.map(c => result.penalties ? `Fails ${checkText(c)} (âˆ’${result.penalties[c].toFixed(2)})` : `Fails ${checkText(c)}`) : ['Passes every checked rule']),
     list('Not checked', row.unknown_checks.map(checkText)),
     list('Criterion ranks', ranks),
     list('Files', [`${row.files.replace('+', ' and ')}, ${row.words} words read`, ...(row.emblem ? [`Emblem: ${row.emblem}`] : [])]));
 }
 
 function renderResults() {
-  const n = result.rows.length;
+  const n = ranked().length, ungraded = result.rows.length - n;
   $('results-summary').textContent = `${n} papers ranked against each other. Grades place each rank on a distribution with mean ` +
-    `${result.mean.toFixed(1)} and spread ${result.sd.toFixed(1)}. Select a paper for its details.`;
+    `${result.mean.toFixed(1)} and spread ${result.sd.toFixed(1)}. Select a paper for its details.` +
+    (ungraded ? ` ${ungraded} paper${ungraded > 1 ? 's' : ''} could not be graded and ${ungraded > 1 ? 'are' : 'is'} listed at the end without a rank.` : '');
   const body = [];
   for (const row of result.rows) {
+    if (row.not_graded) {
+      // No rank or grade: the reason spans the score columns so it is not read as a last place.
+      body.push(el('tr', {class: 'paper not-graded'},
+        el('td', {class: 'num rank', text: '–'}),
+        el('td', {text: row.paper}),
+        el('td', {colspan: '8'}, el('span', {class: 'pill', text: 'not graded'}), ' ', row.not_graded,
+          ...row.flags.map(text => ` Flag: ${text}.`))));
+      continue;
+    }
     const likely = row.likely_best != null ? (row.likely_best === row.likely_worst ? `${row.likely_best}` : `${row.likely_best}â€“${row.likely_worst}`) : 'â€“';
     const tr = el('tr', {class: 'paper', tabindex: '0', 'aria-expanded': 'false'},
       el('td', {class: 'num rank', text: String(row.rank)}),
@@ -127,7 +139,7 @@ function renderResults() {
       el('td', {class: 'num', text: row.grade.toFixed(1)}),
       el('td', {class: 'num', text: likely}),
       settings.content.map(t => el('td', {class: 'num', text: String(row[`${t}_rank`])})),
-      el('td', {class: 'num', text: row.format_points.toFixed(1)}),
+      el('td', {class: 'num', text: row.format_points == null ? '–' : row.format_points.toFixed(1)}),
       el('td', {}, el('div', {class: 'attention'}, attention(row))));
     const more = el('tr', {class: 'detail', hidden: ''}, el('td', {colspan: '10'}, detail(row)));
     const toggle = () => { more.hidden = !more.hidden; tr.setAttribute('aria-expanded', String(!more.hidden)); };
@@ -153,9 +165,9 @@ function csvCell(value) {
 }
 
 function download() {
-  const fields = ['rank', 'paper', 'grade', 'likely_best', 'likely_worst', ...settings.content.map(t => `${t}_rank`),
+  const fields = ['rank', 'paper', 'not_graded', 'grade', 'likely_best', 'likely_worst', ...settings.content.map(t => `${t}_rank`),
     'format_points', 'failed_checks', 'unknown_checks', 'emblem', 'review', 'flags', 'files', 'words'];
-  const lines = [fields.join(','), ...result.rows.map(row => fields.map(f => csvCell(f === 'grade' ? row.grade.toFixed(1) : row[f])).join(','))];
+  const lines = [fields.join(','), ...result.rows.map(row => fields.map(f => csvCell(f === 'grade' && row.grade != null ? row.grade.toFixed(1) : row[f])).join(','))];
   const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], {type: 'text/csv'}));
   const link = el('a', {href: url, download: 'committee_ranking.csv'});
   document.body.append(link);
