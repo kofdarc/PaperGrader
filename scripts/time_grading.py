@@ -27,7 +27,13 @@ def main():
     parser.add_argument("--sample", type=int, default=100)
     parser.add_argument("--seed", type=int, default=20261103)
     parser.add_argument("--output", help="Optional CSV of per-paper stage times (paper IDs and word counts only)")
+    parser.add_argument("--committees", help="Time every paper in these committee folders instead "
+                                             "(e.g. data/2026-papers-by-committee), scoring each committee whole")
+    parser.add_argument("--model", default="models/pooled_surface.json", help="Model for --committees")
+    parser.add_argument("--summary", help="With --committees: aggregate JSON (no paper names or IDs)")
     args = parser.parse_args()
+    if args.committees:
+        return time_committees(args)
 
     import psutil
     import torch
@@ -116,6 +122,113 @@ def main():
           f"{np.percentile(seconds, 95):.2f} s, max {max(seconds):.2f} s")
     if args.output:
         frame.to_csv(args.output, index=False)
+
+
+def time_committees(args):
+    """The deployed path (read, split, format checks, emblem if the bank exists, model score) for every paper
+    in real committee folders. Word and PDF are paired by the delegate ID in the file name; the ID is not
+    reported. Scoring runs once per committee, as grade.py does, and its time is shared over the papers."""
+    import platform
+    import psutil
+    from threadpoolctl import threadpool_limits
+    threadpool_limits(limits=args.threads)
+
+    from final_model import score
+    from format_rules import paper_checks
+    from grade import UnreadablePaper, read_paper, read_texts
+    from pooled_data import find_files
+    from text_pipeline import quality_flags, split_sections, words
+
+    start = time.perf_counter()
+    # Read directly: grade.load_inputs also needs artifacts/format/run.json, which is not on this machine
+    # and is not needed to time the stages (format checks do not use the penalties).
+    model = json.loads(Path(args.model).read_text(encoding="utf-8"))
+    load_seconds = time.perf_counter() - start
+    bank_path = Path("artifacts/format/emblem_bank.npz")
+    emblem = bank_path.is_file()
+    if emblem:
+        from coat_of_arms import load_bank, review_new
+        from grade import clip_model
+        clip, bank = clip_model("artifacts/models"), load_bank(bank_path)
+
+    committees = []
+    for folder in sorted(p for p in Path(args.committees).iterdir() if p.is_dir()):
+        pairs = [{k: Path(v) for k, v in files.items()} for _, files in sorted(find_files(folder).items())]
+        if len(pairs) >= 2:
+            committees.append(pairs)
+    process, peak, rows, first, not_graded, one_file, problems_seen = psutil.Process(), 0, [], True, [], 0, []
+    for c, pairs in enumerate(committees):
+        records, members = [], []
+        for files in ([pairs[0]] if first else []) + pairs:
+            row, clock, stage = dict(committee=c), time.perf_counter(), "read"
+            # As grade.assess does: an unreadable file is set aside, a paper with no readable file or an
+            # unforeseen failure is reported as not graded, and the committee carries on.
+            try:
+                texts, problems = read_texts(files)
+                text, word, _ = read_paper(files, texts, problems)
+                row["read"], clock, stage = time.perf_counter() - clock, time.perf_counter(), "split"
+                sections, method, diagnostics = split_sections(text)
+                quality_flags(text)
+                row["split"], clock, stage = time.perf_counter() - clock, time.perf_counter(), "format"
+                check = paper_checks(word, files.get("pdf") if "pdf" in texts else None, sections)
+                row["format"], clock = time.perf_counter() - clock, time.perf_counter()
+            except Exception as error:  # UnreadablePaper, or the same last resort as grade.assess
+                if first:  # a failed warm-up pass is dropped; the paper's own pass below is counted
+                    first = False
+                elif isinstance(error, UnreadablePaper):
+                    not_graded.append("no readable file: " + "; ".join(error.problems.values()))
+                else:
+                    not_graded.append(f"{stage}: {type(error).__name__}")
+                continue
+            if problems and not first:
+                one_file += 1
+                problems_seen += problems.values()
+            if emblem and files.get("pdf") and check.get("top_right_image_box"):
+                review_new(files["pdf"], check["top_right_image_box"], bank, clip)
+            row["emblem"] = time.perf_counter() - clock
+            row["words"] = len(words(" ".join(sections.get(s, "") for s in ("introduction", "national",
+                                                                          "international", "resolutions"))))
+            peak = max(peak, process.memory_info().rss)
+            if first:  # the very first paper is timed twice and its first pass dropped (warm-up)
+                first = False
+                continue
+            records.append(dict(paper_id=str(len(records)), committee="batch", sections=sections,
+                                section_method=method, body=diagnostics.get("model_text", "")))
+            members.append(row)
+        clock = time.perf_counter()
+        score(model, records)
+        share = (time.perf_counter() - clock) / len(records)
+        for row in members:
+            row["score"] = share
+        rows += members
+        print(f"Committee {c + 1}/{len(committees)}: {len(members)} papers", flush=True)
+    frame = pd.DataFrame(rows)
+    frame["deployed"] = frame[["read", "split", "format", "emblem", "score"]].sum(axis=1)
+    stages = ["read", "split", "format", "emblem", "score", "deployed"]
+    table = frame[stages].describe(percentiles=[.5, .95]).loc[["mean", "50%", "95%", "max"]]
+    print(f"{args.threads} threads; peak memory {peak / 2 ** 30:.2f} GB; model load {load_seconds:.3f} s; "
+          f"emblem check {'on' if emblem else 'skipped (no emblem bank)'}")
+    print(table.round(3).to_string())
+    print(f"{len(frame)} papers in {len(committees)} committees, body words median {frame.words.median():.0f}, "
+          f"max {frame.words.max()}; {len(frame)} graded, {one_file} of them from one file "
+          f"({sorted(set(problems_seen))}); {len(not_graded)} not graded: {not_graded}")
+    if args.summary:
+        summary = dict(
+            model=args.model, papers=len(frame), committees=len(committees), threads=args.threads,
+            graded_papers=len(frame), graded_from_one_file=one_file, unreadable_files=sorted(set(problems_seen)),
+            not_graded=len(not_graded), not_graded_reasons=sorted(set(not_graded)),
+            cpu=platform.processor(), cpu_count=os.cpu_count(), peak_memory_gb=round(peak / 2 ** 30, 3),
+            model_load_seconds=round(load_seconds, 4), emblem_check=emblem,
+            body_words=dict(median=float(frame.words.median()), max=int(frame.words.max())),
+            seconds_per_paper={s: {k: round(float(v), 4) for k, v in
+                                   zip(["mean", "median", "p95", "max"], table[s])} for s in stages},
+            stages_timed="read (Word first, PDF fallback), section split and quality flags, format checks, "
+                         "emblem check (only if the bank exists), ridge score once per committee shared per paper",
+            limit_seconds=10)
+        Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.summary).write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    if args.output:
+        frame.drop(columns=["committee"]).to_csv(args.output, index=False)
 
 
 if __name__ == "__main__":

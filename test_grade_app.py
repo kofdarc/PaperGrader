@@ -100,5 +100,27 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.call(f"/api/batch/{batch}/grade", b"{}", token)[0], 400)
 
 
+class UnreadableUploadTests(unittest.TestCase):
+    def test_a_paper_with_no_readable_file_comes_back_unranked_with_its_reason(self):
+        import numpy as np
+        from final_model import train
+        from format_rules import CHECKS
+        from test_final_model import fixture
+        from test_format_rules import BODY, compliant_body, docx, paragraph
+        model = dict(train(fixture(), [0.1], 1), label_mean={"total": 70.0}, label_sd={"total": 11.0})
+        inputs = (model, dict(penalties=dict(zip(CHECKS, np.full(len(CHECKS), .25)))), 5.0)
+        with tempfile.TemporaryDirectory() as root:
+            papers = Path(root) / "papers"
+            papers.mkdir()
+            for name, body in [("A", compliant_body()), ("B", paragraph(BODY * 4) * 4 + compliant_body())]:
+                docx(root, body).replace(papers / f"{name}.docx")
+            (papers / "C.docx").write_bytes(b"PK\x03\x04 damaged")
+            value = json.loads(json.dumps(grade_app.grade_batch(Path(root), {}, inputs, None, "unused"),
+                                          default=grade_app.to_json))
+        self.assertEqual([(r["paper"], r["rank"]) for r in value["rows"]], [("B", 1), ("A", 2), ("C", None)])
+        self.assertIsNone(value["rows"][-1]["grade"])
+        self.assertIn("The Word file is damaged", value["rows"][-1]["not_graded"])
+
+
 if __name__ == "__main__":
     unittest.main()

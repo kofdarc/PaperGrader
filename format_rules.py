@@ -123,6 +123,28 @@ def words(text):
     return re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", text or "")
 
 
+MEASURE = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*(mm|cm|in|pt|pc|pi)?\s*$")
+UNIT_TWIPS = {"mm": 1440 / 25.4, "cm": 1440 / 2.54, "in": 1440, "pt": 20, "pc": 240, "pi": 240}
+
+
+def measure(value, auto_line=False):
+    """A Word spacing or margin attribute as a number, or None when it cannot be read.
+
+    ECMA-376 stores these as whole numbers of twentieths of a point (twips), except w:line with
+    lineRule="auto", which counts 240ths of a line. Some programs other than Word write the same
+    number as a decimal, for example 278.00000000000006 for Word's default 278 (1.16 lines); it means
+    that number. ISO strict files may give a unit ("12pt"), which converts to twips; a unit on an
+    automatic line value has no defined meaning, so it is unreadable.
+    """
+    match = MEASURE.match(value or "")
+    if not match:
+        return None
+    number, unit = float(match.group(1)), match.group(2)
+    if unit is None:
+        return number
+    return None if auto_line else number * UNIT_TWIPS[unit]
+
+
 def text_of(element):
     return "".join(node.text or "" for node in element.iter(W + "t"))
 
@@ -247,31 +269,36 @@ def word_checks(path):
     for i in body_index:
         rule = styles.paragraph_property(paragraphs[i], "w:spacing", "lineRule") or "auto"
         line = styles.paragraph_property(paragraphs[i], "w:spacing", "line")
-        line = int(line) if line else 240
-        single.append(line <= (SINGLE_LINE_MAX if rule == "auto" else EXACT_LINE_MAX))
-    result["single_spacing_share"] = float(np.mean(single))
-    result["single_spacing"] = result["single_spacing_share"] >= .75
+        line = measure(line, auto_line=rule == "auto") if line else 240
+        if line is not None:  # an unreadable value leaves that paragraph out of the check
+            single.append(line <= (SINGLE_LINE_MAX if rule == "auto" else EXACT_LINE_MAX))
+    if single:
+        result["single_spacing_share"] = float(np.mean(single))
+        result["single_spacing"] = result["single_spacing_share"] >= .75
 
     def spacing(paragraph, side):
         # Automatic spacing renders as 14 pt, a full skipped line at 12 pt.
         if styles.paragraph_property(paragraph, "w:spacing", side + "Autospacing") in ("1", "true", "on"):
             return 280
-        return int(styles.paragraph_property(paragraph, "w:spacing", side) or 0)
+        return measure(styles.paragraph_property(paragraph, "w:spacing", side) or "0")
 
     gaps = []
     for left, right in zip(body_index, body_index[1:]):
         after, before = spacing(paragraphs[left], "after"), spacing(paragraphs[right], "before")
         empty = any(not texts[k] for k in range(left + 1, right))
-        gaps.append(empty or max(after, before) >= BLANK_LINE_TWIPS)
+        if empty or (after is not None and before is not None):
+            gaps.append(empty or max(after, before) >= BLANK_LINE_TWIPS)
     if gaps:
         result["blank_line_share"] = float(np.mean(gaps))
         result["blank_line_between_paragraphs"] = result["blank_line_share"] >= .75
 
     margins = body.find("w:sectPr/w:pgMar", NS)
     if margins is not None:
-        values = [int(float(margins.get(W + side, 0))) for side in ["top", "bottom", "left", "right"]]
-        result["margin_min_twips"], result["margin_max_twips"] = min(values), max(values)
-        result["one_inch_margins"] = all(MARGIN_TWIPS[0] <= v <= MARGIN_TWIPS[1] for v in values)
+        values = [measure(margins.get(W + side, "0")) for side in ["top", "bottom", "left", "right"]]
+        if None not in values:
+            values = [int(v) for v in values]
+            result["margin_min_twips"], result["margin_max_twips"] = min(values), max(values)
+            result["one_inch_margins"] = all(MARGIN_TWIPS[0] <= v <= MARGIN_TWIPS[1] for v in values)
 
     header_text = "\n".join(texts[:body_index[0]])
     for name in archive.namelist():

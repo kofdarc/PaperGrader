@@ -1,0 +1,33 @@
+# PaperGrader API: ranks one committee's position papers (api.py).
+# Build:  docker build -t papergrader-api .
+# Run:    docker run --rm -p 127.0.0.1:8000:8000 papergrader-api
+# Not yet built or tested as an image: Docker was not available where this file was written.
+# The same files and requirements were run outside Docker (see WORK_LOG.md, 26 November 2026).
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# A complete pinned list, installed without dependency resolution (see the file's header).
+COPY requirements-api.txt .
+RUN pip install --no-deps -r requirements-api.txt
+
+# Only the code that inference imports, and the trained model. No data, no artifacts:
+# without artifacts/format/run.json the API leaves out format points and lists failed checks.
+COPY api.py grade.py final_model.py baselines.py pooled_eval.py format_rules.py \
+     text_pipeline.py sectioning.py papergrader.py review_app.py ./
+COPY models/pooled_surface.json models/pooled_surface.json
+
+RUN useradd --create-home --uid 10001 grader
+USER grader
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import sys, urllib.request; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status != 200)"]
+
+# No access log: request lines and client addresses are not recorded, only api.py's counts and timings.
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

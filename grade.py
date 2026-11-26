@@ -12,9 +12,13 @@ import argparse
 import csv
 import functools
 import json
+import zlib
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
 
 import numpy as np
+from pypdf.errors import PyPdfError
 from scipy.stats import norm, rankdata
 
 from baselines import TARGETS
@@ -48,6 +52,7 @@ CHECK_TEXT = {
 # Flag thresholds are the top tenth of AUBMUNC 2026: grader offsets on the total (|offset| >= 9.1) and
 # the spread between a paper's graders (>= 27.5 points). Model-vs-consensus uses twice the model's
 # held-out within-committee error on the total.
+DEFAULT_MODEL = "models/pooled_surface.json"
 STRICT_OFFSET = 9.0
 GRADER_SPREAD = 28.0
 
@@ -71,17 +76,70 @@ def collect(paths):
     return papers
 
 
-def read_paper(files):
-    """Text for the content model, with the same Word-first rule as the training pipeline."""
-    word, pdf, flags = files.get("word"), files.get("pdf"), []
-    word_text = extract_docx(word)[0] if word is not None else ""
-    pdf_text = extract_pdf(pdf)[0] if pdf is not None else ""
+KIND = dict(word="Word", pdf="PDF")
+# What a damaged or mislabelled file raises while its text is read, in words a chair can act on.
+READ_ERRORS = {
+    "word": [((BadZipFile, zlib.error, EOFError), "is damaged and cannot be opened"),
+             # A package whose main part is not word/document.xml, as some other programs export it.
+             (KeyError, "is not laid out the way Word saves it (probably exported by another program)"),
+             ((ParseError, ValueError), "has damaged or missing text")],
+    "pdf": [(PyPdfError, "is damaged or is not a real PDF")],
+}
+KNOWN_READ_ERRORS = {kind: tuple(t for types, _ in pairs for t in (types if isinstance(types, tuple) else (types,)))
+                     for kind, pairs in READ_ERRORS.items()}
+
+
+class UnreadablePaper(Exception):
+    """No file of the paper could be read; problems maps each file kind to its reason."""
+
+    def __init__(self, problems):
+        super().__init__("; ".join(problems.values()))
+        self.problems = problems
+
+
+def file_problem(kind, error):
+    """Plain-language reason a file could not be read, ending with the error type for the record."""
+    reason = next((text for types, text in READ_ERRORS[kind] if isinstance(error, types)),
+                  "could not be read for an unexpected reason")
+    return f"The {KIND[kind]} file {reason} ({type(error).__name__})"
+
+
+def read_texts(files):
+    """Text of each readable file. An unreadable file is set aside with its reason, as
+    pooled_data.extract_one does in training; UnreadablePaper is raised when no file can be read."""
+    texts, problems = {}, {}
+    for kind, reader in (("word", extract_docx), ("pdf", extract_pdf)):
+        if files.get(kind) is None:
+            continue
+        try:
+            texts[kind] = reader(files[kind])[0]
+        except KNOWN_READ_ERRORS[kind] as error:
+            problems[kind] = file_problem(kind, error)
+        except Exception as error:  # last resort: an unforeseen reader failure is recorded by its type
+            problems[kind] = file_problem(kind, error)
+    if not texts:
+        raise UnreadablePaper(problems or {"none": "No Word or PDF file was supplied"})
+    return texts, problems
+
+
+def read_paper(files, texts=None, problems=None):
+    """Text for the content model, with the same Word-first rule as the training pipeline.
+
+    Returns the text, the Word path if it was readable, and flags. A file that cannot be read is
+    skipped and flagged (word_unreadable, pdf_unreadable); read_texts gives the reasons. Before this,
+    a damaged file raised here and stopped the whole committee: the Word-first rule only fell back
+    to the PDF for short Word text, not for a file that failed to open.
+    """
+    if texts is None:
+        texts, problems = read_texts(files)
+    word_text, pdf_text = texts.get("word", ""), texts.get("pdf", "")
+    flags = [f"{kind}_unreadable" for kind in problems]
     use_word = len(words(word_text)) >= 50 or len(words(pdf_text)) < 50
     if word_text and pdf_text:
         overlap, ratio = compare_texts(word_text, pdf_text)
         if overlap is not None and (overlap < .65 or ratio < .60):
             flags.append("word_pdf_mismatch")
-    return (word_text if use_word else pdf_text), word, flags
+    return (word_text if use_word else pdf_text), (files["word"] if "word" in texts else None), flags
 
 
 def place(deviations, mean, sd):
@@ -160,13 +218,20 @@ def emblem_reviews(papers, checks, bank_path, cache_dir):
 
 
 def load_inputs(model_path, format_run_path, evaluation_path):
-    """The saved model, the format penalties and the model's held-out typical error on the total."""
+    """The saved model, the format penalties and the model's held-out typical error on the total.
+
+    The fitted penalties (artifacts/format/run.json) are not in the repository. Without them
+    format_run is None: format points are left out and failed checks are still listed.
+    """
     model = json.loads(Path(model_path).read_text(encoding="utf-8"))
     if "label_mean" not in model:
         raise SystemExit("The saved model has no conference distribution; rerun: python final_model.py train")
-    format_run = json.loads(Path(format_run_path).read_text(encoding="utf-8"))
-    error = None
-    if Path(evaluation_path).is_file():
+    format_run = json.loads(Path(format_run_path).read_text(encoding="utf-8")) \
+        if format_run_path and Path(format_run_path).is_file() else None
+    # A model that carries its own held-out error (models/pooled_surface.json) uses it; the old model
+    # reads it from the evaluation file.
+    error = model.get("typical_error", {}).get("total")
+    if error is None and Path(evaluation_path).is_file():
         with open(evaluation_path, encoding="utf-8", newline="") as stream:
             error = next((float(r["mean_rmse"]) for r in csv.DictReader(stream)
                           if r["model"] == "handcrafted" and r["target"] == "total"), None)
@@ -177,26 +242,55 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
            cache_dir="artifacts/models"):
     if len(papers) < 2:
         raise SystemExit("Supply a whole committee: the model ranks papers within their committee.")
-    records, checks, rows = [], [], []
+    records, checks, rows, readable, not_graded = [], [], [], {}, []
     for name, files in sorted(papers.items()):
-        text, word, flags = read_paper(files)
-        sections, _, diagnostics = split_sections(text)
-        flags += quality_flags(text) + diagnostics["flags"]
-        if any(not sections[s].strip() for s in SECTIONS[:4]):
-            flags.append("missing_rubric_sections")
-        records.append(dict(paper_id=name, committee="batch", sections=sections))
-        checks.append(paper_checks(word, files.get("pdf"), sections))
-        rows.append(dict(paper=name, files="+".join(sorted(files)), words=len(words(text)),
-                         review=list(dict.fromkeys(MANUAL_CHECKS[f] for f in flags if f in MANUAL_CHECKS))))
+        stage = "file reading"
+        try:
+            texts, problems = read_texts(files)
+            text, word, flags = read_paper(files, texts, problems)
+            stage = "section split"
+            sections, method, diagnostics = split_sections(text)
+            flags += quality_flags(text) + diagnostics["flags"]
+            if any(not sections[s].strip() for s in SECTIONS[:4]):
+                flags.append("missing_rubric_sections")
+            stage = "format check"
+            # Only readable files are checked: an unreadable PDF can still open as something else.
+            check = paper_checks(word, files.get("pdf") if "pdf" in texts else None, sections)
+        except UnreadablePaper as exc:  # not "error": that name is the model's typical error
+            not_graded.append(ungraded_row(name, files, "No file could be read: " + "; ".join(
+                exc.problems.values()) + ". Ask the delegate to resubmit the paper."))
+            continue
+        except Exception as exc:  # last resort: one paper must never stop the committee
+            not_graded.append(ungraded_row(name, files, f"The {stage} failed for an unexpected reason "
+                                           f"({type(exc).__name__}). Check the files by hand and report the "
+                                           "paper to the tool's maintainer."))
+            continue
+        # The split method and body text let the pooled model treat a failed split as in training.
+        records.append(dict(paper_id=name, committee="batch", sections=sections, section_method=method,
+                            body=diagnostics.get("model_text", "")))
+        checks.append(check)
+        readable[name] = {kind: files[kind] for kind in texts}
+        review = list(dict.fromkeys(MANUAL_CHECKS[f] for f in flags if f in MANUAL_CHECKS))
+        for kind, problem in problems.items():
+            other = KIND["pdf" if kind == "word" else "word"]
+            review.insert(0, f"{problem}; graded from the {other} file only. Ask the delegate to resubmit it.")
+        rows.append(dict(paper=name, files="+".join(sorted(files)), words=len(words(text)), review=review))
+    if len(records) < 2:
+        raise SystemExit(f"Only {len(records)} of {len(papers)} papers could be graded, and the model ranks papers "
+                         "within their committee. Not graded: " + " ".join(
+                             f"{r['paper']}: {r['not_graded']}" for r in not_graded))
     scored = score(model, records)
     deviations = {t: [s[f"{t}_deviation"] for s in scored] for t in TARGETS}
     grade = place(deviations["total"], mean, sd)
-    penalties = np.asarray([format_run["penalties"][c] for c in CHECKS])
-    points = deducted_points(check_matrix(checks), penalties)
+    if format_run is None:  # no fitted penalties: no format points, failed checks still listed
+        points = [None] * len(rows)
+    else:
+        penalties = np.asarray([format_run["penalties"][c] for c in CHECKS])
+        points = [float(p) for p in deducted_points(check_matrix(checks), penalties)]
     if error:
         best, worst = likely_ranks(deviations["total"], error)
     for i, row in enumerate(rows):
-        row.update(rank=scored[i]["total_rank"], grade=float(grade[i]), format_points=float(points[i]),
+        row.update(rank=scored[i]["total_rank"], grade=float(grade[i]), format_points=points[i],
                    total_deviation=deviations["total"][i])
         if error:
             row.update(likely_best=best[i], likely_worst=worst[i])
@@ -206,11 +300,16 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
         row["unknown_checks"] = [c for c in CHECKS if not isinstance(checks[i].get(c), bool)]
         row["flags"] = []
     if emblem_bank and Path(emblem_bank).is_file():
-        for row, result in zip(rows, emblem_reviews(papers, checks, emblem_bank, cache_dir)):
+        for row, result in zip(rows, emblem_reviews(readable, checks, emblem_bank, cache_dir)):
             row["emblem"] = result["emblem_status"] if result else "no emblem or PDF"
             if result and result["emblem_flag"]:
                 row["flags"].append(result["emblem_flag"])
     graders = []
+    # The dais's grades are compared on the scored papers only.
+    for row in not_graded:
+        if any(g[0]["paper_id"] == row["paper"] for g in grades or []):
+            row["flags"].append("its dais grades were left out of the grader comparison")
+    grades = [g for g in grades or [] if g[0]["paper_id"] in readable]
     if grades:
         flags, graders, consensus, components = human_flags(
             grades, {r["paper"]: r["total_deviation"] for r in rows}, error or float("inf"))
@@ -219,26 +318,47 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
         if components > 1:
             graders.append(dict(note="The graders form separate groups, so offsets and consensus are not "
                                      "comparable across the whole committee."))
-    return sorted(rows, key=lambda r: (r["rank"], r["paper"])), graders
+    # Papers that could not be graded follow the ranking without a rank; they are not ranked last.
+    return sorted(rows, key=lambda r: (r["rank"], r["paper"])) + not_graded, graders
+
+
+def ungraded_row(name, files, reason):
+    """A report row for a paper that could not be graded: no rank, no grade, and the reason."""
+    return dict(paper=name, files="+".join(sorted(files)), not_graded=reason, rank=None, grade=None, words=None,
+                format_points=None, review=[], flags=[], failed_checks=[], unknown_checks=[])
 
 
 def report(rows, graders, mean, sd, penalties):
+    ungraded = [r for r in rows if r.get("not_graded")]
+    rows = [r for r in rows if not r.get("not_graded")]
     n = len(rows)
     lines = [f"{n} papers ranked within the committee; grades place each rank on a distribution with "
              f"mean {mean:.1f} and spread {sd:.1f}."]
+    if ungraded:
+        lines[0] += f" {len(ungraded)} could not be graded and are listed at the end without a rank."
     for row in rows:
         likely = (f", likely {row['likely_best']}-{row['likely_worst']}" if "likely_best" in row else "")
         lines.append(f"\n{row['rank']:>3} of {n}  {row['paper']}  grade {row['grade']:.1f}{likely}"
                      f"  ({row['files']}, {row['words']} words)")
         lines.append("      Criterion ranks: " + ", ".join(f"{LABELS[t]} {row[f'{t}_rank']}" for t in CONTENT))
-        lines.append(f"      Format {row['format_points']:.1f} / 5" + (", fails: " + "; ".join(
-            f"{CHECK_TEXT[c]} (-{penalties[c]:.2f})" for c in row["failed_checks"]) if row["failed_checks"] else ""))
+        if penalties is None:  # the fitted penalties are not available (see load_inputs)
+            lines.append("      Format points unavailable" + (", fails: " + "; ".join(
+                CHECK_TEXT[c] for c in row["failed_checks"]) if row["failed_checks"] else ""))
+        else:
+            lines.append(f"      Format {row['format_points']:.1f} / 5" + (", fails: " + "; ".join(
+                f"{CHECK_TEXT[c]} (-{penalties[c]:.2f})" for c in row["failed_checks"]) if row["failed_checks"] else ""))
         if row["unknown_checks"]:
             lines.append("      Not checked: " + "; ".join(CHECK_TEXT[c] for c in row["unknown_checks"]))
         if row.get("emblem") and row["emblem"] != "review":
             lines.append(f"      Emblem: {row['emblem']}")
         for text in row["review"]:
             lines.append(f"      Check by hand: {text}")
+        for text in row["flags"]:
+            lines.append(f"      Flag: {text}")
+    if ungraded:
+        lines.append("\nNot graded (no rank):")
+    for row in ungraded:
+        lines.append(f"  --  {row['paper']}  ({row['files']})\n      {row['not_graded']}")
         for text in row["flags"]:
             lines.append(f"      Flag: {text}")
     if graders:
@@ -257,7 +377,8 @@ def main():
     parser.add_argument("--sd", type=float, help="Conference grade spread (default: the 2026 corrected spread)")
     parser.add_argument("--grades", help="Optional dais grades: paper (file name without extension), grader_id, "
                                          + ", ".join(CRITERIA))
-    parser.add_argument("--model", default="artifacts/model/handcrafted.json")
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help="Saved model (default: the ridge trained on 2025 and 2026, pooled_model.py)")
     parser.add_argument("--format-run", default="artifacts/format/run.json")
     parser.add_argument("--evaluation", default="artifacts/baselines/minilm/summary.csv",
                         help="Held-out results giving the model's typical error")
@@ -272,16 +393,22 @@ def main():
     papers = collect(args.files)
     grades = read_grades(args.grades, papers) if args.grades else None
     rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir)
-    print(report(rows, graders, mean, sd, format_run["penalties"]))
+    print(report(rows, graders, mean, sd, format_run["penalties"] if format_run else None))
     if args.output:
-        fields = ["rank", "paper", "grade", "likely_best", "likely_worst", *[f"{t}_rank" for t in CONTENT],
-                  "format_points", "failed_checks", "unknown_checks", "emblem", "review", "flags", "files", "words"]
-        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-        with open(args.output, "w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
-            writer.writeheader()
-            for row in rows:
-                writer.writerow({k: ";".join(v) if isinstance(v, list) else v for k, v in row.items()})
+        write_rows(args.output, rows)
+
+
+def write_rows(path, rows):
+    """The report as CSV. A paper that could not be graded has empty rank and grade and its reason in
+    not_graded."""
+    fields = ["rank", "paper", "not_graded", "grade", "likely_best", "likely_worst", *[f"{t}_rank" for t in CONTENT],
+              "format_points", "failed_checks", "unknown_checks", "emblem", "review", "flags", "files", "words"]
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: ";".join(v) if isinstance(v, list) else v for k, v in row.items()})
 
 
 if __name__ == "__main__":

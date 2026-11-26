@@ -70,5 +70,71 @@ class Metrics(unittest.TestCase):
         np.testing.assert_allclose(rank_scale(small, groups), rank_scale(small * 1000, groups))
 
 
+def synthetic_paper(index, year, committee, length, quality, method="ordered"):
+    body = " ".join(["policy"] * length + [f"term{index}"] * (index % 4))
+    sections = dict(introduction=body, national=body, international=body,
+                    resolutions=body + " propose" * (index % 3), references="Ref one.\nRef two." * (index % 2 + 1))
+    if method == "ordered_unresolved":
+        sections.update(introduction="", national="", international="", resolutions="")
+    return dict(paper_id=f"S{index}", year=year, committee_year=f"{year}|{committee}",
+                family=committee.rstrip(" I"), label=float(quality), sections=sections,
+                body="\n\n".join([body] * 4), section_method=method)
+
+
+def synthetic_set():
+    rng = np.random.default_rng(3)
+    records, index = [], 0
+    for year in (2025, 2026):
+        for committee in ("Alpha", "Beta", "Gamma I", "Gamma II", "Delta"):
+            for i in range(8):
+                length = int(rng.integers(20, 120))
+                method = "ordered_unresolved" if i == 7 else "ordered"
+                records.append(synthetic_paper(index, year, committee, length, length + rng.normal(0, 15), method))
+                index += 1
+    return records
+
+
+class DeployedModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import json
+        import pooled_model
+        cls.records = synthetic_set()
+        model, cls.searches = pooled_model.train(cls.records, error=False)
+        cls.model = json.loads(json.dumps(model))
+        cls.data = pooled_model.prepare(cls.records)
+
+    def test_json_model_reproduces_the_pipeline_ranking(self):
+        from scipy.stats import rankdata
+        from final_model import score
+        from pooled_eval import within_group
+        rows = score(self.model, [dict(r, committee=r["committee_year"]) for r in self.records])
+        deviation = np.array([r["total_deviation"] for r in rows])
+        reference = self.searches["total"].predict(self.data["surface"]) * self.model["targets"]["total"]["points_per_z"]
+        groups = self.data["group"]
+        # Same deviations up to the dropped intercept, so the same rank in every committee.
+        np.testing.assert_allclose(within_group(deviation, groups), within_group(reference, groups), atol=1e-9)
+        for group in np.unique(groups):
+            mask = groups == group
+            np.testing.assert_array_equal(rankdata(-deviation[mask], method="min"),
+                                          np.array([r["total_rank"] for r in rows])[mask])
+
+    def test_ranks_within_a_new_committee(self):
+        from final_model import score
+        new = [synthetic_paper(100 + i, 2027, "New", 30 + 25 * i, 0) for i in range(4)]
+        for record in new:  # identical apart from length
+            record["sections"]["resolutions"] = record["sections"]["introduction"]
+            record["sections"]["references"] = "Ref one."
+        rows = score(self.model, [dict(r, committee="batch") for r in new])
+        self.assertEqual([r["total_rank"] for r in rows], [4, 3, 2, 1])
+        self.assertAlmostEqual(sum(r["total_deviation"] for r in rows), 0, places=9)
+
+    def test_saved_model_holds_no_text_or_ids(self):
+        text = str(self.model)
+        self.assertNotIn("policy", text)
+        self.assertNotIn("S1", text)
+        self.assertEqual(self.model["feature_rule"], "pooled_surface")
+
+
 if __name__ == "__main__":
     unittest.main()
