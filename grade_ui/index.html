@@ -43,18 +43,18 @@
       </div>
 
       <details id="options">
-        <summary>Grade scale and dais grades (optional)</summary>
+        <summary id="options-summary">Dais grades (optional)</summary>
         <div class="options-grid">
-          <div>
-            <label for="mean">Conference mean grade</label>
+          <div class="scale-only" hidden>
+            <label for="mean">Grade scale mean</label>
             <input type="number" id="mean" step="0.1" min="0" max="100">
           </div>
-          <div>
-            <label for="sd">Spread (standard deviation)</label>
+          <div class="scale-only" hidden>
+            <label for="sd">Grade scale spread (standard deviation)</label>
             <input type="number" id="sd" step="0.1" min="0.1" max="50">
           </div>
-          <p class="muted span">Each paper's rank is placed on this distribution. The defaults are the 2026 conference
-            after removing grader leniency. Change them to the scale your secretariat wants.</p>
+          <p class="muted span scale-only" hidden>Each paper's rank is placed on this scale to give its scale position,
+            which is not a predicted grade. The defaults are the 2026 conference after removing grader leniency.</p>
           <div class="span">
             <label for="grades-input">Dais grades CSV</label>
             <input type="file" id="grades-input" accept=".csv">
@@ -87,7 +87,7 @@
             <tr>
               <th scope="col" class="num">Rank</th>
               <th scope="col">Paper</th>
-              <th scope="col" class="num">Grade</th>
+              <th scope="col" class="num" id="scale-head" hidden>Scale position</th>
               <th scope="col" class="num" title="Ranks the paper could hold within one typical model error">Likely rank</th>
               <th scope="col" class="num">Intro</th>
               <th scope="col" class="num">National</th>

@@ -2843,3 +2843,43 @@ changes what the tool shows. It does not change the model, any rank, deviation, 
 - 40% is a long list: about 13 papers in a committee of 31. It saves reading time, not the reading.
 - Padding can push a paper onto the list, as it can push the rank. The padding flag still applies.
 - The number of awards per committee is still to confirm with the secretariat.
+
+### Placed grade hidden by default; ranking page checked
+
+The text report, the CSV and the ranking page printed a "grade" for every paper. That number was only
+the paper's rank placed on the usual grade scale, and it is more spread out than the model's
+information justifies. A chair would read it as the model's mark, which the decision case does not
+allow. You hid it by default and kept it behind an explicit option.
+
+**What the tool shows now**
+
+- By default: rank, likely rank range, criterion ranks, format, flags and the award reading list. No
+  grade. The opening line says "The model ranks papers; it predicts no grade."
+- `--scale-position` on `grade.py` and `grade_app.py` (off by default) adds the placed rank, always
+  labelled "scale position 92.4 (the rank placed on the usual grade scale; not a predicted grade)".
+  The opening line names the scale's mean and spread. The CSV column is
+  `scale_position_not_a_predicted_grade`; the page adds a "Scale position" column and the scale
+  settings.
+- Without the option, the page server does not send the number at all.
+
+**What depended on the placed number**
+
+- Nothing else. The grader flags and the model-versus-dais flag use the deviations, not the placed
+  number. `assess` still computes it, so ranks, deviations, likely ranges, padding flags and the
+  reading list are unchanged. The API never showed it.
+
+**What the page check found** (one synthetic 2026 committee plus a truncated copy of one paper)
+
+- The remove button, the likely range dash and two other characters were garbled: the file held
+  UTF-8 text that had been read as Windows-1252 and saved again. Fixed to the real characters.
+- The footnote explained format points while the column showed only dashes. It now says the fitted
+  penalties are missing and failed rules are listed in each paper's details.
+- The "award list" tag could read as an award shortlist. It now says "award reading list".
+- The not-graded row, the padding flag text and the detail view read well in light and dark mode
+  and at phone width; the table scrolls inside its frame.
+
+**Checks**
+
+- New tests: no grade in the default report, CSV or page response; the labelled scale position in
+  each when asked for.
+- Whole suite: 212 tests, all passed.

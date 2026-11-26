@@ -87,6 +87,7 @@ class ServerTests(unittest.TestCase):
                                                        "Origin": "http://attacker.example"})[0], 403)
         status, settings = self.call("/api/settings")
         self.assertEqual((status, settings["token"], settings["mean"]), (200, "secret", 70.0))
+        self.assertIs(settings["scale_position"], False)
 
     def test_batch_is_deleted_after_grading_even_when_grading_fails(self):
         token = {"X-Grade-Token": "secret"}
@@ -101,7 +102,7 @@ class ServerTests(unittest.TestCase):
 
 
 class UnreadableUploadTests(unittest.TestCase):
-    def test_a_paper_with_no_readable_file_comes_back_unranked_with_its_reason(self):
+    def grade(self, **options):
         import numpy as np
         from final_model import train
         from format_rules import CHECKS
@@ -115,11 +116,26 @@ class UnreadableUploadTests(unittest.TestCase):
             for name, body in [("A", compliant_body()), ("B", paragraph(BODY * 4) * 4 + compliant_body())]:
                 docx(root, body).replace(papers / f"{name}.docx")
             (papers / "C.docx").write_bytes(b"PK\x03\x04 damaged")
-            value = json.loads(json.dumps(grade_app.grade_batch(Path(root), {}, inputs, None, "unused"),
-                                          default=grade_app.to_json))
+            return json.loads(json.dumps(grade_app.grade_batch(Path(root), {}, inputs, None, "unused", **options),
+                                         default=grade_app.to_json))
+
+    def test_a_paper_with_no_readable_file_comes_back_unranked_with_its_reason(self):
+        value = self.grade()
         self.assertEqual([(r["paper"], r["rank"]) for r in value["rows"]], [("B", 1), ("A", 2), ("C", None)])
-        self.assertIsNone(value["rows"][-1]["grade"])
         self.assertIn("The Word file is damaged", value["rows"][-1]["not_graded"])
+        # By default the placed rank is not sent at all, under any name.
+        self.assertIs(value["scale_position"], False)
+        for row in value["rows"]:
+            self.assertFalse({"grade", "scale_position"} & set(row))
+
+    def test_scale_position_is_sent_only_on_request_and_never_as_a_grade(self):
+        value = self.grade(scale_position=True)
+        self.assertIs(value["scale_position"], True)
+        self.assertEqual([r["rank"] for r in value["rows"]], [1, 2, None])
+        self.assertTrue(all("grade" not in r for r in value["rows"]))
+        self.assertGreater(value["rows"][0]["scale_position"], 70)
+        self.assertGreater(70, value["rows"][1]["scale_position"])
+        self.assertIsNone(value["rows"][-1]["scale_position"])
 
 
 if __name__ == "__main__":
