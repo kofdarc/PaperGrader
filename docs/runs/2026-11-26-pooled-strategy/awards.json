@@ -1,0 +1,1856 @@
+{
+  "rules": "artifacts/pooled/worklog_awards.md (written before the first run)",
+  "best_paper": "highest human score in the committee-year; a shortlist holding any paper tied for best is a hit",
+  "scorer_ties": "a method's ties at the edge of the shortlist count as the chance of a hit under random tie-breaking",
+  "intervals": "95%, bootstrap over committee families, 2000 resamples, seed 20261126; differences paired",
+  "human_ceiling": "2026 committees; papers with at least 3 usable grade rows; graders with at least 5 such papers; target = best by the mean of the other graders; average over graders, then committees",
+  "final_test_note": "already opened once; models fitted on all development papers; a check only, chooses nothing; pooled_eval.py final not run",
+  "final_test_m1_alpha": 100,
+  "development": {
+    "committee_years": 31,
+    "families": 23,
+    "papers": 960,
+    "committee_size": {
+      "min": 10,
+      "max": 45,
+      "median": 31.0
+    },
+    "chance": {
+      "top 1": 0.037,
+      "top 3": 0.11,
+      "top 5": 0.184,
+      "top 8": 0.294,
+      "top 10": 0.368,
+      "top 10%": 0.117,
+      "top 20%": 0.213,
+      "top 30%": 0.313,
+      "top 40%": 0.413,
+      "top 50%": 0.509
+    },
+    "best_paper_margin": {
+      "committee_years": 31,
+      "share_with_tie_for_best": 0.0,
+      "median_gap_to_second_points": 1.67,
+      "median_gap_to_second_in_committee_sd": 0.211,
+      "share_gap_under_quarter_sd": 0.581
+    },
+    "hit_rate": {
+      "B0 length only": {
+        "top 1": {
+          "mean": 0.129,
+          "low": 0.0312,
+          "high": 0.2414,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 3": {
+          "mean": 0.3548,
+          "low": 0.2,
+          "high": 0.5,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 5": {
+          "mean": 0.4516,
+          "low": 0.2962,
+          "high": 0.6061,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 8": {
+          "mean": 0.5806,
+          "low": 0.4375,
+          "high": 0.7188,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10": {
+          "mean": 0.6452,
+          "low": 0.4848,
+          "high": 0.7941,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10%": {
+          "mean": 0.371,
+          "low": 0.2167,
+          "high": 0.5152,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 20%": {
+          "mean": 0.4516,
+          "low": 0.3077,
+          "high": 0.5926,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 30%": {
+          "mean": 0.6129,
+          "low": 0.4615,
+          "high": 0.7586,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 40%": {
+          "mean": 0.7419,
+          "low": 0.5882,
+          "high": 0.8788,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 50%": {
+          "mean": 0.871,
+          "low": 0.75,
+          "high": 0.9677,
+          "committee_years": 31,
+          "families": 23
+        }
+      },
+      "M1": {
+        "top 1": {
+          "mean": 0.3226,
+          "low": 0.1562,
+          "high": 0.4857,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 3": {
+          "mean": 0.5161,
+          "low": 0.3529,
+          "high": 0.6669,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 5": {
+          "mean": 0.7097,
+          "low": 0.5625,
+          "high": 0.8462,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 8": {
+          "mean": 0.9032,
+          "low": 0.8,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10": {
+          "mean": 0.9032,
+          "low": 0.8,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10%": {
+          "mean": 0.6129,
+          "low": 0.4399,
+          "high": 0.7812,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 20%": {
+          "mean": 0.8387,
+          "low": 0.7241,
+          "high": 0.9412,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 30%": {
+          "mean": 0.871,
+          "low": 0.7576,
+          "high": 0.9678,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 40%": {
+          "mean": 0.9355,
+          "low": 0.8387,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 50%": {
+          "mean": 0.9355,
+          "low": 0.8387,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        }
+      },
+      "M3": {
+        "top 1": {
+          "mean": 0.3871,
+          "low": 0.2143,
+          "high": 0.5589,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 3": {
+          "mean": 0.5806,
+          "low": 0.4194,
+          "high": 0.7419,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 5": {
+          "mean": 0.7097,
+          "low": 0.5556,
+          "high": 0.8621,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 8": {
+          "mean": 0.8602,
+          "low": 0.7526,
+          "high": 0.9655,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10": {
+          "mean": 0.9032,
+          "low": 0.8077,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10%": {
+          "mean": 0.6774,
+          "low": 0.5,
+          "high": 0.8485,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 20%": {
+          "mean": 0.7312,
+          "low": 0.5833,
+          "high": 0.875,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 30%": {
+          "mean": 0.9032,
+          "low": 0.7857,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 40%": {
+          "mean": 0.9355,
+          "low": 0.8387,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 50%": {
+          "mean": 0.9355,
+          "low": 0.8387,
+          "high": 1.0,
+          "committee_years": 31,
+          "families": 23
+        }
+      }
+    },
+    "differences": {
+      "M1 - B0 length only": {
+        "top 1": {
+          "mean": 0.1935,
+          "low": 0.0294,
+          "high": 0.3685,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 3": {
+          "mean": 0.1613,
+          "low": 0.027,
+          "high": 0.3226,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 5": {
+          "mean": 0.2581,
+          "low": 0.1071,
+          "high": 0.4333,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 8": {
+          "mean": 0.3226,
+          "low": 0.1765,
+          "high": 0.4828,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10": {
+          "mean": 0.2581,
+          "low": 0.1176,
+          "high": 0.4231,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10%": {
+          "mean": 0.2419,
+          "low": 0.1,
+          "high": 0.4286,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 20%": {
+          "mean": 0.3871,
+          "low": 0.2353,
+          "high": 0.5455,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 30%": {
+          "mean": 0.2581,
+          "low": 0.0938,
+          "high": 0.4333,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 40%": {
+          "mean": 0.1935,
+          "low": 0.0645,
+          "high": 0.3333,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 50%": {
+          "mean": 0.0645,
+          "low": 0.0,
+          "high": 0.1613,
+          "committee_years": 31,
+          "families": 23
+        }
+      },
+      "M3 - B0 length only": {
+        "top 1": {
+          "mean": 0.2581,
+          "low": 0.069,
+          "high": 0.4334,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 3": {
+          "mean": 0.2258,
+          "low": 0.0571,
+          "high": 0.4242,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 5": {
+          "mean": 0.2581,
+          "low": 0.0645,
+          "high": 0.4546,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 8": {
+          "mean": 0.2796,
+          "low": 0.0952,
+          "high": 0.4691,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10": {
+          "mean": 0.2581,
+          "low": 0.0909,
+          "high": 0.4444,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10%": {
+          "mean": 0.3065,
+          "low": 0.1143,
+          "high": 0.5167,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 20%": {
+          "mean": 0.2796,
+          "low": 0.0968,
+          "high": 0.4624,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 30%": {
+          "mean": 0.2903,
+          "low": 0.1154,
+          "high": 0.4643,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 40%": {
+          "mean": 0.1935,
+          "low": 0.0645,
+          "high": 0.3333,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 50%": {
+          "mean": 0.0645,
+          "low": 0.0,
+          "high": 0.1613,
+          "committee_years": 31,
+          "families": 23
+        }
+      },
+      "M3 - M1": {
+        "top 1": {
+          "mean": 0.0645,
+          "low": 0.0,
+          "high": 0.1765,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 3": {
+          "mean": 0.0645,
+          "low": -0.0606,
+          "high": 0.1936,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 5": {
+          "mean": 0.0,
+          "low": -0.1333,
+          "high": 0.1251,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 8": {
+          "mean": -0.043,
+          "low": -0.16,
+          "high": 0.0667,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10": {
+          "mean": 0.0,
+          "low": -0.0968,
+          "high": 0.1,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 10%": {
+          "mean": 0.0645,
+          "low": -0.091,
+          "high": 0.2188,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 20%": {
+          "mean": -0.1075,
+          "low": -0.2308,
+          "high": -0.0104,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 30%": {
+          "mean": 0.0323,
+          "low": 0.0,
+          "high": 0.0909,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 40%": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 31,
+          "families": 23
+        },
+        "top 50%": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 31,
+          "families": 23
+        }
+      }
+    },
+    "human_ceiling": {
+      "committee_years": 16,
+      "graders_per_committee": {
+        "min": 3,
+        "max": 3
+      },
+      "graders_total": 48,
+      "hit_rate": {
+        "one human": {
+          "top 1": {
+            "mean": 0.184,
+            "low": 0.0521,
+            "high": 0.3472,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 3": {
+            "mean": 0.5104,
+            "low": 0.3229,
+            "high": 0.7083,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 5": {
+            "mean": 0.6146,
+            "low": 0.4167,
+            "high": 0.8023,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 8": {
+            "mean": 0.8542,
+            "low": 0.6875,
+            "high": 0.9792,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10": {
+            "mean": 0.8681,
+            "low": 0.7014,
+            "high": 0.9861,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10%": {
+            "mean": 0.4479,
+            "low": 0.2396,
+            "high": 0.6562,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 20%": {
+            "mean": 0.6979,
+            "low": 0.5102,
+            "high": 0.875,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 30%": {
+            "mean": 0.8611,
+            "low": 0.7083,
+            "high": 0.9792,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 40%": {
+            "mean": 0.9167,
+            "low": 0.8333,
+            "high": 0.9896,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 50%": {
+            "mean": 0.9375,
+            "low": 0.875,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M1": {
+          "top 1": {
+            "mean": 0.2292,
+            "low": 0.0625,
+            "high": 0.4167,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 3": {
+            "mean": 0.3958,
+            "low": 0.2083,
+            "high": 0.5833,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 5": {
+            "mean": 0.6458,
+            "low": 0.4583,
+            "high": 0.8125,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 8": {
+            "mean": 0.9167,
+            "low": 0.7917,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10": {
+            "mean": 0.9167,
+            "low": 0.7917,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10%": {
+            "mean": 0.5,
+            "low": 0.2917,
+            "high": 0.7083,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 20%": {
+            "mean": 0.7292,
+            "low": 0.5417,
+            "high": 0.8958,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 30%": {
+            "mean": 0.8125,
+            "low": 0.6458,
+            "high": 0.9583,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 40%": {
+            "mean": 0.8958,
+            "low": 0.75,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 50%": {
+            "mean": 0.9375,
+            "low": 0.8542,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M3": {
+          "top 1": {
+            "mean": 0.2708,
+            "low": 0.1042,
+            "high": 0.4583,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 3": {
+            "mean": 0.5625,
+            "low": 0.3542,
+            "high": 0.75,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 5": {
+            "mean": 0.7014,
+            "low": 0.4931,
+            "high": 0.8889,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 8": {
+            "mean": 0.7917,
+            "low": 0.6042,
+            "high": 0.9583,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10": {
+            "mean": 0.875,
+            "low": 0.7083,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10%": {
+            "mean": 0.5833,
+            "low": 0.3854,
+            "high": 0.7708,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 20%": {
+            "mean": 0.6736,
+            "low": 0.479,
+            "high": 0.8611,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 30%": {
+            "mean": 0.875,
+            "low": 0.7292,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 40%": {
+            "mean": 0.9375,
+            "low": 0.8542,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 50%": {
+            "mean": 0.9375,
+            "low": 0.8542,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          }
+        }
+      },
+      "differences": {
+        "M1 - one human": {
+          "top 1": {
+            "mean": 0.0451,
+            "low": -0.1632,
+            "high": 0.2327,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 3": {
+            "mean": -0.1146,
+            "low": -0.3958,
+            "high": 0.1458,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 5": {
+            "mean": 0.0312,
+            "low": -0.1562,
+            "high": 0.1875,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 8": {
+            "mean": 0.0625,
+            "low": -0.0833,
+            "high": 0.2083,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10": {
+            "mean": 0.0486,
+            "low": -0.1181,
+            "high": 0.2083,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10%": {
+            "mean": 0.0521,
+            "low": -0.1875,
+            "high": 0.25,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 20%": {
+            "mean": 0.0312,
+            "low": -0.1771,
+            "high": 0.2188,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 30%": {
+            "mean": -0.0486,
+            "low": -0.2639,
+            "high": 0.1597,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 40%": {
+            "mean": -0.0208,
+            "low": -0.1771,
+            "high": 0.0833,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 50%": {
+            "mean": 0.0,
+            "low": -0.1042,
+            "high": 0.0833,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M3 - one human": {
+          "top 1": {
+            "mean": 0.0868,
+            "low": -0.1216,
+            "high": 0.2848,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 3": {
+            "mean": 0.0521,
+            "low": -0.1667,
+            "high": 0.25,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 5": {
+            "mean": 0.0868,
+            "low": -0.1771,
+            "high": 0.3438,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 8": {
+            "mean": -0.0625,
+            "low": -0.2917,
+            "high": 0.1458,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10": {
+            "mean": 0.0069,
+            "low": -0.1944,
+            "high": 0.1875,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10%": {
+            "mean": 0.1354,
+            "low": -0.1042,
+            "high": 0.3646,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 20%": {
+            "mean": -0.0243,
+            "low": -0.2882,
+            "high": 0.2326,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 30%": {
+            "mean": 0.0139,
+            "low": -0.1875,
+            "high": 0.1946,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 40%": {
+            "mean": 0.0208,
+            "low": -0.0938,
+            "high": 0.1146,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 50%": {
+            "mean": 0.0,
+            "low": -0.1042,
+            "high": 0.0833,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M3 - M1": {
+          "top 1": {
+            "mean": 0.0417,
+            "low": 0.0,
+            "high": 0.125,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 3": {
+            "mean": 0.1667,
+            "low": 0.0208,
+            "high": 0.3542,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 5": {
+            "mean": 0.0556,
+            "low": -0.1319,
+            "high": 0.2016,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 8": {
+            "mean": -0.125,
+            "low": -0.3125,
+            "high": 0.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10": {
+            "mean": -0.0417,
+            "low": -0.1875,
+            "high": 0.0625,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 10%": {
+            "mean": 0.0833,
+            "low": -0.125,
+            "high": 0.2917,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 20%": {
+            "mean": -0.0556,
+            "low": -0.2292,
+            "high": 0.0833,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 30%": {
+            "mean": 0.0625,
+            "low": 0.0,
+            "high": 0.125,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 40%": {
+            "mean": 0.0417,
+            "low": 0.0,
+            "high": 0.1042,
+            "committee_years": 16,
+            "families": 16
+          },
+          "top 50%": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 16,
+            "families": 16
+          }
+        }
+      }
+    }
+  },
+  "final_test": {
+    "committee_years": 9,
+    "families": 6,
+    "papers": 271,
+    "committee_size": {
+      "min": 11,
+      "max": 43,
+      "median": 33.0
+    },
+    "chance": {
+      "top 1": 0.042,
+      "top 3": 0.127,
+      "top 5": 0.211,
+      "top 8": 0.335,
+      "top 10": 0.417,
+      "top 10%": 0.136,
+      "top 20%": 0.239,
+      "top 30%": 0.344,
+      "top 40%": 0.444,
+      "top 50%": 0.544
+    },
+    "best_paper_margin": {
+      "committee_years": 9,
+      "share_with_tie_for_best": 0.111,
+      "median_gap_to_second_points": 0.83,
+      "median_gap_to_second_in_committee_sd": 0.095,
+      "share_gap_under_quarter_sd": 0.889
+    },
+    "hit_rate": {
+      "B0 length only": {
+        "top 1": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 3": {
+          "mean": 0.4444,
+          "low": 0.1429,
+          "high": 0.6667,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 5": {
+          "mean": 0.5556,
+          "low": 0.1429,
+          "high": 0.8571,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 8": {
+          "mean": 0.8889,
+          "low": 0.5714,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10": {
+          "mean": 0.8889,
+          "low": 0.5714,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10%": {
+          "mean": 0.5556,
+          "low": 0.1429,
+          "high": 0.8571,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 20%": {
+          "mean": 0.7778,
+          "low": 0.3333,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 30%": {
+          "mean": 0.7778,
+          "low": 0.3333,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 40%": {
+          "mean": 0.7778,
+          "low": 0.3333,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 50%": {
+          "mean": 0.7778,
+          "low": 0.3333,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        }
+      },
+      "M1": {
+        "top 1": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.4286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 3": {
+          "mean": 0.4444,
+          "low": 0.1111,
+          "high": 0.75,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 5": {
+          "mean": 0.6667,
+          "low": 0.2857,
+          "high": 0.9231,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 8": {
+          "mean": 0.7778,
+          "low": 0.4444,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10": {
+          "mean": 0.8889,
+          "low": 0.5714,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10%": {
+          "mean": 0.4444,
+          "low": 0.1111,
+          "high": 0.75,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 20%": {
+          "mean": 0.6667,
+          "low": 0.2857,
+          "high": 0.9231,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 30%": {
+          "mean": 0.7778,
+          "low": 0.3333,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 40%": {
+          "mean": 0.7778,
+          "low": 0.3333,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 50%": {
+          "mean": 0.7778,
+          "low": 0.3333,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        }
+      },
+      "M3": {
+        "top 1": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.4286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 3": {
+          "mean": 0.2778,
+          "low": 0.0,
+          "high": 0.5417,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 5": {
+          "mean": 0.6111,
+          "low": 0.2143,
+          "high": 0.9167,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 8": {
+          "mean": 0.8889,
+          "low": 0.5714,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10": {
+          "mean": 0.8889,
+          "low": 0.5714,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10%": {
+          "mean": 0.4444,
+          "low": 0.0,
+          "high": 0.8464,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 20%": {
+          "mean": 0.6111,
+          "low": 0.1667,
+          "high": 0.9,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 30%": {
+          "mean": 0.6667,
+          "low": 0.1667,
+          "high": 0.9286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 40%": {
+          "mean": 0.8889,
+          "low": 0.5714,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 50%": {
+          "mean": 0.9444,
+          "low": 0.7857,
+          "high": 1.0,
+          "committee_years": 9,
+          "families": 6
+        }
+      }
+    },
+    "differences": {
+      "M1 - B0 length only": {
+        "top 1": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.4286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 3": {
+          "mean": 0.0,
+          "low": -0.2727,
+          "high": 0.375,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 5": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.4286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 8": {
+          "mean": -0.1111,
+          "low": -0.3333,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10%": {
+          "mean": -0.1111,
+          "low": -0.3571,
+          "high": 0.3333,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 20%": {
+          "mean": -0.1111,
+          "low": -0.3333,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 30%": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 40%": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 50%": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        }
+      },
+      "M3 - B0 length only": {
+        "top 1": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.4286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 3": {
+          "mean": -0.1667,
+          "low": -0.5,
+          "high": 0.2857,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 5": {
+          "mean": 0.0556,
+          "low": -0.3333,
+          "high": 0.5,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 8": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10%": {
+          "mean": -0.1111,
+          "low": -0.4444,
+          "high": 0.3,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 20%": {
+          "mean": -0.1667,
+          "low": -0.5,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 30%": {
+          "mean": -0.1111,
+          "low": -0.4286,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 40%": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.4286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 50%": {
+          "mean": 0.1667,
+          "low": 0.0,
+          "high": 0.5,
+          "committee_years": 9,
+          "families": 6
+        }
+      },
+      "M3 - M1": {
+        "top 1": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 3": {
+          "mean": -0.1667,
+          "low": -0.4375,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 5": {
+          "mean": -0.0556,
+          "low": -0.375,
+          "high": 0.3571,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 8": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.3333,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 10%": {
+          "mean": 0.0,
+          "low": -0.4286,
+          "high": 0.2308,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 20%": {
+          "mean": -0.0556,
+          "low": -0.375,
+          "high": 0.1364,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 30%": {
+          "mean": -0.1111,
+          "low": -0.4286,
+          "high": 0.0,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 40%": {
+          "mean": 0.1111,
+          "low": 0.0,
+          "high": 0.4286,
+          "committee_years": 9,
+          "families": 6
+        },
+        "top 50%": {
+          "mean": 0.1667,
+          "low": 0.0,
+          "high": 0.5,
+          "committee_years": 9,
+          "families": 6
+        }
+      }
+    },
+    "human_ceiling": {
+      "committee_years": 3,
+      "graders_per_committee": {
+        "min": 3,
+        "max": 4
+      },
+      "graders_total": 10,
+      "hit_rate": {
+        "one human": {
+          "top 1": {
+            "mean": 0.3056,
+            "low": 0.0,
+            "high": 0.6667,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 3": {
+            "mean": 0.6389,
+            "low": 0.1667,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 5": {
+            "mean": 0.8056,
+            "low": 0.6667,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 8": {
+            "mean": 0.9167,
+            "low": 0.75,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10%": {
+            "mean": 0.8056,
+            "low": 0.6667,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 20%": {
+            "mean": 0.9167,
+            "low": 0.75,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 30%": {
+            "mean": 0.9167,
+            "low": 0.75,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 40%": {
+            "mean": 0.9167,
+            "low": 0.75,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 50%": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          }
+        },
+        "M1": {
+          "top 1": {
+            "mean": 0.0833,
+            "low": 0.0,
+            "high": 0.25,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 3": {
+            "mean": 0.4167,
+            "low": 0.0,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 5": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 8": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10%": {
+            "mean": 0.4167,
+            "low": 0.0,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 20%": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 30%": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 40%": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 50%": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          }
+        },
+        "M3": {
+          "top 1": {
+            "mean": 0.0417,
+            "low": 0.0,
+            "high": 0.125,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 3": {
+            "mean": 0.1944,
+            "low": 0.0,
+            "high": 0.3333,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 5": {
+            "mean": 0.6389,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 8": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10": {
+            "mean": 0.7917,
+            "low": 0.375,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10%": {
+            "mean": 0.3056,
+            "low": 0.0,
+            "high": 0.6667,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 20%": {
+            "mean": 0.6389,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 30%": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 40%": {
+            "mean": 0.75,
+            "low": 0.25,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 50%": {
+            "mean": 0.9167,
+            "low": 0.75,
+            "high": 1.0,
+            "committee_years": 3,
+            "families": 3
+          }
+        }
+      },
+      "differences": {
+        "M1 - one human": {
+          "top 1": {
+            "mean": -0.2222,
+            "low": -0.6667,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 3": {
+            "mean": -0.2222,
+            "low": -1.0,
+            "high": 0.8333,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 5": {
+            "mean": -0.0556,
+            "low": -0.5,
+            "high": 0.3333,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 8": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10": {
+            "mean": -0.25,
+            "low": -0.75,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10%": {
+            "mean": -0.3889,
+            "low": -1.0,
+            "high": 0.3333,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 20%": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 30%": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 40%": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 50%": {
+            "mean": -0.25,
+            "low": -0.75,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          }
+        },
+        "M3 - one human": {
+          "top 1": {
+            "mean": -0.2639,
+            "low": -0.6667,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 3": {
+            "mean": -0.4444,
+            "low": -1.0,
+            "high": 0.1667,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 5": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.3333,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 8": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10": {
+            "mean": -0.2083,
+            "low": -0.625,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10%": {
+            "mean": -0.5,
+            "low": -1.0,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 20%": {
+            "mean": -0.2778,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 30%": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 40%": {
+            "mean": -0.1667,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 50%": {
+            "mean": -0.0833,
+            "low": -0.25,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          }
+        },
+        "M3 - M1": {
+          "top 1": {
+            "mean": -0.0417,
+            "low": -0.125,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 3": {
+            "mean": -0.2222,
+            "low": -0.6667,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 5": {
+            "mean": -0.1111,
+            "low": -0.3333,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 8": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10": {
+            "mean": 0.0417,
+            "low": 0.0,
+            "high": 0.125,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 10%": {
+            "mean": -0.1111,
+            "low": -0.3333,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 20%": {
+            "mean": -0.1111,
+            "low": -0.3333,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 30%": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 40%": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 3,
+            "families": 3
+          },
+          "top 50%": {
+            "mean": 0.1667,
+            "low": 0.0,
+            "high": 0.5,
+            "committee_years": 3,
+            "families": 3
+          }
+        }
+      }
+    }
+  },
+  "decisions": {
+    "R7": {
+      "rule": "M3 offered for an award shortlist only if hit@top-20% M3 - M1 (development) has an interval entirely above zero",
+      "m3_minus_m1_top_20": {
+        "mean": -0.1075,
+        "low": -0.2308,
+        "high": -0.0104,
+        "committee_years": 31,
+        "families": 23
+      },
+      "outcome": "M1 stays (M3 does not pass)"
+    },
+    "R8": {
+      "rule": "smallest share of the committee at which the chosen arm's development hit rate has a lower bound of at least 0.80, up to 50%",
+      "arm": "M1",
+      "lower_bounds": {
+        "top 10%": 0.4399,
+        "top 20%": 0.7241,
+        "top 30%": 0.7576,
+        "top 40%": 0.8387,
+        "top 50%": 0.8387
+      },
+      "outcome": "top 40%"
+    }
+  },
+  "figures": [
+    "14_shortlist_hit_rate.png",
+    "15_human_vs_model_shortlist.png"
+  ]
+}

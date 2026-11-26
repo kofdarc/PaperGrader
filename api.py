@@ -22,7 +22,8 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from grade import CHECK_TEXT, CONTENT, LABELS, DEFAULT_MODEL, assess, collect, load_inputs
+from grade import AWARD_READING_SHARE, CHECK_TEXT, CONTENT, LABELS, DEFAULT_MODEL, assess, collect, load_inputs
+from padding_guard import DEFAULT_GUARD, load_guard
 
 API_VERSION = "1.0.0"
 PAPER_TYPES = {".docx", ".pdf"}
@@ -55,6 +56,18 @@ public CDN; the service itself does not contact it.)
 `format_points` is null and `format_points_available` is false; the failed format checks are
 still listed. The emblem check is not run by this API.
 
+**Padding check.** A paper that looks padded (repeated sentences, far more words or keywords than the
+committee's other papers, generic sentences, repeated reference lines) gets a "Possible padding" line
+in its `flags`. It is a reason to look, not proof, and it never changes a rank. It needs at least
+five graded papers; `padding_check` says whether it ran.
+
+**Award reading list.** `award_reading_list` is true for the top 40% of the ranked papers, rounded up
+to a whole paper (`award_reading_list_size`, `award_reading_share`). It is a list for the chairs to
+read first for awards, not a choice of winner: neither the model nor one chair alone reliably names
+the best paper. In development the list held the committee's best paper in 94% of committee-years
+(95% interval 84 to 100); this cannot be confirmed on untouched data until the next conference.
+Papers in `not_graded` are never on the list and have to be read by the chairs anyway.
+
 **Status.** The Dockerfile in the repository was written but the image has not been built and
 tested yet; the service was tested by running it directly with Python.
 """
@@ -80,6 +93,9 @@ class RankedPaper(BaseModel):
     unchecked: list[Check] = Field(description="Format checks that could not be run on the files received")
     review: list[str] = Field(description="Things a person should check by hand, such as an unreadable file")
     flags: list[str]
+    award_reading_list: bool = Field(
+        False, description="On the award reading list: among the top 40% of the ranked papers, rounded up. "
+                           "Papers for the chairs to read first for awards, not a choice of winner")
 
 
 class NotGradedPaper(BaseModel):
@@ -95,6 +111,11 @@ class RankResponse(BaseModel):
     not_graded: list[NotGradedPaper]
     typical_error_points: Optional[float]
     format_points_available: bool
+    padding_check: Optional[str] = Field(
+        None, description="Whether the padding check ran or why it was skipped; a flagged paper's reason is in its flags")
+    award_reading_list_size: int = Field(0, description="Ranked papers marked award_reading_list")
+    award_reading_share: float = Field(AWARD_READING_SHARE,
+                                       description="Share of the ranked papers on the award reading list, rounded up")
     seconds: float
 
 
@@ -108,6 +129,7 @@ class Health(BaseModel):
     trained_on_families: Optional[int]
     format_points_available: bool
     emblem_check: bool
+    padding_guard: bool = Field(False, description="Whether the padding guard file is loaded (review flag only)")
 
 
 def check_list(ids):
@@ -119,13 +141,17 @@ def to_response(rows, model_kind, received, error, format_available, seconds):
     return RankResponse(
         model=model_kind, papers_received=received, typical_error_points=error,
         format_points_available=format_available, seconds=round(seconds, 3),
+        padding_check=next((r.get("padding_check") for r in ranked), None),
+        award_reading_list_size=sum(bool(r.get("award_reading_list")) for r in ranked),
+        award_reading_share=AWARD_READING_SHARE,
         ranked=[RankedPaper(
             paper=r["paper"], files=r["files"], rank=int(r["rank"]), of=len(ranked),
             deviation=round(float(r["total_deviation"]), 3),
             likely_rank_range=[r["likely_best"], r["likely_worst"]] if "likely_best" in r else None,
             criterion_ranks={LABELS[t]: int(r[f"{t}_rank"]) for t in CONTENT}, words=int(r["words"]),
             format_points=r["format_points"], failed_checks=check_list(r["failed_checks"]),
-            unchecked=check_list(r["unknown_checks"]), review=r["review"], flags=r["flags"]) for r in ranked],
+            unchecked=check_list(r["unknown_checks"]), review=r["review"], flags=r["flags"],
+            award_reading_list=bool(r.get("award_reading_list"))) for r in ranked],
         not_graded=[NotGradedPaper(paper=r["paper"], files=r["files"], reason=r["not_graded"])
                     for r in rows if r.get("not_graded")])
 
@@ -160,10 +186,11 @@ def save_upload(upload, folder):
         raise HTTPException(400, f"{name} is empty.")
 
 
-def create_app(model_path=None, format_run_path=None, evaluation_path=None):
-    """The service. Paths default to the environment (PAPERGRADER_MODEL, PAPERGRADER_FORMAT_RUN), then
-    to the repository's defaults."""
+def create_app(model_path=None, format_run_path=None, evaluation_path=None, guard_path=None):
+    """The service. Paths default to the environment (PAPERGRADER_MODEL, PAPERGRADER_FORMAT_RUN,
+    PAPERGRADER_GUARD), then to the repository's defaults."""
     model_path = model_path or os.environ.get("PAPERGRADER_MODEL", DEFAULT_MODEL)
+    guard = load_guard(guard_path or os.environ.get("PAPERGRADER_GUARD", DEFAULT_GUARD))
     format_run_path = format_run_path or os.environ.get("PAPERGRADER_FORMAT_RUN", "artifacts/format/run.json")
     evaluation_path = evaluation_path or "artifacts/baselines/minilm/summary.csv"
     model, format_run, error = load_inputs(model_path, format_run_path, evaluation_path)
@@ -187,7 +214,7 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None):
                       trained_on_papers=int(model.get("papers", 0)),
                       trained_on_committee_years=int(model.get("committee_years", model.get("committees", 0))),
                       trained_on_families=model.get("families"), format_points_available=format_run is not None,
-                      emblem_check=False)
+                      emblem_check=False, padding_guard=guard is not None)
 
     @app.post("/rank", response_model=RankResponse, summary="Rank one committee's papers",
               responses={400: {"description": "Bad upload"}, 413: {"description": "Too large"},
@@ -206,7 +233,8 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None):
             try:
                 with grading:
                     rows, _ = assess(papers, model, format_run, model["label_mean"]["total"],
-                                     model["label_sd"]["total"], error, grades=None, emblem_bank=None)
+                                     model["label_sd"]["total"], error, grades=None, emblem_bank=None,
+                                     guard=guard)
             except SystemExit as exc:  # grade.py's refusal: too few gradable papers
                 raise HTTPException(422, str(exc)) from None
         except HTTPException:

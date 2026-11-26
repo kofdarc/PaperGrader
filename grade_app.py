@@ -19,7 +19,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from format_rules import CHECKS
-from grade import CHECK_TEXT, CONTENT, DEFAULT_MODEL, LABELS, assess, collect, load_inputs, read_grades
+from grade import AWARD_READING_SHARE, CHECK_TEXT, CONTENT, DEFAULT_MODEL, LABELS, assess, collect, load_inputs, \
+    read_grades
 from papergrader import CRITERIA
 
 ROOT = Path(__file__).resolve().parent
@@ -145,7 +146,8 @@ def make_handler(batches, inputs, port, token, emblem_bank, cache_dir):
                                             sd=model["label_sd"]["total"], error=error,
                                             emblem_check=bool(emblem_bank and Path(emblem_bank).is_file()),
                                             criteria=CRITERIA, content=CONTENT, labels=LABELS, check_text=CHECK_TEXT,
-                                            max_file_mb=MAX_FILE_BYTES // 1_000_000))
+                                            max_file_mb=MAX_FILE_BYTES // 1_000_000,
+                                            award_share=AWARD_READING_SHARE))
             if path == "/favicon.ico":
                 return self.reply(204, b"", "image/x-icon")
             static = {"/": ("index.html", "text/html; charset=utf-8"),

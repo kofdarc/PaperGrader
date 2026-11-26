@@ -1,0 +1,71 @@
+{
+  "model": "models/pooled_surface.json",
+  "papers": 819,
+  "committees": 24,
+  "threads": 12,
+  "graded_papers": 819,
+  "graded_from_one_file": 6,
+  "unreadable_files": [
+    "The PDF file is damaged or is not a real PDF (PdfStreamError)",
+    "The Word file is damaged and cannot be opened (BadZipFile)",
+    "The Word file is not laid out the way Word saves it (probably exported by another program) (KeyError)"
+  ],
+  "not_graded": 0,
+  "not_graded_reasons": [],
+  "cpu": "Intel64 Family 6 Model 151 Stepping 5, GenuineIntel",
+  "cpu_count": 12,
+  "peak_memory_gb": 0.457,
+  "model_load_seconds": 0.0005,
+  "emblem_check": false,
+  "padding_guard": "models/padding_guard.json",
+  "body_words": {
+    "median": 486.0,
+    "max": 949
+  },
+  "seconds_per_paper": {
+    "read": {
+      "mean": 0.1122,
+      "median": 0.094,
+      "p95": 0.1889,
+      "max": 2.7787
+    },
+    "split": {
+      "mean": 0.0039,
+      "median": 0.0035,
+      "p95": 0.0063,
+      "max": 0.0269
+    },
+    "format": {
+      "mean": 0.0551,
+      "median": 0.0432,
+      "p95": 0.1099,
+      "max": 1.0071
+    },
+    "emblem": {
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "score": {
+      "mean": 0.0014,
+      "median": 0.001,
+      "p95": 0.0012,
+      "max": 0.0115
+    },
+    "guard": {
+      "mean": 0.002,
+      "median": 0.0019,
+      "p95": 0.0023,
+      "max": 0.0023
+    },
+    "deployed": {
+      "mean": 0.1746,
+      "median": 0.1467,
+      "p95": 0.287,
+      "max": 3.2695
+    }
+  },
+  "stages_timed": "read (Word first, PDF fallback), section split and quality flags, format checks, emblem check (only if the bank exists), ridge score once per committee shared per paper, padding guard once per committee shared per paper",
+  "limit_seconds": 10
+}
