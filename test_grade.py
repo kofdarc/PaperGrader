@@ -143,7 +143,7 @@ class UnreadablePaperTests(unittest.TestCase):
         write_rows(output, rows)
         with open(output, encoding="utf-8", newline="") as stream:
             csv_rows = list(csv.DictReader(stream))
-        self.assertEqual((csv_rows[-1]["paper"], csv_rows[-1]["rank"], csv_rows[-1]["grade"]), ("bad", "", ""))
+        self.assertEqual((csv_rows[-1]["paper"], csv_rows[-1]["rank"]), ("bad", ""))
         self.assertIn("resubmit", csv_rows[-1]["not_graded"])
         self.assertEqual(csv_rows[0]["not_graded"], "")
 
@@ -185,6 +185,47 @@ class UnreadablePaperTests(unittest.TestCase):
         keep = ["paper", "rank", "grade", "total_deviation", "likely_best", "likely_worst", "flags", "review"]
         self.assertEqual([{k: r.get(k) for k in keep} for r in rows], [{k: r.get(k) for k in keep} for r in everyone])
         self.assertEqual([r["award_reading_list"] for r in everyone], [True, True, True, False])
+
+
+    def test_placed_grade_is_hidden_unless_scale_position_is_asked_for(self):
+        papers = dict(self.good, bad=dict(word=damaged(self.root / "bad", "paper.docx")))
+        rows, _ = assess(papers, self.model, self.run, 70, 10, error=1)
+        placed = [f"{r['grade']:.1f}" for r in rows[:3]]
+        # Default: no grade anywhere in the report or the CSV.
+        text = report(rows, [], 70, 10, self.run["penalties"])
+        self.assertNotIn("grades place", text)
+        self.assertNotIn("scale position", text.lower())
+        self.assertIn("it predicts no grade", text)
+        for value in placed:
+            self.assertNotIn(value, text)
+        first = rows[0]
+        self.assertIn(f"\n  1 of 3  {first['paper']}  likely {first['likely_best']}-{first['likely_worst']}  "
+                      f"({first['files']}, {first['words']} words)", text)
+        output = self.root / "default.csv"
+        write_rows(output, rows)
+        with open(output, encoding="utf-8", newline="") as stream:
+            reader = csv.DictReader(stream)
+            csv_rows = list(reader)
+        self.assertFalse({"grade", grade.SCALE_POSITION_COLUMN} & set(reader.fieldnames))
+        self.assertEqual([r["rank"] for r in csv_rows], ["1", "2", "3", ""])
+        # Opt-in: the placed rank, labelled as not a predicted grade, in the line, the opening and the CSV.
+        text = report(rows, [], 70, 10, self.run["penalties"], scale_position=True)
+        self.assertIn("usual grade scale (mean 70.0, spread 10.0); a scale position is not a predicted grade", text)
+        for row, value in zip(rows[:3], placed):
+            self.assertIn(f"{row['paper']}  likely {row['likely_best']}-{row['likely_worst']}  scale position {value} "
+                          "(the rank placed on the usual grade scale; not a predicted grade)", text)
+        output = self.root / "scale.csv"
+        write_rows(output, rows, scale_position=True)
+        with open(output, encoding="utf-8", newline="") as stream:
+            reader = csv.DictReader(stream)
+            csv_rows = list(reader)
+        self.assertNotIn("grade", reader.fieldnames)
+        self.assertEqual(grade.SCALE_POSITION_COLUMN, "scale_position_not_a_predicted_grade")
+        self.assertEqual([f"{float(r[grade.SCALE_POSITION_COLUMN]):.1f}" for r in csv_rows[:3]], placed)
+        self.assertEqual(csv_rows[-1][grade.SCALE_POSITION_COLUMN], "")
+        # Ranks, likely ranges, flags and the reading list do not depend on the option.
+        self.assertEqual(report(rows, [], 70, 10, None).count("[award reading list]"),
+                         report(rows, [], 70, 10, None, scale_position=True).count("[award reading list]"))
 
 
 class AwardReadingSizeTests(unittest.TestCase):

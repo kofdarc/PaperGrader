@@ -241,7 +241,9 @@ python grade_app.py        # the same, as a local page at http://127.0.0.1:8767
 
 Without the fitted format penalties (`artifacts/format/run.json`, not in the repository), format
 points are left out and the failed checks are still listed. Without the emblem bank, the emblem
-check is skipped. The top 40% of the ranked papers are marked as the award reading list
+check is skipped. The output shows no grade. `--scale-position` (on both commands, off by default)
+adds each rank placed on the usual grade scale, labelled "not a predicted grade"; it is a rescaled
+rank, not a mark. The top 40% of the ranked papers are marked as the award reading list
 (`award_reading_list` in the CSV and the API); see [When not to use it](#when-not-to-use-it).
 
 **Reproduce the two-year study.** This needs the private data under `data/` (see
@@ -341,7 +343,7 @@ python grade.py sample/2026/nine-seas-assembly
 ```
 
 It prints ten ranked papers with likely rank ranges, criterion ranks, failed format checks and
-"Format points unavailable".
+"Format points unavailable", and no grade.
 
 **(b) Rank the same committee through the API.** Start the server in a second terminal, then send
 every Word file of the committee in the field `files`:

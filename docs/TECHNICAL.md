@@ -414,7 +414,8 @@ Format is a diagnostic target.
 
 ```powershell
 .\.venv\Scripts\python.exe grade.py committee_folder
-.\.venv\Scripts\python.exe grade.py committee_folder --mean 75 --sd 8 --grades dais.csv --output report.csv
+.\.venv\Scripts\python.exe grade.py committee_folder --grades dais.csv --output report.csv
+.\.venv\Scripts\python.exe grade.py committee_folder --scale-position --mean 75 --sd 8
 ```
 
 `grade.py` is the tool described in the proposal. You give it one committee's
@@ -423,21 +424,26 @@ and review flags. A Word file and a PDF with the same name are one paper. Word f
 legacy `.doc` is refused with a request to resave it, so LibreOffice is not needed. Text and sections come from the same functions as
 the training pipeline. On 60 training papers it reproduced the stored pipeline:
 content predictions were within 0.06 points and the failed format checks were
-identical. No paper text is written; `--output` saves ranks, grades, check names and
+identical. No paper text is written; `--output` saves ranks, check names and
 flags only.
 
 Following proposal section 2.4, the model predicts each paper's position within its
 committee, never an absolute grade. No 2026 grader marked in more than one
 committee, so a committee's leniency cannot be told apart from its topic. Grader
-offsets are removed within each committee when the labels are fitted. The grade is
-the paper's position placed on one conference distribution: the normal quantile at
-its mid-rank, with the mean and spread set by `--mean` and `--sd`. Without them the
-2026 grader-corrected mean and spread are used (70.0 and 11.1). Only the order
+offsets are removed within each committee when the labels are fitted. The report,
+the CSV and the ranking page therefore show no grade. With `--scale-position` they
+also show a **scale position**: the paper's rank placed on one grade distribution,
+the normal quantile at its mid-rank, with the mean and spread set by `--mean` and
+`--sd` (default: the mean and spread stored in the model). It is labelled "the rank
+placed on the usual grade scale; not a predicted grade" in the report line, the
+opening sentence, the page and the CSV column `scale_position_not_a_predicted_grade`.
+It is a rescaled rank: it spreads the papers over the whole grade scale, more than
+the model's information justifies, so it must not be read as a mark. Only the order
 matters, so a committee should be graded whole; a single paper is rejected.
 
 For each paper the report gives:
 
-- its rank, its grade, and a likely rank range: the ranks it could hold if its
+- its rank and a likely rank range: the ranks it could hold if its
   predicted total moved by one held-out typical error (5.4 points, from
   `artifacts/baselines/minilm/summary.csv`);
 - its rank on each content criterion;
@@ -635,9 +641,12 @@ should choose an award. See section 2.2 of `docs/decision_case.md`.
 
 Open http://127.0.0.1:8767 and add one committee's papers by dropping files,
 choosing files or choosing a folder. Word and PDF files with the same name are
-one paper. Optional settings set the conference mean and spread, and accept a dais
-grades CSV in the `grade.py --grades` format. The page shows each paper's rank,
-grade, likely rank range, criterion ranks, format score and flags. Select a row to
+one paper. An optional setting accepts a dais grades CSV in the `grade.py --grades`
+format. The page shows each paper's rank, likely rank range, criterion ranks, format
+score (a dash when the fitted penalties are missing), the award reading list marker
+and flags; it shows no grade. Started with `--scale-position`, it adds a "Scale
+position" column and the grade scale's mean and spread as settings, with the same
+"not a predicted grade" label as the command line. Select a row to
 see the failed format rules, checks to make by hand and the emblem result. The
 table can be saved as CSV.
 

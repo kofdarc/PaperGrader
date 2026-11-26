@@ -1,8 +1,9 @@
 """Grade one committee's position papers from their Word and/or PDF files, as set out in the proposal.
 
 The model ranks the papers within the committee; committee leniency and topic cannot be separated in
-the training data, so it predicts no absolute grade. Ranks are placed on one conference grade
-distribution that the user sets. Format is scored by the fixed rules. With the dais's grades, the
+the training data, so it predicts no absolute grade. The report shows no grade: with --scale-position
+it also shows each rank placed on a conference grade distribution that the user sets, labelled as not a
+predicted grade. Format is scored by the fixed rules. With the dais's grades, the
 report also flags model-vs-consensus and grader-vs-grader disagreements and strict or lenient graders.
 An emblem that looks like another country's is flagged for review. A paper that looks padded
 (padding_guard.py, models/padding_guard.json) gets a review flag; the rank is never changed.
@@ -65,6 +66,10 @@ GRADER_SPREAD = 28.0
 # chairs to read, not a pick: neither the model nor one chair alone can name the winner.
 AWARD_READING_SHARE = 0.40
 AWARD_READING_HIT = "94% [84, 100] of development committee-years"
+# The placed rank (place) is shown only on request (--scale-position), always with this label: it is the
+# rank put on the usual grade scale, more spread out than the model's information justifies, not a mark.
+SCALE_POSITION_NOTE = "the rank placed on the usual grade scale; not a predicted grade"
+SCALE_POSITION_COLUMN = "scale_position_not_a_predicted_grade"
 
 
 def collect(paths):
@@ -370,18 +375,23 @@ def award_reading_line(rows):
     return line
 
 
-def report(rows, graders, mean, sd, penalties):
+def report(rows, graders, mean, sd, penalties, scale_position=False):
+    """The text report. No grade is shown; scale_position adds each rank placed on the grade scale
+    (mean, sd), labelled as not a predicted grade."""
     ungraded = [r for r in rows if r.get("not_graded")]
     rows = [r for r in rows if not r.get("not_graded")]
     n = len(rows)
-    lines = [f"{n} papers ranked within the committee; grades place each rank on a distribution with "
-             f"mean {mean:.1f} and spread {sd:.1f}."]
+    lines = [f"{n} papers ranked within the committee. The model ranks papers; it predicts no grade."]
+    if scale_position:
+        lines[0] += (f" Scale positions place each rank on the usual grade scale (mean {mean:.1f}, spread {sd:.1f}); "
+                     "a scale position is not a predicted grade.")
     if ungraded:
         lines[0] += f" {len(ungraded)} could not be graded and are listed at the end without a rank."
     lines.append(award_reading_line(rows + ungraded))
     for row in rows:
-        likely = (f", likely {row['likely_best']}-{row['likely_worst']}" if "likely_best" in row else "")
-        lines.append(f"\n{row['rank']:>3} of {n}  {row['paper']}  grade {row['grade']:.1f}{likely}"
+        likely = (f"  likely {row['likely_best']}-{row['likely_worst']}" if "likely_best" in row else "")
+        placed = f"  scale position {row['grade']:.1f} ({SCALE_POSITION_NOTE})" if scale_position else ""
+        lines.append(f"\n{row['rank']:>3} of {n}  {row['paper']}{likely}{placed}"
                      f"  ({row['files']}, {row['words']} words)" + ("  [award reading list]"
                                                                    if row.get("award_reading_list") else ""))
         lines.append("      Criterion ranks: " + ", ".join(f"{LABELS[t]} {row[f'{t}_rank']}" for t in CONTENT))
@@ -419,8 +429,13 @@ def report(rows, graders, mean, sd, penalties):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", help="One committee's Word and/or PDF files, or a folder of them; same name = same paper")
-    parser.add_argument("--mean", type=float, help="Conference grade mean (default: the 2026 corrected mean)")
-    parser.add_argument("--sd", type=float, help="Conference grade spread (default: the 2026 corrected spread)")
+    parser.add_argument("--scale-position", action="store_true",
+                        help="Also show each rank placed on the usual grade scale (--mean, --sd), labelled as not "
+                             "a predicted grade. Off by default.")
+    parser.add_argument("--mean", type=float,
+                        help="Grade scale mean for --scale-position (default: the 2026 corrected mean)")
+    parser.add_argument("--sd", type=float,
+                        help="Grade scale spread for --scale-position (default: the 2026 corrected spread)")
     parser.add_argument("--grades", help="Optional dais grades: paper (file name without extension), grader_id, "
                                          + ", ".join(CRITERIA))
     parser.add_argument("--model", default=DEFAULT_MODEL,
@@ -431,7 +446,7 @@ def main():
     parser.add_argument("--emblem-bank", default="artifacts/format/emblem_bank.npz",
                         help="Reference emblems from coat_of_arms.py; the emblem check is skipped when missing")
     parser.add_argument("--cache-dir", default="artifacts/models")
-    parser.add_argument("--output", help="Optional CSV of ranks, grades, checks and flags (no paper text)")
+    parser.add_argument("--output", help="Optional CSV of ranks, checks and flags (no paper text)")
     parser.add_argument("--padding-guard", default=padding_guard.DEFAULT_GUARD,
                         help="Padding guard file (review flag only; skipped when missing)")
     args = parser.parse_args()
@@ -442,23 +457,27 @@ def main():
     grades = read_grades(args.grades, papers) if args.grades else None
     rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir,
                            guard=args.padding_guard)
-    print(report(rows, graders, mean, sd, format_run["penalties"] if format_run else None))
+    print(report(rows, graders, mean, sd, format_run["penalties"] if format_run else None, args.scale_position))
     if args.output:
-        write_rows(args.output, rows)
+        write_rows(args.output, rows, args.scale_position)
 
 
-def write_rows(path, rows):
-    """The report as CSV. A paper that could not be graded has empty rank and grade, its reason in
-    not_graded, and award_reading_list False."""
-    fields = ["rank", "paper", "not_graded", "grade", "award_reading_list", "likely_best", "likely_worst",
-              *[f"{t}_rank" for t in CONTENT],
+def write_rows(path, rows, scale_position=False):
+    """The report as CSV. A paper that could not be graded has an empty rank, its reason in not_graded,
+    and award_reading_list False. No grade column; scale_position adds the placed rank under the column
+    SCALE_POSITION_COLUMN (empty for a paper that could not be graded)."""
+    fields = ["rank", "paper", "not_graded", *([SCALE_POSITION_COLUMN] if scale_position else []),
+              "award_reading_list", "likely_best", "likely_worst", *[f"{t}_rank" for t in CONTENT],
               "format_points", "failed_checks", "unknown_checks", "emblem", "review", "flags", "files", "words"]
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow({k: ";".join(v) if isinstance(v, list) else v for k, v in row.items()})
+            values = {k: ";".join(v) if isinstance(v, list) else v for k, v in row.items()}
+            if scale_position:
+                values[SCALE_POSITION_COLUMN] = row.get("grade")
+            writer.writerow(values)
 
 
 if __name__ == "__main__":

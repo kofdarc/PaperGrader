@@ -26,7 +26,9 @@ committee families.
   shows a likely rank range, lists failed format checks and unreadable files, and flags papers where it
   and the dais disagree, so the chairs look at those papers again. It also marks the top 40% of each
   committee as an **award reading list**: the papers the chairs read first for awards. Every paper is
-  still read and graded by the chairs, and the dais's grades are the grades.
+  still read and graded by the chairs, and the dais's grades are the grades. The tool's report, CSV and
+  ranking page show no grade; a rank placed on the usual grade scale is shown only when asked for
+  (`--scale-position`) and is labelled as not a predicted grade.
 - **What is not approved.** Replacing a human grade, setting any grade, choosing award winners or
   treating the model's top 3 as an award pick, comparing papers across committees, ranking a single
   paper, or any use that delegates know about in advance.
