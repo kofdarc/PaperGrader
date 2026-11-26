@@ -52,6 +52,14 @@ final test gives the same picture: 85% [78, 89] inside, 60% wide.
 test the model does no better than length at finding the best paper (44% against 44%, difference 0.00
 [-0.27, 0.38]) and only slightly better on top-3 overlap (0.37 against 0.30, +0.07 [-0.08, 0.21]).
 
+*Corrected reading, 26 November 2026 ([awards.md](awards.md)).* "No better than length" is too
+blunt. A top 3 is the wrong test: one chair alone, checked against the other chairs, holds their
+best paper in a top 3 only 51% of the time, so neither the model nor one chair can name a winner.
+As a reading list the model works: its top 40% of a committee held the best paper in 94% [84, 100]
+of development committee-years, against 74% for length. On the final test the top 40% held it in
+7 of 9 committee-years, the same as length; nine committee-years neither confirm nor contradict the
+development figure. The tool now marks that top 40% as an award reading list.
+
 ## Smaller checks
 
 - **Residuals** (figures 10 and 11). The middle of the scale is unbiased. In the top tenth of
@@ -68,7 +76,12 @@ test the model does no better than length at finding the best paper (44% against
 
 - **Not to pick award winners on its own.** Its top 3 misses the human best paper in about half
   of development committees (52% hit) and in more than half of the final-test committees (44% hit),
-  where it did no better than length alone.
+  where it did no better than length alone. Corrected reading ([awards.md](awards.md)): one chair
+  alone does no better at a top 3 (51%), so no one can name the winner from a top 3. Use the top 40%
+  of the committee as a reading list instead: it held the best paper in 94% [84, 100] of
+  development committee-years. The final test, with nine committee-years, neither confirms nor
+  contradicts this, and it cannot be confirmed on untouched data until the next conference. Awards
+  remain the chairs' decision.
 - **Not to read an exact rank.** The likely range spans 60% of the committee and still misses the
   human place for 15% of papers.
 - **Not where delegates can pad.** 100 words of filler lift a paper by 26 percentile points [24,

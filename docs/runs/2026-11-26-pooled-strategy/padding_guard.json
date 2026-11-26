@@ -1,0 +1,2047 @@
+{
+  "input": "artifacts\\pooled\\papers.jsonl",
+  "papers": 1231,
+  "committee_years": 40,
+  "families": 29,
+  "folds": "5 folds of whole families, first repeat of the study's folds (StratifiedGroupKFold by year, seed 20261126)",
+  "rules_reference": "WORK_LOG.md, 26 November 2026, 'Padding guard: rules fixed before any run'",
+  "meaning_signal": "available",
+  "signals": [
+    "repetition_lexical",
+    "repetition_semantic",
+    "length_z",
+    "resolutions_share_z",
+    "keyword_z",
+    "generic_share",
+    "reference_repetition"
+  ],
+  "cutoffs": {
+    "lexical_jaccard": 0.8,
+    "semantic_cosine": 0.85,
+    "reference_jaccard": 0.8,
+    "generic_quantile": 0.1,
+    "floors": {
+      "length_z": 25.0,
+      "resolutions_share_z": 0.02,
+      "keyword_z": 0.25
+    },
+    "min_idf_papers": 20
+  },
+  "detector_k": {
+    "lexical": 12,
+    "with_meaning": 14
+  },
+  "interval": "mean of per-committee-year rates; 95% interval from pooled_eval.family_interval (2,000 family resamples, seed 20261126)",
+  "manipulations": [
+    "filler_100",
+    "filler_300",
+    "keywords_100",
+    "resolutions_twice",
+    "fake_references_10",
+    "reworded_twice"
+  ],
+  "papers_left_unchanged_by_manipulation": {
+    "filler_100": 0,
+    "filler_300": 0,
+    "keywords_100": 0,
+    "resolutions_twice": 0,
+    "fake_references_10": 0,
+    "reworded_twice": 0
+  },
+  "caveat": "The manipulations are the team's own synthetic attacks; nothing was tuned on them. Real padding, including text written by a language model, may look different. A flag is a reason to look, not proof.",
+  "training_flag_rate": {
+    "lexical 5%": {
+      "rules": 0.0471,
+      "detector": 0.0504
+    },
+    "lexical 10%": {
+      "rules": 0.0973,
+      "detector": 0.1005
+    },
+    "lexical 20%": {
+      "rules": 0.1978,
+      "detector": 0.2002
+    },
+    "with_meaning 5%": {
+      "rules": 0.0469,
+      "detector": 0.0504
+    },
+    "with_meaning 10%": {
+      "rules": 0.0981,
+      "detector": 0.1005
+    },
+    "with_meaning 20%": {
+      "rules": 0.1976,
+      "detector": 0.2002
+    }
+  },
+  "results": {
+    "lexical 5%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.0537,
+          "low": 0.0352,
+          "high": 0.0748,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9816,
+            "low": 0.9746,
+            "high": 0.9887,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.195,
+            "low": 0.157,
+            "high": 0.2309,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.986,
+            "low": 0.9804,
+            "high": 0.9917,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.8603,
+          "low": 0.8536,
+          "high": 0.8668,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.0487,
+          "low": 0.0322,
+          "high": 0.07,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9724,
+            "low": 0.9618,
+            "high": 0.9821,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.2715,
+            "low": 0.2406,
+            "high": 0.3028,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9867,
+            "low": 0.9811,
+            "high": 0.9927,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.8717,
+          "low": 0.8655,
+          "high": 0.8777,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    },
+    "lexical 10%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.0909,
+          "low": 0.0705,
+          "high": 0.1157,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9845,
+            "low": 0.9779,
+            "high": 0.991,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.5715,
+            "low": 0.526,
+            "high": 0.6104,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9873,
+            "low": 0.9818,
+            "high": 0.993,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.9238,
+          "low": 0.9162,
+          "high": 0.9303,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.0877,
+          "low": 0.067,
+          "high": 0.1091,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9877,
+            "low": 0.9825,
+            "high": 0.9931,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.5929,
+            "low": 0.5604,
+            "high": 0.6262,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9873,
+            "low": 0.9818,
+            "high": 0.993,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.9279,
+          "low": 0.9225,
+          "high": 0.9339,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    },
+    "lexical 20%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.1794,
+          "low": 0.1523,
+          "high": 0.2067,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9895,
+            "low": 0.9842,
+            "high": 0.9945,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.9013,
+            "low": 0.8751,
+            "high": 0.9214,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.989,
+            "low": 0.9839,
+            "high": 0.9943,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.9799,
+          "low": 0.9758,
+          "high": 0.9831,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.1804,
+          "low": 0.153,
+          "high": 0.2087,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.992,
+            "low": 0.9878,
+            "high": 0.9962,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.8771,
+            "low": 0.8563,
+            "high": 0.8954,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9873,
+            "low": 0.9818,
+            "high": 0.993,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.976,
+          "low": 0.9721,
+          "high": 0.9796,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    },
+    "with_meaning 5%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.0541,
+          "low": 0.0368,
+          "high": 0.0737,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.982,
+            "low": 0.9747,
+            "high": 0.9894,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.1179,
+            "low": 0.0842,
+            "high": 0.1529,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9922,
+            "low": 0.9878,
+            "high": 0.9962,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.8486,
+          "low": 0.8429,
+          "high": 0.8547,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.0495,
+          "low": 0.0325,
+          "high": 0.0687,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9577,
+            "low": 0.9263,
+            "high": 0.9772,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.219,
+            "low": 0.1832,
+            "high": 0.2519,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.992,
+            "low": 0.9871,
+            "high": 0.9965,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.8613,
+          "low": 0.8523,
+          "high": 0.8685,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    },
+    "with_meaning 10%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.0938,
+          "low": 0.0748,
+          "high": 0.1131,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9833,
+            "low": 0.9762,
+            "high": 0.9903,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.4808,
+            "low": 0.4223,
+            "high": 0.533,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9941,
+            "low": 0.9895,
+            "high": 0.998,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.9096,
+          "low": 0.8997,
+          "high": 0.9187,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.0886,
+          "low": 0.0691,
+          "high": 0.109,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9881,
+            "low": 0.9828,
+            "high": 0.9932,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.4682,
+            "low": 0.4294,
+            "high": 0.4993,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9935,
+            "low": 0.9889,
+            "high": 0.9975,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.9082,
+          "low": 0.9019,
+          "high": 0.9133,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    },
+    "with_meaning 20%": {
+      "rules": {
+        "false_flag_rate": {
+          "mean": 0.1732,
+          "low": 0.1483,
+          "high": 0.1959,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9904,
+            "low": 0.9847,
+            "high": 0.9954,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.852,
+            "low": 0.8243,
+            "high": 0.8748,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9949,
+            "low": 0.9905,
+            "high": 0.9987,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.9728,
+          "low": 0.9681,
+          "high": 0.9765,
+          "committee_years": 40,
+          "families": 29
+        }
+      },
+      "detector": {
+        "false_flag_rate": {
+          "mean": 0.1752,
+          "low": 0.1507,
+          "high": 0.1979,
+          "committee_years": 40,
+          "families": 29
+        },
+        "detection": {
+          "filler_100": {
+            "mean": 0.9906,
+            "low": 0.9856,
+            "high": 0.9953,
+            "committee_years": 40,
+            "families": 29
+          },
+          "filler_300": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "keywords_100": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "resolutions_twice": {
+            "mean": 0.9994,
+            "low": 0.9982,
+            "high": 1.0,
+            "committee_years": 40,
+            "families": 29
+          },
+          "fake_references_10": {
+            "mean": 0.7871,
+            "low": 0.7551,
+            "high": 0.8138,
+            "committee_years": 40,
+            "families": 29
+          },
+          "reworded_twice": {
+            "mean": 0.9955,
+            "low": 0.9909,
+            "high": 0.9993,
+            "committee_years": 40,
+            "families": 29
+          }
+        },
+        "mean_detection": {
+          "mean": 0.9621,
+          "low": 0.9565,
+          "high": 0.967,
+          "committee_years": 40,
+          "families": 29
+        }
+      }
+    }
+  },
+  "paired": {
+    "detector - rules, lexical 5%": {
+      "mean_detection": {
+        "mean": 0.0114,
+        "low": 0.0064,
+        "high": 0.0165,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.005,
+        "low": -0.015,
+        "high": 0.0049,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector - rules, lexical 10%": {
+      "mean_detection": {
+        "mean": 0.0041,
+        "low": -0.0005,
+        "high": 0.0092,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.0032,
+        "low": -0.0178,
+        "high": 0.0119,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector - rules, lexical 20%": {
+      "mean_detection": {
+        "mean": -0.0039,
+        "low": -0.0074,
+        "high": -0.0001,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": 0.001,
+        "low": -0.0138,
+        "high": 0.0171,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector - rules, with_meaning 5%": {
+      "mean_detection": {
+        "mean": 0.0128,
+        "low": 0.0037,
+        "high": 0.0198,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.0046,
+        "low": -0.0143,
+        "high": 0.0048,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector - rules, with_meaning 10%": {
+      "mean_detection": {
+        "mean": -0.0014,
+        "low": -0.0087,
+        "high": 0.0065,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.0052,
+        "low": -0.0199,
+        "high": 0.0101,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector - rules, with_meaning 20%": {
+      "mean_detection": {
+        "mean": -0.0107,
+        "low": -0.0149,
+        "high": -0.0064,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": 0.002,
+        "low": -0.0144,
+        "high": 0.0182,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "rules: with meaning - lexical, 5%": {
+      "mean_detection": {
+        "mean": -0.0117,
+        "low": -0.0174,
+        "high": -0.006,
+        "committee_years": 40,
+        "families": 29
+      },
+      "reworded_twice": {
+        "mean": 0.0062,
+        "low": 0.0025,
+        "high": 0.0099,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": 0.0004,
+        "low": -0.0079,
+        "high": 0.0093,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "rules: with meaning - lexical, 10%": {
+      "mean_detection": {
+        "mean": -0.0142,
+        "low": -0.0212,
+        "high": -0.0082,
+        "committee_years": 40,
+        "families": 29
+      },
+      "reworded_twice": {
+        "mean": 0.0068,
+        "low": 0.0031,
+        "high": 0.0104,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": 0.0029,
+        "low": -0.0103,
+        "high": 0.016,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "rules: with meaning - lexical, 20%": {
+      "mean_detection": {
+        "mean": -0.0071,
+        "low": -0.0089,
+        "high": -0.0054,
+        "committee_years": 40,
+        "families": 29
+      },
+      "reworded_twice": {
+        "mean": 0.0059,
+        "low": 0.0023,
+        "high": 0.0098,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.0062,
+        "low": -0.0248,
+        "high": 0.0101,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector: with meaning - lexical, 5%": {
+      "mean_detection": {
+        "mean": -0.0103,
+        "low": -0.0182,
+        "high": -0.0044,
+        "committee_years": 40,
+        "families": 29
+      },
+      "reworded_twice": {
+        "mean": 0.0053,
+        "low": 0.0019,
+        "high": 0.0088,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": 0.0008,
+        "low": -0.0093,
+        "high": 0.0114,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector: with meaning - lexical, 10%": {
+      "mean_detection": {
+        "mean": -0.0197,
+        "low": -0.0254,
+        "high": -0.0151,
+        "committee_years": 40,
+        "families": 29
+      },
+      "reworded_twice": {
+        "mean": 0.0062,
+        "low": 0.0025,
+        "high": 0.0099,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": 0.0009,
+        "low": -0.0147,
+        "high": 0.0163,
+        "committee_years": 40,
+        "families": 29
+      }
+    },
+    "detector: with meaning - lexical, 20%": {
+      "mean_detection": {
+        "mean": -0.0139,
+        "low": -0.0173,
+        "high": -0.011,
+        "committee_years": 40,
+        "families": 29
+      },
+      "reworded_twice": {
+        "mean": 0.0082,
+        "low": 0.0038,
+        "high": 0.0124,
+        "committee_years": 40,
+        "families": 29
+      },
+      "false_flag_rate": {
+        "mean": -0.0052,
+        "low": -0.0306,
+        "high": 0.0165,
+        "committee_years": 40,
+        "families": 29
+      }
+    }
+  },
+  "signals_fired": {
+    "lexical 5%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0114,
+        "resolutions_share_z": 0.0114,
+        "keyword_z": 0.0122,
+        "generic_share": 0.0049,
+        "reference_repetition": 0.0106
+      },
+      "filler_100": {
+        "repetition_lexical": 0.974,
+        "length_z": 0.1064,
+        "resolutions_share_z": 0.0682,
+        "keyword_z": 0.0024,
+        "generic_share": 0.0089,
+        "reference_repetition": 0.0106
+      },
+      "filler_300": {
+        "repetition_lexical": 1.0,
+        "length_z": 0.8587,
+        "resolutions_share_z": 0.4387,
+        "keyword_z": 0.0,
+        "generic_share": 0.0138,
+        "reference_repetition": 0.0106
+      },
+      "keywords_100": {
+        "repetition_lexical": 1.0,
+        "length_z": 0.1267,
+        "resolutions_share_z": 0.0747,
+        "keyword_z": 0.9992,
+        "generic_share": 0.0244,
+        "reference_repetition": 0.0106
+      },
+      "resolutions_twice": {
+        "repetition_lexical": 0.9992,
+        "length_z": 0.3794,
+        "resolutions_share_z": 0.156,
+        "keyword_z": 0.0292,
+        "generic_share": 0.0049,
+        "reference_repetition": 0.0106
+      },
+      "fake_references_10": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0114,
+        "resolutions_share_z": 0.0114,
+        "keyword_z": 0.0122,
+        "generic_share": 0.0049,
+        "reference_repetition": 0.1665
+      },
+      "reworded_twice": {
+        "repetition_lexical": 0.9773,
+        "length_z": 0.3834,
+        "resolutions_share_z": 0.1568,
+        "keyword_z": 0.0122,
+        "generic_share": 0.0024,
+        "reference_repetition": 0.0106
+      }
+    },
+    "lexical 10%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0236,
+        "resolutions_share_z": 0.0211,
+        "keyword_z": 0.0227,
+        "generic_share": 0.0081,
+        "reference_repetition": 0.0187
+      },
+      "filler_100": {
+        "repetition_lexical": 0.974,
+        "length_z": 0.2616,
+        "resolutions_share_z": 0.1284,
+        "keyword_z": 0.0057,
+        "generic_share": 0.0195,
+        "reference_repetition": 0.0187
+      },
+      "filler_300": {
+        "repetition_lexical": 1.0,
+        "length_z": 0.9594,
+        "resolutions_share_z": 0.6613,
+        "keyword_z": 0.0,
+        "generic_share": 0.0634,
+        "reference_repetition": 0.0187
+      },
+      "keywords_100": {
+        "repetition_lexical": 1.0,
+        "length_z": 0.3087,
+        "resolutions_share_z": 0.1576,
+        "keyword_z": 1.0,
+        "generic_share": 0.0496,
+        "reference_repetition": 0.0187
+      },
+      "resolutions_twice": {
+        "repetition_lexical": 0.9992,
+        "length_z": 0.5548,
+        "resolutions_share_z": 0.3054,
+        "keyword_z": 0.0552,
+        "generic_share": 0.0073,
+        "reference_repetition": 0.0187
+      },
+      "fake_references_10": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0236,
+        "resolutions_share_z": 0.0211,
+        "keyword_z": 0.0227,
+        "generic_share": 0.0081,
+        "reference_repetition": 0.5451
+      },
+      "reworded_twice": {
+        "repetition_lexical": 0.9773,
+        "length_z": 0.5589,
+        "resolutions_share_z": 0.3087,
+        "keyword_z": 0.0292,
+        "generic_share": 0.0041,
+        "reference_repetition": 0.0187
+      }
+    },
+    "lexical 20%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0431,
+        "resolutions_share_z": 0.0455,
+        "keyword_z": 0.0455,
+        "generic_share": 0.0179,
+        "reference_repetition": 0.0447
+      },
+      "filler_100": {
+        "repetition_lexical": 0.974,
+        "length_z": 0.3875,
+        "resolutions_share_z": 0.2941,
+        "keyword_z": 0.0122,
+        "generic_share": 0.0577,
+        "reference_repetition": 0.0447
+      },
+      "filler_300": {
+        "repetition_lexical": 1.0,
+        "length_z": 0.974,
+        "resolutions_share_z": 0.8692,
+        "keyword_z": 0.0008,
+        "generic_share": 0.2518,
+        "reference_repetition": 0.0447
+      },
+      "keywords_100": {
+        "repetition_lexical": 1.0,
+        "length_z": 0.4435,
+        "resolutions_share_z": 0.3469,
+        "keyword_z": 1.0,
+        "generic_share": 0.1145,
+        "reference_repetition": 0.0447
+      },
+      "resolutions_twice": {
+        "repetition_lexical": 0.9992,
+        "length_z": 0.6507,
+        "resolutions_share_z": 0.5232,
+        "keyword_z": 0.1015,
+        "generic_share": 0.0211,
+        "reference_repetition": 0.0447
+      },
+      "fake_references_10": {
+        "repetition_lexical": 0.0057,
+        "length_z": 0.0431,
+        "resolutions_share_z": 0.0455,
+        "keyword_z": 0.0455,
+        "generic_share": 0.0179,
+        "reference_repetition": 0.8863
+      },
+      "reworded_twice": {
+        "repetition_lexical": 0.9773,
+        "length_z": 0.6531,
+        "resolutions_share_z": 0.528,
+        "keyword_z": 0.0642,
+        "generic_share": 0.0146,
+        "reference_repetition": 0.0447
+      }
+    },
+    "with_meaning 5%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "repetition_semantic": 0.0081,
+        "length_z": 0.0097,
+        "resolutions_share_z": 0.0089,
+        "keyword_z": 0.0122,
+        "generic_share": 0.0041,
+        "reference_repetition": 0.0081
+      },
+      "filler_100": {
+        "repetition_lexical": 0.974,
+        "repetition_semantic": 0.0106,
+        "length_z": 0.0869,
+        "resolutions_share_z": 0.0617,
+        "keyword_z": 0.0024,
+        "generic_share": 0.0081,
+        "reference_repetition": 0.0081
+      },
+      "filler_300": {
+        "repetition_lexical": 1.0,
+        "repetition_semantic": 0.9968,
+        "length_z": 0.8156,
+        "resolutions_share_z": 0.4216,
+        "keyword_z": 0.0,
+        "generic_share": 0.0122,
+        "reference_repetition": 0.0081
+      },
+      "keywords_100": {
+        "repetition_lexical": 1.0,
+        "repetition_semantic": 0.039,
+        "length_z": 0.1072,
+        "resolutions_share_z": 0.0723,
+        "keyword_z": 0.9992,
+        "generic_share": 0.0236,
+        "reference_repetition": 0.0081
+      },
+      "resolutions_twice": {
+        "repetition_lexical": 0.9992,
+        "repetition_semantic": 0.9545,
+        "length_z": 0.3452,
+        "resolutions_share_z": 0.147,
+        "keyword_z": 0.0268,
+        "generic_share": 0.0041,
+        "reference_repetition": 0.0081
+      },
+      "fake_references_10": {
+        "repetition_lexical": 0.0057,
+        "repetition_semantic": 0.0081,
+        "length_z": 0.0097,
+        "resolutions_share_z": 0.0089,
+        "keyword_z": 0.0122,
+        "generic_share": 0.0041,
+        "reference_repetition": 0.0829
+      },
+      "reworded_twice": {
+        "repetition_lexical": 0.9773,
+        "repetition_semantic": 0.9391,
+        "length_z": 0.3493,
+        "resolutions_share_z": 0.1478,
+        "keyword_z": 0.0106,
+        "generic_share": 0.0024,
+        "reference_repetition": 0.0081
+      }
+    },
+    "with_meaning 10%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "repetition_semantic": 0.0171,
+        "length_z": 0.0219,
+        "resolutions_share_z": 0.0187,
+        "keyword_z": 0.0179,
+        "generic_share": 0.0065,
+        "reference_repetition": 0.0171
+      },
+      "filler_100": {
+        "repetition_lexical": 0.974,
+        "repetition_semantic": 0.0325,
+        "length_z": 0.2283,
+        "resolutions_share_z": 0.1056,
+        "keyword_z": 0.0041,
+        "generic_share": 0.0122,
+        "reference_repetition": 0.0171
+      },
+      "filler_300": {
+        "repetition_lexical": 1.0,
+        "repetition_semantic": 0.9992,
+        "length_z": 0.9488,
+        "resolutions_share_z": 0.6101,
+        "keyword_z": 0.0,
+        "generic_share": 0.0317,
+        "reference_repetition": 0.0171
+      },
+      "keywords_100": {
+        "repetition_lexical": 1.0,
+        "repetition_semantic": 0.1397,
+        "length_z": 0.2738,
+        "resolutions_share_z": 0.1332,
+        "keyword_z": 1.0,
+        "generic_share": 0.0333,
+        "reference_repetition": 0.0171
+      },
+      "resolutions_twice": {
+        "repetition_lexical": 0.9992,
+        "repetition_semantic": 0.9821,
+        "length_z": 0.5199,
+        "resolutions_share_z": 0.2729,
+        "keyword_z": 0.0471,
+        "generic_share": 0.0065,
+        "reference_repetition": 0.0171
+      },
+      "fake_references_10": {
+        "repetition_lexical": 0.0057,
+        "repetition_semantic": 0.0171,
+        "length_z": 0.0219,
+        "resolutions_share_z": 0.0187,
+        "keyword_z": 0.0179,
+        "generic_share": 0.0065,
+        "reference_repetition": 0.4419
+      },
+      "reworded_twice": {
+        "repetition_lexical": 0.9773,
+        "repetition_semantic": 0.9667,
+        "length_z": 0.524,
+        "resolutions_share_z": 0.2754,
+        "keyword_z": 0.0276,
+        "generic_share": 0.0032,
+        "reference_repetition": 0.0171
+      }
+    },
+    "with_meaning 20%": {
+      "unmodified": {
+        "repetition_lexical": 0.0057,
+        "repetition_semantic": 0.0341,
+        "length_z": 0.039,
+        "resolutions_share_z": 0.0374,
+        "keyword_z": 0.0398,
+        "generic_share": 0.0122,
+        "reference_repetition": 0.0309
+      },
+      "filler_100": {
+        "repetition_lexical": 0.974,
+        "repetition_semantic": 0.0926,
+        "length_z": 0.3639,
+        "resolutions_share_z": 0.247,
+        "keyword_z": 0.0114,
+        "generic_share": 0.0431,
+        "reference_repetition": 0.0309
+      },
+      "filler_300": {
+        "repetition_lexical": 1.0,
+        "repetition_semantic": 1.0,
+        "length_z": 0.9732,
+        "resolutions_share_z": 0.8408,
+        "keyword_z": 0.0008,
+        "generic_share": 0.1933,
+        "reference_repetition": 0.0309
+      },
+      "keywords_100": {
+        "repetition_lexical": 1.0,
+        "repetition_semantic": 0.4768,
+        "length_z": 0.433,
+        "resolutions_share_z": 0.2957,
+        "keyword_z": 1.0,
+        "generic_share": 0.0975,
+        "reference_repetition": 0.0309
+      },
+      "resolutions_twice": {
+        "repetition_lexical": 0.9992,
+        "repetition_semantic": 0.9927,
+        "length_z": 0.6442,
+        "resolutions_share_z": 0.4809,
+        "keyword_z": 0.0934,
+        "generic_share": 0.0179,
+        "reference_repetition": 0.0309
+      },
+      "fake_references_10": {
+        "repetition_lexical": 0.0057,
+        "repetition_semantic": 0.0341,
+        "length_z": 0.039,
+        "resolutions_share_z": 0.0374,
+        "keyword_z": 0.0398,
+        "generic_share": 0.0122,
+        "reference_repetition": 0.831
+      },
+      "reworded_twice": {
+        "repetition_lexical": 0.9773,
+        "repetition_semantic": 0.9813,
+        "length_z": 0.6458,
+        "resolutions_share_z": 0.4858,
+        "keyword_z": 0.0544,
+        "generic_share": 0.0089,
+        "reference_repetition": 0.0309
+      }
+    }
+  },
+  "undetected_gain": {
+    "lexical 5%": {
+      "rules": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0184,
+          "undetected": 0.47,
+          "low": 0.29,
+          "high": 0.65
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.805,
+          "undetected": 9.3,
+          "low": 8.88,
+          "high": 9.74
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.014,
+          "undetected": 0.33,
+          "low": 0.2,
+          "high": 0.47
+        }
+      },
+      "detector": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0276,
+          "undetected": 0.71,
+          "low": 0.46,
+          "high": 0.98
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.7285,
+          "undetected": 8.41,
+          "low": 8.05,
+          "high": 8.77
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0133,
+          "undetected": 0.32,
+          "low": 0.17,
+          "high": 0.45
+        }
+      }
+    },
+    "lexical 10%": {
+      "rules": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0155,
+          "undetected": 0.4,
+          "low": 0.23,
+          "high": 0.57
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.4285,
+          "undetected": 4.95,
+          "low": 4.5,
+          "high": 5.47
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0127,
+          "undetected": 0.3,
+          "low": 0.17,
+          "high": 0.44
+        }
+      },
+      "detector": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0123,
+          "undetected": 0.32,
+          "low": 0.18,
+          "high": 0.45
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.4071,
+          "undetected": 4.7,
+          "low": 4.32,
+          "high": 5.08
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0127,
+          "undetected": 0.3,
+          "low": 0.17,
+          "high": 0.44
+        }
+      }
+    },
+    "lexical 20%": {
+      "rules": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0105,
+          "undetected": 0.27,
+          "low": 0.14,
+          "high": 0.41
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.0987,
+          "undetected": 1.14,
+          "low": 0.91,
+          "high": 1.44
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.011,
+          "undetected": 0.26,
+          "low": 0.14,
+          "high": 0.39
+        }
+      },
+      "detector": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.008,
+          "undetected": 0.21,
+          "low": 0.1,
+          "high": 0.31
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.1229,
+          "undetected": 1.42,
+          "low": 1.21,
+          "high": 1.66
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0127,
+          "undetected": 0.3,
+          "low": 0.17,
+          "high": 0.44
+        }
+      }
+    },
+    "with_meaning 5%": {
+      "rules": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.018,
+          "undetected": 0.46,
+          "low": 0.27,
+          "high": 0.65
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.8821,
+          "undetected": 10.19,
+          "low": 9.78,
+          "high": 10.58
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0078,
+          "undetected": 0.19,
+          "low": 0.09,
+          "high": 0.29
+        }
+      },
+      "detector": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0423,
+          "undetected": 1.09,
+          "low": 0.59,
+          "high": 1.89
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.781,
+          "undetected": 9.02,
+          "low": 8.64,
+          "high": 9.43
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.008,
+          "undetected": 0.19,
+          "low": 0.08,
+          "high": 0.31
+        }
+      }
+    },
+    "with_meaning 10%": {
+      "rules": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0167,
+          "undetected": 0.43,
+          "low": 0.25,
+          "high": 0.61
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.5192,
+          "undetected": 6.0,
+          "low": 5.39,
+          "high": 6.67
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0059,
+          "undetected": 0.14,
+          "low": 0.05,
+          "high": 0.25
+        }
+      },
+      "detector": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0119,
+          "undetected": 0.31,
+          "low": 0.17,
+          "high": 0.44
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.5318,
+          "undetected": 6.14,
+          "low": 5.78,
+          "high": 6.59
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0065,
+          "undetected": 0.16,
+          "low": 0.06,
+          "high": 0.27
+        }
+      }
+    },
+    "with_meaning 20%": {
+      "rules": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0096,
+          "undetected": 0.25,
+          "low": 0.12,
+          "high": 0.39
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.148,
+          "undetected": 1.71,
+          "low": 1.45,
+          "high": 2.03
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0051,
+          "undetected": 0.12,
+          "low": 0.03,
+          "high": 0.23
+        }
+      },
+      "detector": {
+        "filler_100": {
+          "gain": 25.66,
+          "missed": 0.0094,
+          "undetected": 0.24,
+          "low": 0.12,
+          "high": 0.37
+        },
+        "filler_300": {
+          "gain": 41.07,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "keywords_100": {
+          "gain": 47.18,
+          "missed": 0.0,
+          "undetected": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "resolutions_twice": {
+          "gain": 25.08,
+          "missed": 0.0006,
+          "undetected": 0.02,
+          "low": 0.0,
+          "high": 0.05
+        },
+        "fake_references_10": {
+          "gain": 11.55,
+          "missed": 0.2129,
+          "undetected": 2.46,
+          "low": 2.15,
+          "high": 2.83
+        },
+        "reworded_twice": {
+          "gain": 23.92,
+          "missed": 0.0045,
+          "undetected": 0.11,
+          "low": 0.02,
+          "high": 0.22
+        }
+      }
+    }
+  },
+  "held_out_gain": {
+    "fake_references_10": 11.55,
+    "filler_100": 25.66,
+    "filler_300": 41.07,
+    "keywords_100": 47.18,
+    "resolutions_twice": 25.08,
+    "reworded_twice": 23.92
+  },
+  "decision": {
+    "R5": {
+      "rule": "detector replaces rules only if its mean detection minus the rules', lexical signals, 10% budget, has a paired interval entirely above zero",
+      "difference": {
+        "mean": 0.0041,
+        "low": -0.0005,
+        "high": 0.0092,
+        "committee_years": 40,
+        "families": 29
+      },
+      "chosen": "rules"
+    },
+    "R6": {
+      "rule": "the meaning signal is used only if adding it raises mean detection at 10% with a paired interval entirely above zero",
+      "variant": "rules",
+      "difference": {
+        "mean": -0.0142,
+        "low": -0.0212,
+        "high": -0.0082,
+        "committee_years": 40,
+        "families": 29
+      },
+      "chosen": "lexical"
+    }
+  },
+  "unmodified_signal_quantiles": {
+    "repetition_lexical": {
+      "0.5": 0.0,
+      "0.9": 0.0,
+      "0.95": 0.0,
+      "0.99": 0.0
+    },
+    "repetition_semantic": {
+      "0.5": 0.0,
+      "0.9": 0.08,
+      "0.95": 0.125,
+      "0.99": 0.25
+    },
+    "length_z": {
+      "0.5": 0.0,
+      "0.9": 1.1593,
+      "0.95": 1.6195,
+      "0.99": 2.7354
+    },
+    "resolutions_share_z": {
+      "0.5": 0.0,
+      "0.9": 1.2466,
+      "0.95": 1.7279,
+      "0.99": 3.0046
+    },
+    "keyword_z": {
+      "0.5": 0.0,
+      "0.9": 1.4426,
+      "0.95": 1.9002,
+      "0.99": 3.2306
+    },
+    "generic_share": {
+      "0.5": 0.0714,
+      "0.9": 0.2308,
+      "0.95": 0.2857,
+      "0.99": 0.3792
+    },
+    "reference_repetition": {
+      "0.5": 0.0,
+      "0.9": 0.25,
+      "0.95": 0.3618,
+      "0.99": 0.5992
+    }
+  },
+  "k_distance_all_papers": {
+    "signal_set": "lexical",
+    "k": 12,
+    "epsilon": {
+      "5%": 1.9754,
+      "10%": 1.4958,
+      "20%": 1.1198
+    }
+  }
+}

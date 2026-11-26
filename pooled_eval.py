@@ -158,13 +158,15 @@ def length_baseline(data):
 
 # ---------- the three evaluations ----------
 
-def cross_validate(data, rows, repeats, same_year, target="z", models=("M1", "M2")):
-    """Family-held-out folds. With same_year, each test committee is predicted from its own year only."""
+def cross_validate(data, rows, repeats, same_year, target="z", models=("M1", "M2"), folds=5):
+    """Family-held-out folds. With same_year, each test committee is predicted from its own year only.
+
+    folds is 5 in the study; fewer is only for a tiny input such as the synthetic sample."""
     predictions = defaultdict(lambda: np.full((repeats, len(data["label"])), np.nan))
     train_scores, alphas = [], []
     for repeat in range(repeats):
-        folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=SEED + repeat)
-        for train, test in folds.split(rows, data["year"][rows], groups=data["family"][rows]):
+        splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=SEED + repeat)
+        for train, test in splitter.split(rows, data["year"][rows], groups=data["family"][rows]):
             train, test = rows[train], rows[test]
             years = np.unique(data["year"][test]) if same_year else [None]
             for year in years:
@@ -232,10 +234,12 @@ def development(args):
     scores["B0 length only"] = mean_scores(data, length)
     pairs["B0 length only"] = mean_scores(data, length, pairwise_agreement)
 
-    pooled, train_scores, alphas = cross_validate(data, rows, args.repeats, same_year=False, models=models)
-    same, _, _ = cross_validate(data, rows, args.repeats, same_year=True, models=models)
+    pooled, train_scores, alphas = cross_validate(data, rows, args.repeats, same_year=False, models=models,
+                                                  folds=args.folds)
+    same, _, _ = cross_validate(data, rows, args.repeats, same_year=True, models=models, folds=args.folds)
     other = cross_year(data, rows, models=models)
-    centred, _, _ = cross_validate(data, rows, args.repeats, same_year=False, target="centred", models=("M1",))
+    centred, _, _ = cross_validate(data, rows, args.repeats, same_year=False, target="centred", models=("M1",),
+                                   folds=args.folds)
     for model in pooled:
         scores[f"{model} pooled"] = mean_scores(data, pooled[model])
         pairs[f"{model} pooled"] = mean_scores(data, pooled[model], pairwise_agreement)
@@ -246,7 +250,7 @@ def development(args):
     report = dict(
         papers=int(len(rows)), committee_years=len(groups), families=len(set(data["family"][rows])),
         papers_by_year={str(y): int((data["year"][rows] == y).sum()) for y in np.unique(data["year"][rows])},
-        repeats=args.repeats, folds=5, alphas=ALPHAS,
+        repeats=args.repeats, folds=args.folds, alphas=ALPHAS,
         chosen_alpha_counts={str(a): alphas.count(a) for a in sorted(set(alphas))},
         spearman={name: summarise(data, values, groups) for name, values in scores.items()},
         pairwise_agreement={name: summarise(data, values, groups) for name, values in pairs.items()},
@@ -315,6 +319,8 @@ def main():
     parser.add_argument("--embeddings", default="artifacts/pooled/minilm.npz")
     parser.add_argument("--output", default=RUN_DIR)
     parser.add_argument("--repeats", type=int, default=10)
+    parser.add_argument("--folds", type=int, default=5,
+                        help="Family folds for development (the study uses 5; fewer only for the synthetic sample)")
     parser.add_argument("--model", choices=["M1", "M2", "M3"], default="M1")
     args = parser.parse_args()
     development(args) if args.command == "development" else final(args)
