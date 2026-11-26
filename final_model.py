@@ -14,8 +14,14 @@ from baselines import TARGETS, center_by_group, choose_alpha, extract_features, 
 DIAGNOSTIC_TARGETS = ["crit5_format"]
 
 
-def feature_matrix(records, names=None):
-    rows = [extract_features(record) for record in records]
+def feature_matrix(records, names=None, rule=None):
+    """With rule "pooled_surface" (models/pooled_surface.json), a failed section split leaves the section
+    features missing and the body features come from the whole body text, as in pooled_eval.py."""
+    if rule == "pooled_surface":
+        from pooled_eval import surface_features
+        rows = [surface_features(r) if "section_method" in r else extract_features(r) for r in records]
+    else:
+        rows = [extract_features(record) for record in records]
     names = names or list(rows[0])
     return np.asarray([[row[name] for name in names] for row in rows], dtype=float), names
 
@@ -51,10 +57,22 @@ def score(model, records):
     small = sorted(c for c, n in sizes.items() if n < 2)
     if small:
         raise ValueError(f"Scoring needs at least two papers per committee; too few in: {', '.join(small)}")
-    x, _ = feature_matrix(records, model["features"])
-    x = (center_by_group(x, committees) - np.asarray(model["feature_mean"])) / np.asarray(model["feature_scale"])
+    x, _ = feature_matrix(records, model["features"], model.get("feature_rule"))
+    if np.isnan(x).any():
+        from pooled_eval import within_group  # centring that ignores missing values
+        x = within_group(x, np.asarray(committees))
+    else:
+        x = center_by_group(x, committees)
     output = []
-    predictions = {t: x @ np.asarray(spec["coefficients"]) for t, spec in model["targets"].items()}
+    predictions = {}
+    for t, spec in model["targets"].items():
+        # A target may carry its own imputation and scaling (fitted on its own training papers).
+        impute = spec.get("feature_impute", model.get("feature_impute"))
+        values = np.where(np.isnan(x), np.asarray(impute), x) if impute is not None else x
+        mean = np.asarray(spec.get("feature_mean", model["feature_mean"]))
+        scale = np.asarray(spec.get("feature_scale", model["feature_scale"]))
+        # Deviations from the committee's mean prediction (no intercept: only positions matter).
+        predictions[t] = center_by_group(((values - mean) / scale) @ np.asarray(spec["coefficients"]), committees)
     ranks = {}
     for committee in sizes:
         indices = [i for i, c in enumerate(committees) if c == committee]

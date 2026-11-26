@@ -1,0 +1,229 @@
+"""HTTP API for PaperGrader's core inference: rank one committee's position papers.
+
+Serving only. Reading the files, the format checks and the model all live in grade.py,
+format_rules.py and final_model.py; this module receives the upload, calls grade.assess and returns
+its answer as JSON.
+
+Run locally:  uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
+Docs page:    http://127.0.0.1:8000/docs
+"""
+
+import hashlib
+import logging
+import os
+import shutil
+import tempfile
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from grade import CHECK_TEXT, CONTENT, LABELS, DEFAULT_MODEL, assess, collect, load_inputs
+
+API_VERSION = "1.0.0"
+PAPER_TYPES = {".docx", ".pdf"}
+MAX_FILE_BYTES = 20_000_000      # one Word or PDF file
+MAX_FILES = 400                  # about 200 papers with a Word and a PDF file each
+MAX_REQUEST_BYTES = 300_000_000  # the whole upload, checked before it is parsed
+CHUNK = 1 << 20
+
+# Counts and timings only: never file names, paper text or error details that could hold them.
+log = logging.getLogger("papergrader.api")
+if not log.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(handler)
+    log.setLevel(logging.INFO)
+    log.propagate = False
+
+DESCRIPTION = """
+Ranks the position papers of **one Model UN committee** against each other with the PaperGrader
+model (a ridge regression on 15 surface features, trained on 1,231 graded papers from the 2025 and
+2026 conferences). It does not predict an absolute grade, and a single paper cannot be ranked: send the whole
+committee. The dais remains the final grader.
+
+**Privacy.** Uploaded files are written to a temporary folder that is deleted when the request
+ends. Nothing is stored. The service logs only counts and timings, never file names or text, and
+it makes no outbound network calls. (This page's own scripts are loaded by your browser from a
+public CDN; the service itself does not contact it.)
+
+**Format points.** The fitted format penalties are not part of the repository. Without them,
+`format_points` is null and `format_points_available` is false; the failed format checks are
+still listed. The emblem check is not run by this API.
+
+**Status.** The Dockerfile in the repository was written but the image has not been built and
+tested yet; the service was tested by running it directly with Python.
+"""
+
+
+class Check(BaseModel):
+    id: str
+    text: str
+
+
+class RankedPaper(BaseModel):
+    paper: str = Field(description="File name without extension; a .docx and a .pdf with the same name are one paper")
+    files: str = Field(description="Which files were received for the paper: pdf, word or pdf+word")
+    rank: int = Field(description="1 is the strongest paper in the committee")
+    of: int = Field(description="Number of papers ranked")
+    deviation: float = Field(description="Predicted distance from the committee average, in 2026 rubric points")
+    likely_rank_range: Optional[list[int]] = Field(
+        description="Best and worst rank if the paper's true standing were one typical model error better or worse")
+    criterion_ranks: dict[str, int]
+    words: int = Field(description="Words read from the paper")
+    format_points: Optional[float] = Field(description="Format score out of 5; null when the penalties are unavailable")
+    failed_checks: list[Check]
+    unchecked: list[Check] = Field(description="Format checks that could not be run on the files received")
+    review: list[str] = Field(description="Things a person should check by hand, such as an unreadable file")
+    flags: list[str]
+
+
+class NotGradedPaper(BaseModel):
+    paper: str
+    files: str
+    reason: str
+
+
+class RankResponse(BaseModel):
+    model: str
+    papers_received: int
+    ranked: list[RankedPaper]
+    not_graded: list[NotGradedPaper]
+    typical_error_points: Optional[float]
+    format_points_available: bool
+    seconds: float
+
+
+class Health(BaseModel):
+    status: str
+    version: str
+    model: str
+    model_sha256: str
+    trained_on_papers: int
+    trained_on_committee_years: int
+    trained_on_families: Optional[int]
+    format_points_available: bool
+    emblem_check: bool
+
+
+def check_list(ids):
+    return [Check(id=c, text=CHECK_TEXT[c]) for c in ids]
+
+
+def to_response(rows, model_kind, received, error, format_available, seconds):
+    ranked = [r for r in rows if not r.get("not_graded")]
+    return RankResponse(
+        model=model_kind, papers_received=received, typical_error_points=error,
+        format_points_available=format_available, seconds=round(seconds, 3),
+        ranked=[RankedPaper(
+            paper=r["paper"], files=r["files"], rank=int(r["rank"]), of=len(ranked),
+            deviation=round(float(r["total_deviation"]), 3),
+            likely_rank_range=[r["likely_best"], r["likely_worst"]] if "likely_best" in r else None,
+            criterion_ranks={LABELS[t]: int(r[f"{t}_rank"]) for t in CONTENT}, words=int(r["words"]),
+            format_points=r["format_points"], failed_checks=check_list(r["failed_checks"]),
+            unchecked=check_list(r["unknown_checks"]), review=r["review"], flags=r["flags"]) for r in ranked],
+        not_graded=[NotGradedPaper(paper=r["paper"], files=r["files"], reason=r["not_graded"])
+                    for r in rows if r.get("not_graded")])
+
+
+def safe_name(raw):
+    """The bare file name, without any folder part a client may send."""
+    name = Path((raw or "").replace("\\", "/")).name.strip()
+    if not Path(name).stem.strip() or name.startswith("."):
+        raise HTTPException(400, f"A file has no usable name: {raw!r}")
+    return name
+
+
+def save_upload(upload, folder):
+    """Write one uploaded paper into the request's folder, refusing wrong types and oversize files."""
+    name = safe_name(upload.filename)
+    suffix = Path(name).suffix.lower()
+    if suffix == ".doc":
+        raise HTTPException(415, f"{name} is a legacy .doc file; resave it as .docx in Word and send it again.")
+    if suffix not in PAPER_TYPES:
+        raise HTTPException(415, f"Only .docx and .pdf papers are accepted: {name}")
+    target = folder / name
+    if any(p.name.lower() == name.lower() for p in folder.iterdir()):
+        raise HTTPException(400, f"{name} was sent twice.")
+    size = 0
+    with open(target, "wb") as out:
+        while chunk := upload.file.read(CHUNK):
+            size += len(chunk)
+            if size > MAX_FILE_BYTES:
+                raise HTTPException(413, f"{name} is larger than {MAX_FILE_BYTES // 1_000_000} MB.")
+            out.write(chunk)
+    if size == 0:
+        raise HTTPException(400, f"{name} is empty.")
+
+
+def create_app(model_path=None, format_run_path=None, evaluation_path=None):
+    """The service. Paths default to the environment (PAPERGRADER_MODEL, PAPERGRADER_FORMAT_RUN), then
+    to the repository's defaults."""
+    model_path = model_path or os.environ.get("PAPERGRADER_MODEL", DEFAULT_MODEL)
+    format_run_path = format_run_path or os.environ.get("PAPERGRADER_FORMAT_RUN", "artifacts/format/run.json")
+    evaluation_path = evaluation_path or "artifacts/baselines/minilm/summary.csv"
+    model, format_run, error = load_inputs(model_path, format_run_path, evaluation_path)
+    model_sha = hashlib.sha256(Path(model_path).read_bytes()).hexdigest()
+    kind = model.get("kind", "handcrafted_ridge_within_committee")
+    grading = threading.Lock()  # one committee at a time keeps memory use predictable
+
+    app = FastAPI(title="PaperGrader API", version=API_VERSION, description=DESCRIPTION)
+
+    @app.middleware("http")
+    async def limit_size(request: Request, call_next):
+        length = request.headers.get("content-length")
+        if length is not None and (not length.isdigit() or int(length) > MAX_REQUEST_BYTES):
+            return JSONResponse({"detail": f"The upload is larger than {MAX_REQUEST_BYTES // 1_000_000} MB."},
+                                status_code=413)
+        return await call_next(request)
+
+    @app.get("/health", response_model=Health, summary="Model and service status")
+    def health():
+        return Health(status="ok", version=API_VERSION, model=kind, model_sha256=model_sha,
+                      trained_on_papers=int(model.get("papers", 0)),
+                      trained_on_committee_years=int(model.get("committee_years", model.get("committees", 0))),
+                      trained_on_families=model.get("families"), format_points_available=format_run is not None,
+                      emblem_check=False)
+
+    @app.post("/rank", response_model=RankResponse, summary="Rank one committee's papers",
+              responses={400: {"description": "Bad upload"}, 413: {"description": "Too large"},
+                         415: {"description": "Not a .docx or .pdf file"},
+                         422: {"description": "Fewer than two papers could be graded"}})
+    def rank(files: list[UploadFile] = File(description="One committee's papers as .docx and/or .pdf; "
+                                                        "paper.docx and paper.pdf are the same paper")):
+        start = time.perf_counter()
+        if len(files) > MAX_FILES:
+            raise HTTPException(413, f"At most {MAX_FILES} files per request.")
+        folder = Path(tempfile.mkdtemp(prefix="papergrader-api-"))
+        try:
+            for upload in files:
+                save_upload(upload, folder)
+            papers = collect([folder])
+            try:
+                with grading:
+                    rows, _ = assess(papers, model, format_run, model["label_mean"]["total"],
+                                     model["label_sd"]["total"], error, grades=None, emblem_bank=None)
+            except SystemExit as exc:  # grade.py's refusal: too few gradable papers
+                raise HTTPException(422, str(exc)) from None
+        except HTTPException:
+            raise
+        except Exception as exc:
+            # Handled here, not by the server: its traceback could name a paper's file.
+            log.error("request failed: %s", type(exc).__name__)
+            raise HTTPException(500, f"Grading failed ({type(exc).__name__}).") from None
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        seconds = time.perf_counter() - start
+        ungraded = sum(bool(r.get("not_graded")) for r in rows)
+        log.info("ranked %d papers (%d not graded) from %d files in %.2f s", len(rows) - ungraded, ungraded,
+                 len(files), seconds)
+        return to_response(rows, kind, len(papers), error, format_run is not None, seconds)
+
+    return app
+
+
+app = create_app()
