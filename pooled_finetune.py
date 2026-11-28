@@ -5,11 +5,15 @@
     .venv-gpu/Scripts/python.exe pooled_finetune.py pad        # score the padded copies of each held-out paper
     .venv-gpu/Scripts/python.exe pooled_finetune.py cputime    # M4 on the processor, against the 10-second limit
     .venv-gpu/Scripts/python.exe pooled_finetune.py evaluate   # every number and figure for the run folder
+    .venv-gpu/Scripts/python.exe pooled_finetune.py train-final  # one M4 on all development papers
+    .venv-gpu/Scripts/python.exe pooled_finetune.py confirm    # final test, once; refuses a second run
 
 The rules are fixed in WORK_LOG.md, 27 November 2026, "Fine-tuned text encoder: rules fixed before any
-run". Only rows with part == "development" are read; the final-test committees are never trained on,
-validated on or scored here. Per-paper outputs go to artifacts/finetune/ (git-ignored); the run folder
-gets aggregate numbers only.
+run", and 28 November 2026, "Final-test confirmation of the fine-tuned encoder: rules fixed before the
+run". Every command except `confirm` reads only rows with part == "development"; the final-test
+committees are never trained on or validated on. `confirm` alone reads the final-test rows, through
+read_final_test_for_confirmation, and only scores them with the saved final model. Per-paper outputs go
+to artifacts/finetune/ (git-ignored); the run folder gets aggregate numbers only.
 
 Training, scoring and evaluation are separate steps, so a reader can follow one without the others.
 torch and transformers are imported inside the functions that need them: the unit tests and the
@@ -39,6 +43,9 @@ MODEL_CACHE = Path("artifacts/models")
 WORK = Path("artifacts/finetune")
 RUN_DIR = Path("docs/runs/2026-11-27-finetuned-encoder")
 PAPERS = Path("artifacts/pooled/papers.jsonl")
+FINAL_WORK = WORK / "final"
+CONFIRMATION = RUN_DIR / "final_test_confirmation.json"
+M1_FINAL = Path("docs/runs/2026-11-26-pooled-strategy/final_test_results.json")
 
 # Settings fixed by the rules. None of them is tuned.
 MAX_TOKENS = 1024
@@ -265,10 +272,15 @@ def make_optimizer(model):
                              lr=LEARNING_RATE)
 
 
-def train_fold(fold, data, tokens, train_rows, test_rows, device, pad_id):
-    """Fine-tune on four fifths of the training families, keep the epoch that ranks the fifth best."""
+def train_fold(fold, data, tokens, train_rows, test_rows, device, pad_id, folder=None, label=None):
+    """Fine-tune on four fifths of the training families, keep the epoch that ranks the fifth best.
+
+    The five development folds save to artifacts/finetune/fold<k>. `train-final` calls this same
+    function with every development row as training rows, no test rows, fold 0's seeds and its own
+    folder (artifacts/finetune/final)."""
     import torch
     from transformers import get_linear_schedule_with_warmup
+    label = label or f"fold {fold}"
     torch.manual_seed(FT_SEED)
     fit_rows, check_rows = inner_split(train_rows, data["family"])
     model = load_model().to(device)
@@ -280,7 +292,7 @@ def train_fold(fold, data, tokens, train_rows, test_rows, device, pad_id):
     scheduler = get_linear_schedule_with_warmup(optimizer, round(WARMUP_SHARE * total), total)
     rng = np.random.default_rng(FT_SEED + fold)
     history, best_rho, best_state = [], -np.inf, None
-    log(f"fold {fold}: {len(fit_rows)} training, {len(check_rows)} inner-validation "
+    log(f"{label}: {len(fit_rows)} training, {len(check_rows)} inner-validation "
         f"({len(set(data['family'][check_rows]))} families), {len(test_rows)} test papers; {total} steps")
     for epoch in range(1, MAX_EPOCHS + 1):
         model.train()
@@ -295,12 +307,12 @@ def train_fold(fold, data, tokens, train_rows, test_rows, device, pad_id):
             scheduler.step()
             losses.append(loss.item())
         if not np.isfinite(losses).all():
-            raise SystemExit(f"fold {fold} epoch {epoch}: the loss is not finite; stopping")
+            raise SystemExit(f"{label} epoch {epoch}: the loss is not finite; stopping")
         train_rho = mean_spearman(data, fit_rows, score(model, [tokens[i] for i in fit_rows], device, pad_id))
         check_rho = mean_spearman(data, check_rows, score(model, [tokens[i] for i in check_rows], device, pad_id))
         history.append(dict(epoch=epoch, loss=float(np.mean(losses)), training_spearman=train_rho,
                             validation_spearman=check_rho, seconds=round(time.time() - started, 1)))
-        log(f"fold {fold} epoch {epoch}: loss {np.mean(losses):.4f}, training {train_rho:.3f}, "
+        log(f"{label} epoch {epoch}: loss {np.mean(losses):.4f}, training {train_rho:.3f}, "
             f"inner validation {check_rho:.3f}, {time.time() - started:.0f} s, "
             f"peak GPU memory {torch.cuda.max_memory_allocated() / 2**30:.2f} GB")
         if check_rho > best_rho:
@@ -308,7 +320,7 @@ def train_fold(fold, data, tokens, train_rows, test_rows, device, pad_id):
             best_state = {name: value.detach().cpu().clone() for name, value in model.state_dict().items()}
     model.load_state_dict(best_state)
     chosen = max(history, key=lambda h: h["validation_spearman"])["epoch"]
-    folder = WORK / f"fold{fold}"
+    folder = folder or WORK / f"fold{fold}"
     model.save_pretrained(folder, safe_serialization=True)
     test_scores = score(model, [tokens[i] for i in test_rows], device, pad_id)
     del model, optimizer
@@ -348,6 +360,136 @@ def train():
             writer.writerows([data["paper_id"][i], fold, f"{s:.6f}"] for i, s in zip(test_rows, test_scores))
         done.write_text(json.dumps(result, indent=2), encoding="utf-8")
         log(f"fold {fold}: chose epoch {result['chosen_epoch']}, {result['minutes']} minutes")
+
+
+# ---------- the final-test confirmation ----------
+# Rules: WORK_LOG.md, 28 November 2026, "Final-test confirmation of the fine-tuned encoder: rules fixed
+# before the run". One M4 is trained on all development papers (`train-final`), then `confirm` scores the
+# final-test papers with it exactly once. `confirm` trains, tunes and chooses nothing.
+
+def final_training_rows(data):
+    """Every development row, and nothing else: what `train-final` trains on (inner split included)."""
+    check_development(data["records"])
+    return np.arange(len(data["records"]))
+
+
+def train_final(papers=PAPERS):
+    """One M4 on all 960 development papers, by train_fold's own code path, with fold 0's seeds
+    (batch order seeded with 20261127 itself) and the same inner split of one fifth of the families."""
+    import torch
+    done = FINAL_WORK / "result.json"
+    if done.exists():
+        raise SystemExit(f"The final M4 is already trained: {done}. The model that is scored is not retrained.")
+    device = gpu_or_stop()
+    data = development_data(papers)
+    train_rows = final_training_rows(data)
+    tokenizer = load_tokenizer()
+    tokens, _ = tokenize(tokenizer, data["text"])
+    log(f"final M4: {len(train_rows)} development papers, {len(set(data['family']))} families. "
+        f"torch {torch.__version__}, {torch.cuda.get_device_name(0)}")
+    started = time.time()
+    result, _ = train_fold(0, data, tokens, train_rows, np.array([], dtype=int), device, tokenizer.pad_token_id,
+                           folder=FINAL_WORK, label="final M4")
+    result.update(fold="final (all development papers)", minutes=round((time.time() - started) / 60, 1),
+                  model_sha256=file_sha256(FINAL_WORK / "model.safetensors"))
+    done.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    log(f"final M4: chose epoch {result['chosen_epoch']}, {result['minutes']} minutes")
+
+
+def file_sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def read_final_test_for_confirmation(path=PAPERS):
+    """Final-test rows of papers.jsonl, for `confirm` and nothing else.
+
+    This is the only function in the file that returns rows with part == "final_test". Every other
+    command reads through read_development, whose guard is unchanged."""
+    keep = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            if line.strip():
+                record = json.loads(line)
+                if record["part"] == "final_test":
+                    keep.append(record)
+    if any(record.get("part") != "final_test" for record in keep) or not keep:
+        raise ValueError("The final-test reader found no final-test rows, or a row of another part.")
+    return keep
+
+
+def confirmation_reading(paired):
+    """The reading fixed in the rules, from the paired difference M4 minus M1 (overall)."""
+    if paired["low"] > 0:
+        return "clearly confirmed"
+    if paired["mean"] > 0:
+        return "confirmed"
+    return "not confirmed"
+
+
+def gpu_scorer(texts, folder=FINAL_WORK):
+    """M4 scores for the given texts: the saved final model, float32, one paper at a time (as in train_fold)."""
+    device = gpu_or_stop()
+    tokenizer = load_tokenizer()
+    model = load_model(folder).to(device)
+    ids, _ = tokenize(tokenizer, texts)
+    return score(model, ids, device, tokenizer.pad_token_id)
+
+
+def confirm(scorer=gpu_scorer, papers=PAPERS, output=CONFIRMATION, work=FINAL_WORK, m1_file=M1_FINAL):
+    """Score the final-test papers once with the saved final M4 and write the confirmation file.
+
+    M1's numbers are read from the 26 November file, not recomputed. Per-paper scores go to
+    artifacts/finetune/final/ only."""
+    from pooled_eval import difference, summarise
+    output, work = Path(output), Path(work)
+    if output.exists():
+        raise SystemExit(f"The final-test confirmation was already run: {output}. It is reported once.")
+    trained = json.loads((work / "result.json").read_text(encoding="utf-8"))
+    m1_report = json.loads(Path(m1_file).read_text(encoding="utf-8"))
+    m1 = m1_report["per_committee_year"]["M1"]
+
+    records = read_final_test_for_confirmation(papers)
+    data = dict(label=np.array([r["label"] for r in records], dtype=float),
+                group=np.array([r["committee_year"] for r in records]),
+                family=np.array([r["family"] for r in records]))
+    groups = sorted(set(data["group"]))
+    if groups != sorted(m1) or len(records) != m1_report["test_papers"]:
+        raise SystemExit("The final-test papers do not match the committee-years or paper count of the "
+                         "26 November file; stopping before any score is computed.")
+
+    values = np.asarray(scorer([body_text(r["sections"]) for r in records]), dtype=float)
+    if values.shape != (len(records),) or not np.isfinite(values).all():
+        raise SystemExit("The scorer did not return one finite score per final-test paper.")
+    work.mkdir(parents=True, exist_ok=True)
+    with open(work / "final_test_scores.csv", "w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["paper_id", "m4_score"])
+        writer.writerows([r["paper_id"], f"{v:.6f}"] for r, v in zip(records, values))
+
+    m4 = group_scores(data["label"], values, data["group"])
+    paired = difference(data, m4, m1, groups)
+    report = dict(
+        rules="WORK_LOG.md, 28 November 2026, 'Final-test confirmation of the fine-tuned encoder: rules fixed "
+              "before the run'",
+        model="M4: microsoft/deberta-v3-small fine-tuned on all 960 development papers (seed 20261127)",
+        chosen_epoch=trained["chosen_epoch"],
+        training_history=[{k: round(v, 4) if isinstance(v, float) else v for k, v in h.items()}
+                          for h in trained["history"]],
+        model_sha256=file_sha256(work / "model.safetensors") if (work / "model.safetensors").exists() else None,
+        test_papers=len(records), committee_years=len(groups), families=len(set(data["family"])),
+        intervals="95% bootstrap over committee families (2,000 resamples, seed 20261126), as pooled_eval",
+        m1_source=f"{Path(m1_file).as_posix()}: 'spearman' > 'M1' and 'per_committee_year' > 'M1', read, "
+                  "not recomputed (per-committee values are stored there to 4 decimals)",
+        spearman=dict(M4=summarise(data, m4, groups), M1=m1_report["spearman"]["M1"]),
+        differences={"M4 - M1": paired},
+        per_committee_year=dict(M4={g: round(float(m4[g]), 4) for g in groups}, M1={g: m1[g] for g in groups}),
+        reading=confirmation_reading(paired["all"]),
+        reading_rule="clearly confirmed: interval of M4 - M1 entirely above zero; confirmed: M4 - M1 above "
+                     "zero; otherwise not confirmed")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("chosen_epoch", "spearman", "differences", "reading")}, indent=2))
+    return report
 
 
 # ---------- scoring the padded papers ----------
@@ -776,13 +918,15 @@ def make_figures(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["download", "train", "pad", "cputime", "evaluate"])
+    parser.add_argument("command", choices=["download", "train", "pad", "cputime", "evaluate", "train-final",
+                                            "confirm"])
     args = parser.parse_args()
     if args.command != "download":
         # After the one download, nothing may reach the network.
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
-    dict(download=download, train=train, pad=pad, cputime=cputime, evaluate=evaluate)[args.command]()
+    dict(download=download, train=train, pad=pad, cputime=cputime, evaluate=evaluate, confirm=confirm,
+         **{"train-final": train_final})[args.command]()
 
 
 if __name__ == "__main__":

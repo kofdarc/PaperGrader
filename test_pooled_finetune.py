@@ -1,6 +1,8 @@
 """Tests for pooled_finetune.py that need no GPU and no encoder. torch is optional: the loss tests are
 skipped where it is not installed, everything else runs anyway."""
+import contextlib
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
@@ -8,9 +10,10 @@ from pathlib import Path
 
 import numpy as np
 
-from pooled_finetune import (PLANNED, POST_HOC, body_text, check_development, committee_batches, decide_r9,
-                             inner_split, m5_from, ordered_pairs, outer_folds, padding_gains, padding_summary,
-                             padding_texts, pairwise_loss, read_development)
+from pooled_finetune import (PLANNED, POST_HOC, body_text, check_development, committee_batches, confirm,
+                             confirmation_reading, decide_r9, final_training_rows, inner_split, m5_from,
+                             ordered_pairs, outer_folds, padding_gains, padding_summary, padding_texts,
+                             pairwise_loss, read_development, read_final_test_for_confirmation)
 
 HAS_TORCH = importlib.util.find_spec("torch") is not None
 
@@ -117,6 +120,136 @@ class FinalTestGuardTest(unittest.TestCase):
             path = Path(folder) / "papers.jsonl"
             path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
             self.assertEqual([r["paper_id"] for r in read_development(path)], ["a"])
+
+
+def _synthetic_rows():
+    """Toy papers: two development families, and final-test committee-years in three families."""
+    rng = np.random.default_rng(3)
+    rows = []
+    for part, committees in (("development", [("2025|D1", "fd1"), ("2026|D2", "fd2")]),
+                             ("final_test", [("2025|A", "fa"), ("2025|B", "fb"), ("2026|A", "fa"),
+                                             ("2026|C", "fc")])):
+        for group, family in committees:
+            for k in range(6):
+                rows.append(dict(paper_id=f"{group}-{k}", part=part, committee_year=group, family=family,
+                                 year=int(group[:4]), label=float(rng.integers(1, 10)),
+                                 sections=dict(introduction=f"label {k}", national="", international="",
+                                               resolutions="")))
+    return rows
+
+
+def _write_jsonl(path, rows):
+    path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+
+
+class FinalTestLoaderTest(unittest.TestCase):
+    def test_final_loader_returns_only_final_rows_and_ordinary_reader_still_refuses_them(self):
+        rows = _synthetic_rows()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "papers.jsonl"
+            _write_jsonl(path, rows)
+            final = read_final_test_for_confirmation(path)
+            self.assertEqual(len(final), 24)
+            self.assertTrue(all(r["part"] == "final_test" for r in final))
+            self.assertTrue(all(r["part"] == "development" for r in read_development(path)))
+        with self.assertRaises(ValueError):
+            check_development(final)
+
+    def test_final_loader_refuses_a_file_without_final_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "papers.jsonl"
+            _write_jsonl(path, [r for r in _synthetic_rows() if r["part"] == "development"])
+            with self.assertRaises(ValueError):
+                read_final_test_for_confirmation(path)
+
+
+class TrainFinalRowsTest(unittest.TestCase):
+    def test_train_final_selects_every_development_row_and_no_other(self):
+        rows = _synthetic_rows()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "papers.jsonl"
+            _write_jsonl(path, rows)
+            records = read_development(path)
+        chosen = final_training_rows(dict(records=records))
+        self.assertEqual(len(chosen), 12)
+        self.assertEqual({records[i]["part"] for i in chosen}, {"development"})
+
+    def test_a_final_test_row_given_to_train_final_raises(self):
+        with self.assertRaises(ValueError):
+            final_training_rows(dict(records=_synthetic_rows()))
+
+
+class ConfirmationReadingTest(unittest.TestCase):
+    def test_three_outcomes(self):
+        self.assertEqual(confirmation_reading(dict(mean=0.05, low=0.01, high=0.09)), "clearly confirmed")
+        self.assertEqual(confirmation_reading(dict(mean=0.05, low=-0.02, high=0.12)), "confirmed")
+        self.assertEqual(confirmation_reading(dict(mean=0.0, low=-0.05, high=0.05)), "not confirmed")
+        self.assertEqual(confirmation_reading(dict(mean=-0.03, low=-0.08, high=0.02)), "not confirmed")
+
+
+class ConfirmTest(unittest.TestCase):
+    """confirm() end to end on synthetic papers in a temp folder, with a stub scorer instead of the GPU."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        root = Path(self.folder.name)
+        self.papers, self.output, self.work = root / "papers.jsonl", root / "run" / "confirm.json", root / "final"
+        self.m1_file = root / "m1.json"
+        rows = _synthetic_rows()
+        _write_jsonl(self.papers, rows)
+        self.work.mkdir()
+        (self.work / "result.json").write_text(json.dumps(dict(chosen_epoch=3, history=[
+            dict(epoch=e, loss=0.5, training_spearman=0.7, validation_spearman=0.6, seconds=50.0)
+            for e in range(1, 7)])), encoding="utf-8")
+        groups = sorted({r["committee_year"] for r in rows if r["part"] == "final_test"})
+        self.m1_file.write_text(json.dumps(dict(
+            test_papers=24, spearman=dict(M1=dict(all=dict(mean=0.1, low=0.0, high=0.2))),
+            per_committee_year=dict(M1={g: 0.1 for g in groups}))), encoding="utf-8")
+        self.scored = []
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def perfect_scorer(self, texts):
+        self.scored.append(len(texts))
+        # The stub reads back the label it was given through the paper's position: a perfect ranking.
+        return np.array(self.labels, dtype=float)
+
+    def run_confirm(self):
+        self.labels = [r["label"] for r in read_final_test_for_confirmation(self.papers)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            return confirm(scorer=self.perfect_scorer, papers=self.papers, output=self.output, work=self.work,
+                           m1_file=self.m1_file)
+
+    def test_writes_the_result_and_scores_only_final_rows(self):
+        report = self.run_confirm()
+        self.assertEqual(self.scored, [24])
+        self.assertTrue(self.output.exists())
+        self.assertEqual(report["chosen_epoch"], 3)
+        self.assertEqual(report["spearman"]["M4"]["all"]["mean"], 1.0)
+        self.assertAlmostEqual(report["differences"]["M4 - M1"]["all"]["mean"], 0.9)
+        self.assertEqual(report["reading"], "clearly confirmed")
+        self.assertEqual(sorted(report["per_committee_year"]["M4"]), sorted(report["per_committee_year"]["M1"]))
+        written = self.output.read_text(encoding="utf-8")
+        self.assertNotIn("paper_id", written)
+        self.assertTrue((self.work / "final_test_scores.csv").exists())
+
+    def test_refuses_when_the_result_file_exists(self):
+        self.output.parent.mkdir(parents=True)
+        self.output.write_text("{}", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            self.run_confirm()
+        self.assertEqual(self.scored, [])
+        self.assertEqual(self.output.read_text(encoding="utf-8"), "{}")
+
+    def test_refuses_when_committee_years_differ_from_the_m1_file(self):
+        report = json.loads(self.m1_file.read_text(encoding="utf-8"))
+        report["per_committee_year"]["M1"].pop("2026|C")
+        self.m1_file.write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            self.run_confirm()
+        self.assertEqual(self.scored, [])
+        self.assertFalse(self.output.exists())
 
 
 class M5Test(unittest.TestCase):
