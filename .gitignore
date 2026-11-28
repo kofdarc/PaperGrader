@@ -3,6 +3,7 @@ artifacts/
 .taste-skill/
 __pycache__/
 .venv/
+.venv-gpu/
 *.egg-info/
 .env
 .env.*

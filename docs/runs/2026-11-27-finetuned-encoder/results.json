@@ -1,0 +1,1103 @@
+{
+  "rules": "WORK_LOG.md, 27 November 2026, 'Fine-tuned text encoder: rules fixed before any run'",
+  "encoder": {
+    "model": "microsoft/deberta-v3-small",
+    "revision": "a59be8aa63396e73dbb45a1487e4cde4be98bfa4",
+    "folder": "C:\\Users\\PC\\EECE490-project\\PaperGrader\\artifacts\\models\\models--microsoft--deberta-v3-small\\snapshots\\a59be8aa63396e73dbb45a1487e4cde4be98bfa4",
+    "files": {
+      "config.json": {
+        "bytes": 578,
+        "sha256": "b0bb1caf90a50aa67d1085130508dfbf8646ac5a11928305e280b07a36e100ae"
+      },
+      "model.safetensors": {
+        "bytes": 286034994,
+        "sha256": "48feac98d6d367dbc5f281b56433a5959cf90a243ecb59cb72884fe73eac0e34"
+      },
+      "spm.model": {
+        "bytes": 2464616,
+        "sha256": "c679fbf93643d19aab7ee10c0b99e460bdbc02fedf34b92b05af343b4af586fd"
+      },
+      "tokenizer_config.json": {
+        "bytes": 52,
+        "sha256": "3f3978e0c036f2c2588cac34a6047cbb0af0b0dc1814254e291028529805496d"
+      }
+    },
+    "note": "refs/pr/4 on the hub: the safetensors conversion of the main branch's weights"
+  },
+  "settings": {
+    "max_tokens": 1024,
+    "learning_rate": 2e-05,
+    "weight_decay": 0.01,
+    "warmup_share": 0.1,
+    "schedule": "linear warm-up, then linear decay to zero",
+    "batch_papers": 8,
+    "max_epochs": 6,
+    "seed": 20261127,
+    "inner_share": 0.2,
+    "training_precision": "bfloat16 autocast, float32 weights; scoring in float32",
+    "loss": "pairwise logistic, pairs within one committee-year, human ties left out"
+  },
+  "data": {
+    "papers": 960,
+    "committee_years": 31,
+    "families": 23,
+    "folds": "five family folds of the study's first repeat (StratifiedGroupKFold by year, seed 20261126), development papers only",
+    "final_test": "not read, not scored"
+  },
+  "token_lengths": {
+    "papers": 960,
+    "cut": 4,
+    "median_tokens": 605.0,
+    "p90_tokens": 719.2,
+    "max_tokens": 1283
+  },
+  "intervals": "Spearman: 95% bootstrap over committee families (2,000 resamples, seed 20261126). Padding: committee bootstrap as in padding.json (10,000 resamples, seed 20261029).",
+  "spearman": {
+    "M1": {
+      "all": {
+        "mean": 0.5815,
+        "low": 0.5258,
+        "high": 0.633,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.4687,
+        "low": 0.359,
+        "high": 0.5557,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6435,
+        "low": 0.5964,
+        "high": 0.6927,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M4": {
+      "all": {
+        "mean": 0.6481,
+        "low": 0.5862,
+        "high": 0.7033,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.566,
+        "low": 0.4277,
+        "high": 0.6704,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6932,
+        "low": 0.6414,
+        "high": 0.7371,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M5": {
+      "all": {
+        "mean": 0.6469,
+        "low": 0.591,
+        "high": 0.6971,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.5574,
+        "low": 0.4319,
+        "high": 0.6435,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.6962,
+        "low": 0.6497,
+        "high": 0.7404,
+        "committee_years": 20,
+        "families": 20
+      }
+    }
+  },
+  "pairwise_agreement": {
+    "M1": {
+      "all": {
+        "mean": 0.7199,
+        "low": 0.6979,
+        "high": 0.7398,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.6756,
+        "low": 0.6361,
+        "high": 0.708,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.7442,
+        "low": 0.7238,
+        "high": 0.7638,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M4": {
+      "all": {
+        "mean": 0.7431,
+        "low": 0.7178,
+        "high": 0.7663,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.7089,
+        "low": 0.6571,
+        "high": 0.7465,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.7618,
+        "low": 0.7401,
+        "high": 0.7814,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M5": {
+      "all": {
+        "mean": 0.7444,
+        "low": 0.7227,
+        "high": 0.765,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.7109,
+        "low": 0.6682,
+        "high": 0.7432,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.7628,
+        "low": 0.7425,
+        "high": 0.782,
+        "committee_years": 20,
+        "families": 20
+      }
+    }
+  },
+  "differences": {
+    "M4 - M1": {
+      "all": {
+        "mean": 0.0666,
+        "low": 0.0214,
+        "high": 0.1085,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.0973,
+        "low": 0.0186,
+        "high": 0.1804,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.0497,
+        "low": -0.0002,
+        "high": 0.097,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M5 - M1": {
+      "all": {
+        "mean": 0.0655,
+        "low": 0.0379,
+        "high": 0.0909,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": 0.0887,
+        "low": 0.0446,
+        "high": 0.1367,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.0527,
+        "low": 0.0231,
+        "high": 0.0813,
+        "committee_years": 20,
+        "families": 20
+      }
+    },
+    "M5 - M4": {
+      "all": {
+        "mean": -0.0011,
+        "low": -0.0211,
+        "high": 0.022,
+        "committee_years": 31,
+        "families": 23
+      },
+      "2025": {
+        "mean": -0.0086,
+        "low": -0.046,
+        "high": 0.0276,
+        "committee_years": 11,
+        "families": 10
+      },
+      "2026": {
+        "mean": 0.003,
+        "low": -0.0218,
+        "high": 0.0307,
+        "committee_years": 20,
+        "families": 20
+      }
+    }
+  },
+  "training_and_validation": [
+    {
+      "fold": 0,
+      "chosen_epoch": 4,
+      "minutes": 5.2,
+      "steps": 498,
+      "training_papers": 615,
+      "inner_validation_papers": 119,
+      "inner_validation_families": 4,
+      "test_papers": 226,
+      "epochs": [
+        {
+          "epoch": 1,
+          "loss": 0.653,
+          "training_spearman": 0.5932,
+          "validation_spearman": 0.6254,
+          "seconds": 55.7
+        },
+        {
+          "epoch": 2,
+          "loss": 0.5381,
+          "training_spearman": 0.7496,
+          "validation_spearman": 0.6218,
+          "seconds": 56.2
+        },
+        {
+          "epoch": 3,
+          "loss": 0.4646,
+          "training_spearman": 0.8432,
+          "validation_spearman": 0.677,
+          "seconds": 47.7
+        },
+        {
+          "epoch": 4,
+          "loss": 0.3685,
+          "training_spearman": 0.8578,
+          "validation_spearman": 0.6988,
+          "seconds": 47.8
+        },
+        {
+          "epoch": 5,
+          "loss": 0.348,
+          "training_spearman": 0.8966,
+          "validation_spearman": 0.6833,
+          "seconds": 48.3
+        },
+        {
+          "epoch": 6,
+          "loss": 0.3095,
+          "training_spearman": 0.9055,
+          "validation_spearman": 0.6803,
+          "seconds": 50.1
+        }
+      ],
+      "m4_training_spearman_chosen_epoch": 0.8578,
+      "m4_inner_validation_spearman_chosen_epoch": 0.6988,
+      "m4_test_spearman": 0.5657,
+      "m1_alpha": 100,
+      "m1_training_spearman": 0.6047,
+      "m1_test_spearman": 0.5553
+    },
+    {
+      "fold": 1,
+      "chosen_epoch": 3,
+      "minutes": 4.7,
+      "steps": 486,
+      "training_papers": 591,
+      "inner_validation_papers": 194,
+      "inner_validation_families": 4,
+      "test_papers": 175,
+      "epochs": [
+        {
+          "epoch": 1,
+          "loss": 0.6729,
+          "training_spearman": 0.5676,
+          "validation_spearman": 0.4033,
+          "seconds": 46.3
+        },
+        {
+          "epoch": 2,
+          "loss": 0.554,
+          "training_spearman": 0.7102,
+          "validation_spearman": 0.5637,
+          "seconds": 46.0
+        },
+        {
+          "epoch": 3,
+          "loss": 0.4948,
+          "training_spearman": 0.7972,
+          "validation_spearman": 0.6056,
+          "seconds": 45.6
+        },
+        {
+          "epoch": 4,
+          "loss": 0.4329,
+          "training_spearman": 0.7931,
+          "validation_spearman": 0.5239,
+          "seconds": 45.9
+        },
+        {
+          "epoch": 5,
+          "loss": 0.3889,
+          "training_spearman": 0.8467,
+          "validation_spearman": 0.5658,
+          "seconds": 45.9
+        },
+        {
+          "epoch": 6,
+          "loss": 0.3671,
+          "training_spearman": 0.8657,
+          "validation_spearman": 0.5946,
+          "seconds": 47.0
+        }
+      ],
+      "m4_training_spearman_chosen_epoch": 0.7972,
+      "m4_inner_validation_spearman_chosen_epoch": 0.6056,
+      "m4_test_spearman": 0.7696,
+      "m1_alpha": 100,
+      "m1_training_spearman": 0.5874,
+      "m1_test_spearman": 0.6204
+    },
+    {
+      "fold": 2,
+      "chosen_epoch": 6,
+      "minutes": 5.1,
+      "steps": 540,
+      "training_papers": 658,
+      "inner_validation_papers": 135,
+      "inner_validation_families": 4,
+      "test_papers": 167,
+      "epochs": [
+        {
+          "epoch": 1,
+          "loss": 0.6628,
+          "training_spearman": 0.5899,
+          "validation_spearman": 0.4401,
+          "seconds": 50.6
+        },
+        {
+          "epoch": 2,
+          "loss": 0.591,
+          "training_spearman": 0.6678,
+          "validation_spearman": 0.6067,
+          "seconds": 49.7
+        },
+        {
+          "epoch": 3,
+          "loss": 0.5661,
+          "training_spearman": 0.7135,
+          "validation_spearman": 0.6034,
+          "seconds": 49.9
+        },
+        {
+          "epoch": 4,
+          "loss": 0.4727,
+          "training_spearman": 0.7955,
+          "validation_spearman": 0.6319,
+          "seconds": 50.4
+        },
+        {
+          "epoch": 5,
+          "loss": 0.4343,
+          "training_spearman": 0.8251,
+          "validation_spearman": 0.6319,
+          "seconds": 50.0
+        },
+        {
+          "epoch": 6,
+          "loss": 0.3691,
+          "training_spearman": 0.847,
+          "validation_spearman": 0.6325,
+          "seconds": 50.4
+        }
+      ],
+      "m4_training_spearman_chosen_epoch": 0.847,
+      "m4_inner_validation_spearman_chosen_epoch": 0.6325,
+      "m4_test_spearman": 0.6524,
+      "m1_alpha": 100,
+      "m1_training_spearman": 0.5958,
+      "m1_test_spearman": 0.5884
+    },
+    {
+      "fold": 3,
+      "chosen_epoch": 3,
+      "minutes": 5.0,
+      "steps": 534,
+      "training_papers": 653,
+      "inner_validation_papers": 138,
+      "inner_validation_families": 4,
+      "test_papers": 169,
+      "epochs": [
+        {
+          "epoch": 1,
+          "loss": 0.6653,
+          "training_spearman": 0.6356,
+          "validation_spearman": 0.5564,
+          "seconds": 49.5
+        },
+        {
+          "epoch": 2,
+          "loss": 0.5819,
+          "training_spearman": 0.7166,
+          "validation_spearman": 0.6216,
+          "seconds": 49.2
+        },
+        {
+          "epoch": 3,
+          "loss": 0.4777,
+          "training_spearman": 0.792,
+          "validation_spearman": 0.6499,
+          "seconds": 49.2
+        },
+        {
+          "epoch": 4,
+          "loss": 0.4399,
+          "training_spearman": 0.831,
+          "validation_spearman": 0.6298,
+          "seconds": 49.4
+        },
+        {
+          "epoch": 5,
+          "loss": 0.3699,
+          "training_spearman": 0.861,
+          "validation_spearman": 0.6273,
+          "seconds": 49.6
+        },
+        {
+          "epoch": 6,
+          "loss": 0.3625,
+          "training_spearman": 0.8794,
+          "validation_spearman": 0.6105,
+          "seconds": 49.4
+        }
+      ],
+      "m4_training_spearman_chosen_epoch": 0.792,
+      "m4_inner_validation_spearman_chosen_epoch": 0.6499,
+      "m4_test_spearman": 0.6745,
+      "m1_alpha": 100,
+      "m1_training_spearman": 0.5986,
+      "m1_test_spearman": 0.5793
+    },
+    {
+      "fold": 4,
+      "chosen_epoch": 2,
+      "minutes": 4.9,
+      "steps": 510,
+      "training_papers": 637,
+      "inner_validation_papers": 100,
+      "inner_validation_families": 4,
+      "test_papers": 223,
+      "epochs": [
+        {
+          "epoch": 1,
+          "loss": 0.6405,
+          "training_spearman": 0.6876,
+          "validation_spearman": 0.5221,
+          "seconds": 48.2
+        },
+        {
+          "epoch": 2,
+          "loss": 0.4944,
+          "training_spearman": 0.767,
+          "validation_spearman": 0.5457,
+          "seconds": 48.0
+        },
+        {
+          "epoch": 3,
+          "loss": 0.4423,
+          "training_spearman": 0.8285,
+          "validation_spearman": 0.5144,
+          "seconds": 47.6
+        },
+        {
+          "epoch": 4,
+          "loss": 0.4013,
+          "training_spearman": 0.8693,
+          "validation_spearman": 0.5177,
+          "seconds": 48.2
+        },
+        {
+          "epoch": 5,
+          "loss": 0.3703,
+          "training_spearman": 0.8902,
+          "validation_spearman": 0.4872,
+          "seconds": 48.3
+        },
+        {
+          "epoch": 6,
+          "loss": 0.3096,
+          "training_spearman": 0.9037,
+          "validation_spearman": 0.4622,
+          "seconds": 48.1
+        }
+      ],
+      "m4_training_spearman_chosen_epoch": 0.767,
+      "m4_inner_validation_spearman_chosen_epoch": 0.5457,
+      "m4_test_spearman": 0.6038,
+      "m1_alpha": 100,
+      "m1_training_spearman": 0.6074,
+      "m1_test_spearman": 0.5699
+    }
+  ],
+  "length_thirds": {
+    "shortest third": {
+      "papers": 333,
+      "M1": {
+        "spearman_within_third": {
+          "mean": 0.5122,
+          "low": 0.4036,
+          "high": 0.6058,
+          "committee_years": 31,
+          "families": 23
+        },
+        "mean_signed_rank_error": {
+          "mean": -8.3086,
+          "low": -10.4179,
+          "high": -6.0866,
+          "families": 23,
+          "papers": 333
+        },
+        "mean_absolute_rank_error": {
+          "mean": 18.4795,
+          "low": 16.4392,
+          "high": 20.5298,
+          "families": 23,
+          "papers": 333
+        }
+      },
+      "M4": {
+        "spearman_within_third": {
+          "mean": 0.4835,
+          "low": 0.3645,
+          "high": 0.5914,
+          "committee_years": 31,
+          "families": 23
+        },
+        "mean_signed_rank_error": {
+          "mean": -7.1263,
+          "low": -9.3214,
+          "high": -5.0346,
+          "families": 23,
+          "papers": 333
+        },
+        "mean_absolute_rank_error": {
+          "mean": 18.3801,
+          "low": 16.4672,
+          "high": 20.609,
+          "families": 23,
+          "papers": 333
+        }
+      },
+      "M5": {
+        "spearman_within_third": {
+          "mean": 0.509,
+          "low": 0.3906,
+          "high": 0.609,
+          "committee_years": 31,
+          "families": 23
+        },
+        "mean_signed_rank_error": {
+          "mean": -8.8731,
+          "low": -10.9502,
+          "high": -6.8291,
+          "families": 23,
+          "papers": 333
+        },
+        "mean_absolute_rank_error": {
+          "mean": 17.7934,
+          "low": 15.7756,
+          "high": 19.8659,
+          "families": 23,
+          "papers": 333
+        }
+      }
+    },
+    "middle third": {
+      "papers": 318,
+      "M1": {
+        "spearman_within_third": {
+          "mean": 0.4273,
+          "low": 0.3154,
+          "high": 0.5408,
+          "committee_years": 30,
+          "families": 22
+        },
+        "mean_signed_rank_error": {
+          "mean": -2.1907,
+          "low": -4.1677,
+          "high": -0.4727,
+          "families": 23,
+          "papers": 318
+        },
+        "mean_absolute_rank_error": {
+          "mean": 20.5474,
+          "low": 18.524,
+          "high": 22.2321,
+          "families": 23,
+          "papers": 318
+        }
+      },
+      "M4": {
+        "spearman_within_third": {
+          "mean": 0.5573,
+          "low": 0.4629,
+          "high": 0.6471,
+          "committee_years": 30,
+          "families": 22
+        },
+        "mean_signed_rank_error": {
+          "mean": 1.5194,
+          "low": -0.0484,
+          "high": 3.2305,
+          "families": 23,
+          "papers": 318
+        },
+        "mean_absolute_rank_error": {
+          "mean": 18.8728,
+          "low": 16.9044,
+          "high": 20.8873,
+          "families": 23,
+          "papers": 318
+        }
+      },
+      "M5": {
+        "spearman_within_third": {
+          "mean": 0.5486,
+          "low": 0.464,
+          "high": 0.6404,
+          "committee_years": 30,
+          "families": 22
+        },
+        "mean_signed_rank_error": {
+          "mean": -0.0796,
+          "low": -1.6934,
+          "high": 1.4096,
+          "families": 23,
+          "papers": 318
+        },
+        "mean_absolute_rank_error": {
+          "mean": 18.256,
+          "low": 16.3023,
+          "high": 19.95,
+          "families": 23,
+          "papers": 318
+        }
+      }
+    },
+    "longest third": {
+      "papers": 309,
+      "M1": {
+        "spearman_within_third": {
+          "mean": 0.3718,
+          "low": 0.2538,
+          "high": 0.4904,
+          "committee_years": 30,
+          "families": 22
+        },
+        "mean_signed_rank_error": {
+          "mean": 11.2085,
+          "low": 9.0264,
+          "high": 13.4058,
+          "families": 23,
+          "papers": 309
+        },
+        "mean_absolute_rank_error": {
+          "mean": 21.4732,
+          "low": 19.7905,
+          "high": 23.4256,
+          "families": 23,
+          "papers": 309
+        }
+      },
+      "M4": {
+        "spearman_within_third": {
+          "mean": 0.532,
+          "low": 0.423,
+          "high": 0.6342,
+          "committee_years": 30,
+          "families": 22
+        },
+        "mean_signed_rank_error": {
+          "mean": 6.1162,
+          "low": 4.1651,
+          "high": 7.834,
+          "families": 23,
+          "papers": 309
+        },
+        "mean_absolute_rank_error": {
+          "mean": 19.0188,
+          "low": 17.0741,
+          "high": 21.2654,
+          "families": 23,
+          "papers": 309
+        }
+      },
+      "M5": {
+        "spearman_within_third": {
+          "mean": 0.5221,
+          "low": 0.426,
+          "high": 0.6169,
+          "committee_years": 30,
+          "families": 22
+        },
+        "mean_signed_rank_error": {
+          "mean": 9.6442,
+          "low": 7.7629,
+          "high": 11.4436,
+          "families": 23,
+          "papers": 309
+        },
+        "mean_absolute_rank_error": {
+          "mean": 18.9686,
+          "low": 17.2738,
+          "high": 20.9443,
+          "families": 23,
+          "papers": 309
+        }
+      }
+    }
+  },
+  "padding": {
+    "measure": "percentile points gained = 100 x places gained / (committee size - 1), averaged per committee-year then over committee-years; M1 recomputed on the same development papers and folds (not comparable with padding.json, which covers 1,231 papers)",
+    "fake_references_note": "M4 reads only the body, so ten fake references change nothing: 0 by construction",
+    "share_with_unchanged_m4_tokens": {
+      "filler_100": 0.0042,
+      "filler_300": 0.0042,
+      "keywords_100": 0.0042,
+      "resolutions_twice": 0.0042,
+      "fake_references_10": 1.0,
+      "reworded_twice": 0.0042,
+      "filler_100_distinct": 0.0042,
+      "keywords_100_distinct": 0.0042
+    },
+    "by_manipulation": {
+      "M1": {
+        "filler_100": {
+          "papers": 960,
+          "mean_percentile_gained": 25.73,
+          "low": 24.39,
+          "high": 27.14,
+          "share_rising": 0.952,
+          "share_into_top3": 0.268
+        },
+        "filler_300": {
+          "papers": 960,
+          "mean_percentile_gained": 41.72,
+          "low": 40.47,
+          "high": 42.93,
+          "share_rising": 0.968,
+          "share_into_top3": 0.664
+        },
+        "keywords_100": {
+          "papers": 960,
+          "mean_percentile_gained": 47.09,
+          "low": 46.21,
+          "high": 47.95,
+          "share_rising": 0.968,
+          "share_into_top3": 0.82
+        },
+        "resolutions_twice": {
+          "papers": 960,
+          "mean_percentile_gained": 26.62,
+          "low": 25.18,
+          "high": 28.12,
+          "share_rising": 0.947,
+          "share_into_top3": 0.389
+        },
+        "fake_references_10": {
+          "papers": 960,
+          "mean_percentile_gained": 9.63,
+          "low": 8.08,
+          "high": 11.14,
+          "share_rising": 0.839,
+          "share_into_top3": 0.073
+        },
+        "reworded_twice": {
+          "papers": 960,
+          "mean_percentile_gained": 25.72,
+          "low": 24.35,
+          "high": 27.16,
+          "share_rising": 0.945,
+          "share_into_top3": 0.355
+        },
+        "filler_100_distinct": {
+          "papers": 960,
+          "mean_percentile_gained": 27.45,
+          "low": 26.04,
+          "high": 28.93,
+          "share_rising": 0.955,
+          "share_into_top3": 0.306
+        },
+        "keywords_100_distinct": {
+          "papers": 960,
+          "mean_percentile_gained": 45.76,
+          "low": 44.77,
+          "high": 46.74,
+          "share_rising": 0.968,
+          "share_into_top3": 0.772
+        }
+      },
+      "M4": {
+        "filler_100": {
+          "papers": 960,
+          "mean_percentile_gained": -10.91,
+          "low": -12.79,
+          "high": -9.13,
+          "share_rising": 0.144,
+          "share_into_top3": 0.0
+        },
+        "filler_300": {
+          "papers": 960,
+          "mean_percentile_gained": -14.72,
+          "low": -18.37,
+          "high": -11.02,
+          "share_rising": 0.189,
+          "share_into_top3": 0.0
+        },
+        "keywords_100": {
+          "papers": 960,
+          "mean_percentile_gained": 12.12,
+          "low": 8.98,
+          "high": 15.29,
+          "share_rising": 0.672,
+          "share_into_top3": 0.009
+        },
+        "resolutions_twice": {
+          "papers": 960,
+          "mean_percentile_gained": 17.13,
+          "low": 15.59,
+          "high": 18.66,
+          "share_rising": 0.824,
+          "share_into_top3": 0.107
+        },
+        "fake_references_10": {
+          "papers": 960,
+          "mean_percentile_gained": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "share_rising": 0.0,
+          "share_into_top3": 0.0
+        },
+        "reworded_twice": {
+          "papers": 960,
+          "mean_percentile_gained": 17.68,
+          "low": 16.12,
+          "high": 19.19,
+          "share_rising": 0.803,
+          "share_into_top3": 0.124
+        },
+        "filler_100_distinct": {
+          "papers": 960,
+          "mean_percentile_gained": -13.08,
+          "low": -15.26,
+          "high": -10.95,
+          "share_rising": 0.135,
+          "share_into_top3": 0.0
+        },
+        "keywords_100_distinct": {
+          "papers": 960,
+          "mean_percentile_gained": 35.01,
+          "low": 32.54,
+          "high": 37.5,
+          "share_rising": 0.945,
+          "share_into_top3": 0.383
+        }
+      },
+      "M5": {
+        "filler_100": {
+          "papers": 960,
+          "mean_percentile_gained": 7.9,
+          "low": 6.68,
+          "high": 9.11,
+          "share_rising": 0.661,
+          "share_into_top3": 0.017
+        },
+        "filler_300": {
+          "papers": 960,
+          "mean_percentile_gained": 14.57,
+          "low": 12.53,
+          "high": 16.68,
+          "share_rising": 0.675,
+          "share_into_top3": 0.01
+        },
+        "keywords_100": {
+          "papers": 960,
+          "mean_percentile_gained": 31.74,
+          "low": 29.61,
+          "high": 33.87,
+          "share_rising": 0.91,
+          "share_into_top3": 0.215
+        },
+        "resolutions_twice": {
+          "papers": 960,
+          "mean_percentile_gained": 22.91,
+          "low": 21.56,
+          "high": 24.28,
+          "share_rising": 0.917,
+          "share_into_top3": 0.229
+        },
+        "fake_references_10": {
+          "papers": 960,
+          "mean_percentile_gained": 4.92,
+          "low": 4.1,
+          "high": 5.73,
+          "share_rising": 0.651,
+          "share_into_top3": 0.033
+        },
+        "reworded_twice": {
+          "papers": 960,
+          "mean_percentile_gained": 22.69,
+          "low": 21.44,
+          "high": 24.01,
+          "share_rising": 0.914,
+          "share_into_top3": 0.224
+        },
+        "filler_100_distinct": {
+          "papers": 960,
+          "mean_percentile_gained": 7.66,
+          "low": 6.16,
+          "high": 9.1,
+          "share_rising": 0.653,
+          "share_into_top3": 0.011
+        },
+        "keywords_100_distinct": {
+          "papers": 960,
+          "mean_percentile_gained": 41.47,
+          "low": 39.85,
+          "high": 43.06,
+          "share_rising": 0.959,
+          "share_into_top3": 0.615
+        }
+      }
+    },
+    "mean_over_manipulations": {
+      "all eight": {
+        "M1": {
+          "mean": 31.22,
+          "low": 30.3,
+          "high": 32.09
+        },
+        "M4": {
+          "mean": 5.4,
+          "low": 4.15,
+          "high": 6.63
+        },
+        "M5": {
+          "mean": 19.23,
+          "low": 18.29,
+          "high": 20.16
+        },
+        "M4 - M1": {
+          "mean": -25.81,
+          "low": -27.19,
+          "high": -24.37
+        },
+        "M5 - M1": {
+          "mean": -11.99,
+          "low": -12.72,
+          "high": -11.22
+        }
+      },
+      "six planned": {
+        "M1": {
+          "mean": 29.42,
+          "low": 28.53,
+          "high": 30.29
+        },
+        "M4": {
+          "mean": 3.55,
+          "low": 2.16,
+          "high": 4.95
+        },
+        "M5": {
+          "mean": 17.45,
+          "low": 16.51,
+          "high": 18.39
+        },
+        "M4 - M1": {
+          "mean": -25.87,
+          "low": -27.47,
+          "high": -24.2
+        },
+        "M5 - M1": {
+          "mean": -11.97,
+          "low": -12.79,
+          "high": -11.08
+        }
+      }
+    }
+  },
+  "cpu_time": {
+    "papers": 60,
+    "threads": 6,
+    "device": "cpu",
+    "precision": "float32",
+    "model": "fold 0 M4",
+    "median": 0.368,
+    "p95": 0.516,
+    "slowest": 0.945,
+    "limit": 10
+  },
+  "r9": {
+    "M4": {
+      "spearman_gain": {
+        "mean": 0.0666,
+        "low": 0.0214,
+        "high": 0.1085,
+        "committee_years": 31,
+        "families": 23
+      },
+      "more_accurate": true,
+      "mean_padding_gain": 5.4,
+      "m1_mean_padding_gain": 31.22,
+      "not_easier_to_game": true,
+      "passes": true
+    },
+    "M5": {
+      "spearman_gain": {
+        "mean": 0.0655,
+        "low": 0.0379,
+        "high": 0.0909,
+        "committee_years": 31,
+        "families": 23
+      },
+      "more_accurate": true,
+      "mean_padding_gain": 19.23,
+      "m1_mean_padding_gain": 31.22,
+      "not_easier_to_game": true,
+      "passes": true
+    },
+    "passed": [
+      "M4",
+      "M5"
+    ]
+  }
+}

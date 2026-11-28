@@ -2949,3 +2949,96 @@ better: about 1,200 papers is little data for fine-tuning.
 - One seed and one repeat: a single fine-tuning run varies from seed to seed.
 - 1,024 tokens covers a paper of about 700 words; longer papers are cut at the end.
 - It adds code and a model that each team member has to be able to explain.
+
+## 28 November 2026
+
+### Fine-tuned text encoder: results
+
+Run overnight on the GPU (five folds of about five minutes each), then the padding scores, then the
+CPU timing alone on the machine, then `pooled_finetune.py evaluate`. Outputs:
+`docs/runs/2026-11-27-finetuned-encoder/` (README, `results.json`, four figures). 23 tests pass.
+
+**Accuracy (mean Spearman within committee-year, 95% family interval).**
+
+- M1 0.582 [0.526, 0.633], M4 0.648 [0.586, 0.703], M5 0.647 [0.591, 0.697].
+- M4 - M1 = +0.067 [0.021, 0.109]; M5 - M1 = +0.066 [0.038, 0.091]; M5 - M4 = -0.001 [-0.021, 0.022].
+- The gain shows in both years: 2025 0.469 to 0.566, 2026 0.644 to 0.693.
+
+**Padding (mean percentile points gained over the eight manipulations).** M1 31.2 [30.3, 32.1],
+M4 5.4 [4.2, 6.6], M5 19.2 [18.3, 20.2]. M4 marks filler down (-11 to -15 points), but keyword
+stuffing in distinct sentences still lifts it 35 points, and repeating or rewording the resolutions
+about 17. The change reached M4's token window in 99.6% of changed papers, so this is not truncation.
+
+**Length.** The longest third is over-ranked by 11.2 rank points under M1 and 6.1 under M4. Spearman
+inside the longest third: 0.37 for M1, 0.53 for M4. Among the shortest papers M4 is no better.
+
+**Training against validation.** M4 reaches about 0.81 on its training papers and about 0.63 on the
+inner-validation families; M1 has almost no gap. Kept epochs: 4, 3, 6, 3, 2. Early stopping did real
+work here.
+
+**CPU.** Median 0.37 s, 95th percentile 0.52 s, slowest 0.95 s per paper (60 papers, 6 threads,
+model load excluded). Well inside 10 s.
+
+**R9.** Both M4 and M5 pass: more accurate with intervals above zero, and lower mean padding gain than
+M1. The tool is unchanged, as the rules said.
+
+**What the rules did not settle.**
+
+- R9 does not say which model to recommend when both pass. M4 and M5 are equally accurate; M4 is
+  much harder to pad; M5 keeps the ridge's explainable features in the score and has the narrower
+  interval. Choosing now, after seeing these numbers, is a post-hoc choice and should be written down
+  as one.
+- The final-test confirmation (score the chosen model once on the nine final-test committee-years
+  beside M1) waits for that choice. It has not been run.
+
+**Realisations.**
+
+- The padding result is the bigger one. Accuracy rose by about 0.07, but the model that reads the text
+  turns the cheapest trick (filler) from a gain of 26 to 42 points into a loss.
+- The one hole left, keywords in fresh sentences, is the one a determined student would find. It is
+  worth saying plainly in the tool's limits if M4 is adopted.
+- One small fix after the first evaluate: two figure legends covered data points, so they were moved
+  outside the plot. `results.json` was byte-identical on the rerun, as it should be with fixed seeds.
+
+### Final-test confirmation of the fine-tuned encoder: rules fixed before the run
+
+R9 passed for both M4 and M5 on the development committees. The rules of 27 November allow one
+confirmation on the nine final-test committee-years, on one model, and left open which one. You
+asked for the best course to be taken. These rules were written and committed before the model for
+the confirmation was trained and before any final-test paper was scored by it.
+
+**Which model, and why.** M4, the fine-tuned encoder on its own. M4 and M5 were equally accurate in
+development (the difference is -0.001 [-0.021, 0.022]). M4 is much harder to pad (mean gain 5.4
+against 19.2) and is one model, not two. This choice was made after seeing the development results.
+That is what development data is for; the final-test papers played no part in it.
+
+**The model that is scored.**
+
+- One M4, trained by exactly the procedure used in development: the same encoder and revision, the
+  same settings, the same seed (20261127), the pairwise loss within committee-year, at most six
+  epochs, and the best epoch chosen on one fifth of the training families held aside.
+- It is trained on all 960 development papers, as M1 was for its own final test. No final-test
+  paper is read during training or when the epoch is chosen.
+
+**The scoring.**
+
+- The 271 final-test papers are scored once. The result file is written once, and the script
+  refuses to run again once it exists.
+- Reported: mean Spearman within committee-year for M4, with a 95% family-bootstrap interval; the
+  same for M1, taken from `final_test_results.json` of 26 November without recomputing it; the
+  paired difference M4 minus M1 with its interval; and the score per committee-year.
+- M5 is not scored. Padding is not measured on the final-test papers.
+
+**How it will be read.**
+
+- Nine committee-years in six families give wide intervals, so this can confirm or fail to confirm
+  the development result, but it cannot measure the gain precisely.
+- Confirmed means the paired difference is above zero. Clearly confirmed means its interval is
+  entirely above zero. If the difference is zero or negative, that is reported as a failure to
+  confirm, and the development result is described as unconfirmed.
+- These committees were opened for M1 and M3 on 26 November, so this is a check, not a pristine
+  test. The next conference is the untouched test.
+- Whatever it shows, nothing about M4 is changed afterwards.
+
+**The tool.** The confirmation does not change the tool. That is a separate step, decided after the
+result is known.
