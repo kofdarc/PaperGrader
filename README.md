@@ -156,6 +156,24 @@ All outputs, figures and the commands are in
 analysis is in [error_analysis.md](docs/runs/2026-11-26-pooled-strategy/error_analysis.md); the
 reasoning and both critiques are in `WORK_LOG.md`, 26 November 2026.
 
+### Fine-tuned text encoder (27 November 2026, development only)
+
+A pretrained text encoder (`microsoft/deberta-v3-small`) was trained further on the papers and
+marks (M4), and averaged by rank with the ridge (M5). Rules were fixed in advance; one repeat of the
+development folds, final test not touched.
+
+- **More accurate:** mean Spearman 0.648 [0.586, 0.703] for M4 and 0.647 [0.591, 0.697] for M5,
+  against 0.582 [0.526, 0.633] for the ridge on the same folds (M4 - M1 = +0.067 [0.021, 0.109]).
+- **Much harder to pad:** filler now costs a paper places, and the mean gain over the eight
+  manipulations falls from 31 percentile points to 5 (M4) or 19 (M5). Keyword stuffing written as
+  distinct sentences still lifts M4 by 35.
+- **Leans on length about half as much,** and ranks the longest third of a committee far better
+  (0.53 against 0.37).
+- **Fast enough:** 0.52 s per paper at the 95th percentile on the CPU, against the 10-second limit.
+
+Both pass decision rule R9. The tool still uses the ridge: switching, and choosing between M4 and
+M5, is open. Details: [docs/runs/2026-11-27-finetuned-encoder/](docs/runs/2026-11-27-finetuned-encoder/README.md).
+
 ### Earlier results: 2026-only study on a prepared dataset (not comparable)
 
 > These results come from an earlier study on 692 papers and 1,965 human grades from 2026 only,
