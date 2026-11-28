@@ -6,6 +6,11 @@ sections to about 1,500 body words and times the stages that depend on text leng
 is reported separately, because grade.py and grade_app.py load once per run, not once per paper.
 
   python scripts/time_grading.py [--threads 1] [--sample 100]
+  python scripts/time_grading.py --committees data/2026-papers-by-committee --summary out.json \
+      [--padding-guard models/padding_guard.json] [--encoder [FOLDER]]
+
+--encoder adds the fine-tuned encoder (M4) as grade.py runs it: chosen by encoder_rank.choose (hash check
+included), loaded once, then each paper's body text tokenized and scored on the CPU, timed per paper.
 """
 import argparse
 import json
@@ -33,6 +38,9 @@ def main():
     parser.add_argument("--summary", help="With --committees: aggregate JSON (no paper names or IDs)")
     parser.add_argument("--padding-guard", help="With --committees: also time the padding guard (models/padding_guard.json), "
                                                 "once per committee and shared per paper, as grade.py runs it")
+    parser.add_argument("--encoder", nargs="?", const="default",
+                        help="With --committees: also time the fine-tuned encoder's ranking, per paper, as grade.py "
+                             "runs it (optional weights folder; default as in grade.py)")
     args = parser.parse_args()
     if args.committees:
         return time_committees(args)
@@ -152,6 +160,29 @@ def time_committees(args):
         guard = padding_guard.load_guard(args.padding_guard)
         if guard is None:
             raise SystemExit(f"Padding guard not found: {args.padding_guard}")
+    ranker, encoder_times, encoder = None, [], {}
+    if args.encoder:
+        import encoder_rank
+        clock = time.perf_counter()
+        ranker = encoder_rank.choose(None if args.encoder == "default" else args.encoder)
+        encoder["choose_seconds_with_hash_check"] = round(time.perf_counter() - clock, 3)
+        if not ranker.uses_encoder:
+            raise SystemExit(f"The encoder is not available: {ranker.reason}")
+        clock = time.perf_counter()
+        real = ranker._load()  # what Ranker.deviations does on its first call, timed on its own here
+        encoder["load_seconds"] = round(time.perf_counter() - clock, 3)
+
+        def timed(texts):  # the same per-paper scoring, with each paper's tokenize + forward pass timed
+            values = []
+            for text in texts:
+                start = time.perf_counter()
+                values.append(float(real([text])[0]))
+                encoder_times.append(time.perf_counter() - start)
+            return values
+        ranker._scorer, ranker.loaded = timed, True
+        import torch
+        encoder.update(torch=torch.__version__, torch_threads=torch.get_num_threads(), device="cpu",
+                       precision="float32", weights_sha256=ranker.spec["weights_sha256"])
     bank_path = Path("artifacts/format/emblem_bank.npz")
     emblem = bank_path.is_file()
     if emblem:
@@ -210,17 +241,28 @@ def time_committees(args):
             clock = time.perf_counter()
             padding_guard.check(records, guard)
             guard_share = (time.perf_counter() - clock) / len(records)
-        for row in members:
+        if ranker is not None:  # as grade.assess runs it: after the ridge, every paper scored one at a time
+            encoder_times.clear()
+            if ranker.deviations(records) is None or len(encoder_times) != len(records):
+                raise SystemExit(f"The encoder failed: {ranker.reason}")
+            peak = max(peak, process.memory_info().rss)
+        for i, row in enumerate(members):
             row["score"] = share
             if guard is not None:
                 row["guard"] = guard_share
+            if ranker is not None:
+                row["encoder"] = encoder_times[i]
         rows += members
         print(f"Committee {c + 1}/{len(committees)}: {len(members)} papers", flush=True)
     frame = pd.DataFrame(rows)
-    timed = ["read", "split", "format", "emblem", "score"] + (["guard"] if guard is not None else [])
+    timed = ["read", "split", "format", "emblem", "score"] + (["guard"] if guard is not None else []) \
+        + (["encoder"] if ranker is not None else [])
     frame["deployed"] = frame[timed].sum(axis=1)
     stages = timed + ["deployed"]
     table = frame[stages].describe(percentiles=[.5, .95]).loc[["mean", "50%", "95%", "max"]]
+    if encoder:
+        print(f"Encoder: chosen with the hash check in {encoder['choose_seconds_with_hash_check']} s, loaded in "
+              f"{encoder['load_seconds']} s, {encoder['torch_threads']} torch threads")
     print(f"{args.threads} threads; peak memory {peak / 2 ** 30:.2f} GB; model load {load_seconds:.3f} s; "
           f"emblem check {'on' if emblem else 'skipped (no emblem bank)'}")
     print(table.round(3).to_string())
@@ -235,12 +277,15 @@ def time_committees(args):
             cpu=platform.processor(), cpu_count=os.cpu_count(), peak_memory_gb=round(peak / 2 ** 30, 3),
             model_load_seconds=round(load_seconds, 4), emblem_check=emblem,
             padding_guard=args.padding_guard if guard is not None else None,
+            encoder=encoder or None,
             body_words=dict(median=float(frame.words.median()), max=int(frame.words.max())),
             seconds_per_paper={s: {k: round(float(v), 4) for k, v in
                                    zip(["mean", "median", "p95", "max"], table[s])} for s in stages},
             stages_timed="read (Word first, PDF fallback), section split and quality flags, format checks, "
                          "emblem check (only if the bank exists), ridge score once per committee shared per paper"
-                         + (", padding guard once per committee shared per paper" if guard is not None else ""),
+                         + (", padding guard once per committee shared per paper" if guard is not None else "")
+                         + (", fine-tuned encoder per paper (tokenize + one CPU forward pass, the model loaded once "
+                            "before the run and reported as load_seconds)" if ranker is not None else ""),
             limit_seconds=10)
         Path(args.summary).parent.mkdir(parents=True, exist_ok=True)
         Path(args.summary).write_text(json.dumps(summary, indent=2), encoding="utf-8")

@@ -30,7 +30,7 @@ class ApiTests(unittest.TestCase):
     def setUpClass(cls):
         api.log.setLevel(logging.WARNING)  # the per-request count lines are not needed in test output
         # The repository's model and no format penalties, as in the Docker image.
-        cls.client = TestClient(api.create_app(format_run_path="no-such-file.json"))
+        cls.client = TestClient(api.create_app(format_run_path="no-such-file.json", force_ridge=True))
         cls.papers = {name: paper_bytes(body) for name, body in BODIES.items()}
 
     def committee(self, *extra):
@@ -68,7 +68,7 @@ class ApiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             run = Path(folder) / "run.json"
             run.write_text(json.dumps({"penalties": {c: .25 for c in CHECKS}}), encoding="utf-8")
-            client = TestClient(api.create_app(format_run_path=str(run)))
+            client = TestClient(api.create_app(format_run_path=str(run), force_ridge=True))
             body = client.post("/rank", files=self.committee()).json()
         self.assertTrue(body["format_points_available"])
         self.assertTrue(all(0 <= p["format_points"] <= 5 for p in body["ranked"]))

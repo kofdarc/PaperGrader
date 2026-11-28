@@ -1,6 +1,9 @@
 """Grade one committee's position papers from their Word and/or PDF files, as set out in the proposal.
 
-The model ranks the papers within the committee; committee leniency and topic cannot be separated in
+The overall rank comes from the fine-tuned text encoder (M4) when its tested weights are present, and from the
+ridge on 15 surface features (M1) otherwise; encoder_rank.py decides, and every output says which model ranked
+and, on a fallback, why. Criterion ranks always come from the ridge. The model ranks the papers within the
+committee; committee leniency and topic cannot be separated in
 the training data, so it predicts no absolute grade. The report shows no grade: with --scale-position
 it also shows each rank placed on a conference grade distribution that the user sets, labelled as not a
 predicted grade. Format is scored by the fixed rules. With the dais's grades, the
@@ -25,6 +28,7 @@ import numpy as np
 from pypdf.errors import PyPdfError
 from scipy.stats import norm, rankdata
 
+import encoder_rank
 import padding_guard
 from baselines import TARGETS
 from final_model import score
@@ -61,9 +65,10 @@ DEFAULT_MODEL = "models/pooled_surface.json"
 STRICT_OFFSET = 9.0
 GRADER_SPREAD = 28.0
 # Award reading list: the top share of the ranked papers, rounded up to a whole paper. 0.40 is the smallest
-# share at which the model's development hit rate for the chairs' best paper had a lower interval bound of
+# share at which the ridge's development hit rate for the chairs' best paper had a lower interval bound of
 # at least 0.80 (rule R8, docs/runs/2026-11-26-pooled-strategy/awards.md and awards.json). A list for the
-# chairs to read, not a pick: neither the model nor one chair alone can name the winner.
+# chairs to read, not a pick: neither the model nor one chair alone can name the winner. The share is kept
+# when the encoder ranks; the report then quotes the encoder's own hit rate (models/encoder_m4.json).
 AWARD_READING_SHARE = 0.40
 AWARD_READING_HIT = "94% [84, 100] of development committee-years"
 # The placed rank (place) is shown only on request (--scale-position), always with this label: it is the
@@ -260,9 +265,11 @@ def load_inputs(model_path, format_run_path, evaluation_path):
 
 
 def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_bank=None,
-           cache_dir="artifacts/models", guard=padding_guard.DEFAULT_GUARD):
+           cache_dir="artifacts/models", guard=padding_guard.DEFAULT_GUARD, ranker=None):
     """Rank one committee. guard: the padding guard (a path, a loaded dict, or None to skip it); it only
-    adds a review flag and never changes a rank, deviation or grade."""
+    adds a review flag and never changes a rank, deviation or grade. ranker: an encoder_rank.Ranker; when
+    it uses the encoder, the overall rank, the total deviation and the typical error are the encoder's,
+    and if the encoder fails the ridge ranks and the ranker records why. None ranks with the ridge."""
     if len(papers) < 2:
         raise SystemExit("Supply a whole committee: the model ranks papers within their committee.")
     records, checks, rows, readable, not_graded = [], [], [], {}, []
@@ -304,6 +311,15 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
                              f"{r['paper']}: {r['not_graded']}" for r in not_graded))
     scored = score(model, records)
     deviations = {t: [s[f"{t}_deviation"] for s in scored] for t in TARGETS}
+    # The encoder replaces the ridge's total only; the criterion deviations stay the ridge's.
+    encoder_total = ranker.deviations(records) if ranker is not None and ranker.uses_encoder else None
+    if encoder_total is not None:
+        deviations["total"] = encoder_total
+        for s, rank in zip(scored, rankdata(-np.asarray(encoder_total), method="min").astype(int)):
+            s["total_rank"] = int(rank)
+        error = ranker.error(error)
+    ranked_by = ranker.short if ranker is not None else encoder_rank.RIDGE_SHORT
+    ranked_note = ranker.note() if ranker is not None else ""
     grade = place(deviations["total"], mean, sd)
     if format_run is None:  # no fitted penalties: no format points, failed checks still listed
         points = [None] * len(rows)
@@ -314,7 +330,7 @@ def assess(papers, model, format_run, mean, sd, error=None, grades=None, emblem_
         best, worst = likely_ranks(deviations["total"], error)
     for i, row in enumerate(rows):
         row.update(rank=scored[i]["total_rank"], grade=float(grade[i]), format_points=points[i],
-                   total_deviation=deviations["total"][i])
+                   total_deviation=deviations["total"][i], ranked_by=ranked_by, ranked_by_note=ranked_note)
         if error:
             row.update(likely_best=best[i], likely_worst=worst[i])
         for target in CONTENT:
@@ -363,31 +379,35 @@ def ungraded_row(name, files, reason):
                 format_points=None, review=[], flags=[], failed_checks=[], unknown_checks=[], award_reading_list=False)
 
 
-def award_reading_line(rows):
-    """One report line on the award reading list; rows are all rows, graded or not."""
+def award_reading_line(rows, hit=AWARD_READING_HIT):
+    """One report line on the award reading list; rows are all rows, graded or not. hit: the development hit
+    rate of the model that ranked (the ridge's by default)."""
     ranked = [r for r in rows if not r.get("not_graded")]
     listed = sum(bool(r.get("award_reading_list")) for r in ranked)
     line = (f"Award reading list: {listed} of {len(ranked)} ranked papers (the top {AWARD_READING_SHARE:.0%}, rounded up) "
             f"are marked for the chairs to read first for awards. It is a reading list, not a choice of winner: "
-            f"it held the best paper in {AWARD_READING_HIT}.")
+            f"it held the best paper in {hit}.")
     if len(ranked) < len(rows):
         line += " A paper that could not be graded is not on the list and has to be read by the chairs anyway."
     return line
 
 
-def report(rows, graders, mean, sd, penalties, scale_position=False):
+def report(rows, graders, mean, sd, penalties, scale_position=False, ranker=None):
     """The text report. No grade is shown; scale_position adds each rank placed on the grade scale
-    (mean, sd), labelled as not a predicted grade."""
+    (mean, sd), labelled as not a predicted grade. ranker: the encoder_rank.Ranker passed to assess (read
+    after assess, so a fallback during the run is reported); None means the ridge ranked."""
+    ranker = ranker or encoder_rank.Ranker()
     ungraded = [r for r in rows if r.get("not_graded")]
     rows = [r for r in rows if not r.get("not_graded")]
     n = len(rows)
-    lines = [f"{n} papers ranked within the committee. The model ranks papers; it predicts no grade."]
+    lines = [f"{n} papers ranked within the committee {ranker.opening()} "
+             "The model ranks papers; it predicts no grade."]
     if scale_position:
         lines[0] += (f" Scale positions place each rank on the usual grade scale (mean {mean:.1f}, spread {sd:.1f}); "
                      "a scale position is not a predicted grade.")
     if ungraded:
         lines[0] += f" {len(ungraded)} could not be graded and are listed at the end without a rank."
-    lines.append(award_reading_line(rows + ungraded))
+    lines.append(award_reading_line(rows + ungraded, ranker.award_hit(AWARD_READING_HIT)))
     for row in rows:
         likely = (f"  likely {row['likely_best']}-{row['likely_worst']}" if "likely_best" in row else "")
         placed = f"  scale position {row['grade']:.1f} ({SCALE_POSITION_NOTE})" if scale_position else ""
@@ -421,8 +441,8 @@ def report(rows, graders, mean, sd, penalties, scale_position=False):
         lines.append("\nGrader offsets on the total (positive is lenient):")
         for grader in graders:
             lines.append(f"  {grader['note']}" if "note" in grader else f"  {grader['grader']}: {grader['offset']:+.1f}")
-    lines.append("\nThe likely range is the model's typical within-committee error on the total. Format starts at 5 "
-                 "and loses the grader-fitted penalty for each failed rule. The dais remains the final grader.")
+    lines.append("\nThe likely range is the ranking model's typical within-committee error on the total. Format "
+                 "starts at 5 and loses the grader-fitted penalty for each failed rule. The dais remains the final grader.")
     return "\n".join(lines)
 
 
@@ -449,15 +469,22 @@ def main():
     parser.add_argument("--output", help="Optional CSV of ranks, checks and flags (no paper text)")
     parser.add_argument("--padding-guard", default=padding_guard.DEFAULT_GUARD,
                         help="Padding guard file (review flag only; skipped when missing)")
+    parser.add_argument("--encoder", help="Folder of the fine-tuned encoder's weights (default: $PAPERGRADER_ENCODER, "
+                                          f"then {encoder_rank.DEFAULT_FOLDER}); used only if its SHA-256 is the "
+                                          "tested model's")
+    parser.add_argument("--ridge", action="store_true",
+                        help="Rank with the ridge (M1) even if the encoder is available")
     args = parser.parse_args()
+    ranker = encoder_rank.choose(args.encoder, args.ridge)
     model, format_run, error = load_inputs(args.model, args.format_run, args.evaluation)
     mean = model["label_mean"]["total"] if args.mean is None else args.mean
     sd = model["label_sd"]["total"] if args.sd is None else args.sd
     papers = collect(args.files)
     grades = read_grades(args.grades, papers) if args.grades else None
     rows, graders = assess(papers, model, format_run, mean, sd, error, grades, args.emblem_bank, args.cache_dir,
-                           guard=args.padding_guard)
-    print(report(rows, graders, mean, sd, format_run["penalties"] if format_run else None, args.scale_position))
+                           guard=args.padding_guard, ranker=ranker)
+    print(report(rows, graders, mean, sd, format_run["penalties"] if format_run else None, args.scale_position,
+                 ranker))
     if args.output:
         write_rows(args.output, rows, args.scale_position)
 
@@ -465,10 +492,12 @@ def main():
 def write_rows(path, rows, scale_position=False):
     """The report as CSV. A paper that could not be graded has an empty rank, its reason in not_graded,
     and award_reading_list False. No grade column; scale_position adds the placed rank under the column
-    SCALE_POSITION_COLUMN (empty for a paper that could not be graded)."""
+    SCALE_POSITION_COLUMN (empty for a paper that could not be graded). ranked_by names the model that
+    ranked; ranked_by_note says why the ridge ranked when the encoder was not used."""
     fields = ["rank", "paper", "not_graded", *([SCALE_POSITION_COLUMN] if scale_position else []),
               "award_reading_list", "likely_best", "likely_worst", *[f"{t}_rank" for t in CONTENT],
-              "format_points", "failed_checks", "unknown_checks", "emblem", "review", "flags", "files", "words"]
+              "format_points", "failed_checks", "unknown_checks", "emblem", "review", "flags", "files", "words",
+              "ranked_by", "ranked_by_note"]
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")

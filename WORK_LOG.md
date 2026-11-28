@@ -3123,3 +3123,129 @@ three things each member should be able to explain). The ordinary test suite pas
 - Repeated seeds for M4, to see how much one fine-tuning run varies.
 - Measuring padding with attacks the team did not write (for example text written by another person
   or by a language model).
+
+### Tool switched to the fine-tuned encoder, with the ridge as fallback
+
+After reading the decision above, you asked: "if we can make a better one why dont we?" You decided
+that the grading tool should rank with the better model, M4, with the ridge (M1) as an automatic
+fallback. This reverses "the tool keeps M1" from earlier today. You also stated two facts to record:
+the delegates' papers are anonymised, and the delegates signed consent to the use of their data.
+
+**What was built.**
+
+- `encoder_rank.py` decides which model ranks. The encoder is used only if the ridge was not asked
+  for (`--ridge`, `PAPERGRADER_RIDGE_ONLY=1`), the weights folder exists (default
+  `artifacts/finetune/final`, or `--encoder` / `PAPERGRADER_ENCODER`), PyTorch, transformers and
+  sentencepiece are installed (looked up without importing them), the pinned tokenizer files match
+  their hashes, and `model.safetensors` has the SHA-256 of the file scored on the final test
+  (`86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`). Otherwise the ridge ranks,
+  exactly as before. A mismatching hash is not an error: the tool falls back and says why.
+- The model is the tested file, unchanged. Nothing was retrained, fine-tuned or averaged.
+- It is loaded once per run or per server, on the first committee, so a ridge-only run never imports
+  PyTorch. If loading or scoring fails, that committee is ranked by the ridge and the reason is shown.
+- Inference: CPU, one paper at a time, body text of the four sections, 1,024 tokens, through
+  `pooled_finetune.py`'s own `load_model`, `tokenize`, `score` and `body_text`.
+- `grade.py`, `grade_app.py` and `api.py` all use it. Every output names the model that ranked: the
+  report's first line, the CSV's `ranked_by` and `ranked_by_note` columns, the page's summary, and
+  `ranked_by` / `fallback_reason` in the API's `/rank` and `/health`.
+- Criterion ranks still come from the ridge's criterion targets; M4 predicts the total only. The
+  report says so.
+- The Docker image stays slim and ridge-only (no PyTorch, no weights); `encoder_rank.py` was added to
+  its file list because `grade.py` imports it.
+- `scripts/time_grading.py --encoder` times the encoder per paper inside the real grading path.
+
+**Calibration (`pooled_finetune.py calibrate`, written to `models/encoder_m4.json`).**
+
+- What `grade.py` needs from the encoder is a "deviation" in points: the likely rank range compares
+  deviations with one typical error, and the model-versus-dais flag compares them with the dais
+  consensus in points. Ranks alone would not do.
+- One number converts: M4's score is standardised within the committee and multiplied by a slope.
+  The slope is least squares through the origin of the human score's within-committee z-score times
+  the pooled 2026 within-committee spread (10.82 points, as `pooled_model.py` does for the ridge), on
+  M4's within-committee z-score.
+- Fitted on the development out-of-fold scores of the five folds (`artifacts/finetune/fold*/scores.csv`
+  joined to the development rows only). The final model's own scores on these papers would be
+  in-sample, so they were not used. No final-test row was read; `confirm` and `pooled_eval.py final`
+  were not run.
+- Slope: 7.11 points per within-committee standard deviation (0.657 in z units).
+- Typical error, computed as for the ridge's 7.7 (within-committee RMSE of the total in 2026 points,
+  per 2026 committee-year, averaged): 7.52 points over the 20 development 2026 committee-years. The
+  ridge on the same folds, same measure: 7.67. The slope was fitted on the same scores (one number).
+
+**Award reading list.** The 40% share stays (rule R8 fixed it for the ridge; it was not re-chosen).
+On the development out-of-fold scores, with `pooled_awards`' functions and family bootstrap, M4's top
+40% held the best paper in 94% [84, 100] of 31 committee-years, exactly the same committee-years as
+the ridge on the same folds (difference 0). The lower bound, 0.84, is above 0.80. The report quotes the
+hit rate of the model that ranked.
+
+**CPU time with the encoder** (`scripts/time_grading.py --committees`, all 819 papers in the 24
+committee folders of 2026, the same settings as the ridge's timing with the guard; written to
+`docs/runs/2026-11-27-finetuned-encoder/timing_with_encoder.json`).
+
+- Whole grading path per paper: median 0.47 s, 95th percentile 0.75 s, slowest 3.93 s. The encoder's
+  own part: 0.31, 0.47 and 0.98 s. Limit: 10 s.
+- Loading the model: 5.9 s, once per run or server. Checking the weight file's hash: 0.6 s.
+- Peak memory: 1.52 GB with the model loaded (0.46 GB with the ridge alone).
+- The ordinary `.venv` has PyTorch 2.15.0 (CPU build) and transformers 5.24.1, which load the weights,
+  but not sentencepiece, which the DeBERTa-v3 tokenizer needs. Nothing was installed. For the timing
+  and the real check below only, sentencepiece 0.2.3 was borrowed from `.venv-gpu` by appending its
+  site-packages at the end of the module search path, so every other package came from `.venv`.
+
+**Checked for real once.** `grade.py` on `sample/2026/glacier-orchard-committee` (ten invented papers)
+with the encoder and with `--ridge`: both ran; the first lines named M4 and M1; the criterion ranks
+were identical; the overall orders agreed with Spearman 0.90; three of the four award-list papers were
+the same. The sample is invented text, so this proves only that the path works.
+
+**Tests.** 15 new tests (`test_encoder_rank.py`, no GPU, no real weights, a stub scorer): fallback when
+the folder is missing, when the hash differs, when forced (option and environment), when a library is
+missing and when the encoder fails; ranks follow the encoder while criterion ranks stay the ridge's;
+the likely range uses the encoder's error; report, CSV, page and API name the model; the award line
+quotes the active model's hit rate; a ridge-only run does not import torch; the recorded hash equals
+the confirmation's. The whole suite: 258 tests pass. No existing test was changed.
+
+**What is unchanged.** The ridge file, its criterion ranks, the padding guard, the format checks, the
+40% share, the study's result files and the final-test confirmation. With `--ridge`, or without the
+weights, the output is the same as before apart from the first line and the two new CSV columns.
+
+**Risks accepted.**
+
+- The final-test gain's interval includes zero (+0.041 [-0.012, 0.070]): better on the evidence so
+  far, not proven.
+- One training run with one seed.
+- A black box: the ridge's 15 weights can be read, the encoder's cannot.
+- The weights live outside git, so a machine without them ranks with the ridge. Every output says which.
+- Keywords written as fresh sentences still lift a paper about 35 percentile points under M4, so the
+  restriction on use where delegates know what the tool rewards stays.
+
+**Documentation changed.** README (the switch, the honest label, padding, how to get the weights,
+Quick start, the API, repository map, "When not to use it", and the data provenance line now gives
+your statement), `docs/decision_case.md` (the tool's model and evidence; verdict still approve with
+changes; a proposed rule for keeping M4 at the next conference, to be confirmed before the freeze),
+the run folder README ("Decision reversed (28 November 2026)"), `CONTRIBUTIONS.md` and
+`docs/TECHNICAL.md`.
+
+**Still open.**
+
+- The ordinary `.venv` lacks sentencepiece, so on this machine the tool falls back to the ridge until
+  it is installed (`pip install sentencepiece`, 0.2.3 tested).
+- The existing API tests use the default model choice; on a machine with the weights and all three
+  libraries they would rank with the real encoder.
+- The proposed rule for keeping M4 at the next conference needs your confirmation.
+- The README still describes the papers as containing names and delegate IDs, and redaction as not a
+  guarantee of anonymisation; that may need reconciling with your statement that the papers are
+  anonymised.
+- Repeated seeds for M4; padding attacks written by someone else; the Docker build; the contributions
+  record; the final presentation; format penalties.
+
+**Checked by the reviewer after the switch**
+
+- The ordinary environment lacked `sentencepiece`, which the encoder's tokenizer needs, so the tool
+  was falling back to the ridge on this machine. It is now in `requirements-nlp.txt` and installed.
+- With it installed, `grade.py` on a synthetic sample committee ranks with M4 and says so in its
+  first line; with `--ridge` it ranks with M1 and says why. Both were run and read.
+- The API tests and the sample test now ask for the ridge explicitly, so they test the same thing on
+  a machine with the weights as on one without. The encoder has its own tests with a stub scorer.
+- The README's two statements on privacy were reconciled: the team states the papers are anonymised
+  and consent was signed; the pipeline's own automatic redaction is an extra step and is not a
+  guarantee by itself.
+- The whole suite: 258 tests, all pass, with the weights and the tokenizer library present.
