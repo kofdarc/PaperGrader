@@ -1,0 +1,154 @@
+{
+  "rules": "WORK_LOG.md, 28 November 2026, 'Final-test confirmation of the fine-tuned encoder: rules fixed before the run'",
+  "model": "M4: microsoft/deberta-v3-small fine-tuned on all 960 development papers (seed 20261127)",
+  "chosen_epoch": 6,
+  "training_history": [
+    {
+      "epoch": 1,
+      "loss": 0.6436,
+      "training_spearman": 0.666,
+      "validation_spearman": 0.7057,
+      "seconds": 58.4
+    },
+    {
+      "epoch": 2,
+      "loss": 0.51,
+      "training_spearman": 0.7522,
+      "validation_spearman": 0.7272,
+      "seconds": 56.5
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4639,
+      "training_spearman": 0.8062,
+      "validation_spearman": 0.7151,
+      "seconds": 57.0
+    },
+    {
+      "epoch": 4,
+      "loss": 0.4187,
+      "training_spearman": 0.8553,
+      "validation_spearman": 0.7439,
+      "seconds": 56.8
+    },
+    {
+      "epoch": 5,
+      "loss": 0.3766,
+      "training_spearman": 0.8835,
+      "validation_spearman": 0.7439,
+      "seconds": 57.4
+    },
+    {
+      "epoch": 6,
+      "loss": 0.374,
+      "training_spearman": 0.8808,
+      "validation_spearman": 0.7447,
+      "seconds": 57.4
+    }
+  ],
+  "model_sha256": "86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6",
+  "test_papers": 271,
+  "committee_years": 9,
+  "families": 6,
+  "intervals": "95% bootstrap over committee families (2,000 resamples, seed 20261126), as pooled_eval",
+  "m1_source": "docs/runs/2026-11-26-pooled-strategy/final_test_results.json: 'spearman' > 'M1' and 'per_committee_year' > 'M1', read, not recomputed (per-committee values are stored there to 4 decimals)",
+  "spearman": {
+    "M4": {
+      "all": {
+        "mean": 0.6479,
+        "low": 0.5065,
+        "high": 0.7595,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": 0.6126,
+        "low": 0.3883,
+        "high": 0.7621,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.6921,
+        "low": 0.5973,
+        "high": 0.8057,
+        "committee_years": 4,
+        "families": 4
+      }
+    },
+    "M1": {
+      "all": {
+        "mean": 0.6071,
+        "low": 0.4874,
+        "high": 0.7038,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": 0.5888,
+        "low": 0.4303,
+        "high": 0.6945,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.63,
+        "low": 0.5067,
+        "high": 0.7533,
+        "committee_years": 4,
+        "families": 4
+      }
+    }
+  },
+  "differences": {
+    "M4 - M1": {
+      "all": {
+        "mean": 0.0408,
+        "low": -0.0123,
+        "high": 0.0703,
+        "committee_years": 9,
+        "families": 6
+      },
+      "2025": {
+        "mean": 0.0238,
+        "low": -0.0419,
+        "high": 0.0765,
+        "committee_years": 5,
+        "families": 4
+      },
+      "2026": {
+        "mean": 0.0621,
+        "low": -0.0047,
+        "high": 0.123,
+        "committee_years": 4,
+        "families": 4
+      }
+    }
+  },
+  "per_committee_year": {
+    "M4": {
+      "2025|Historical Supreme Soviet Council": 0.8649,
+      "2025|United Nations General Assembly Fourth Committee": 0.3738,
+      "2025|United Nations General Assembly Sixth Committee": 0.4029,
+      "2025|United Nations Human Rights Council I": 0.6598,
+      "2025|United Nations Human Rights Council II": 0.7614,
+      "2026|Council of the European Union": 0.7009,
+      "2026|International Criminal Court": 0.5909,
+      "2026|United Nations General Assembly Sixth Committee": 0.6037,
+      "2026|United Nations Human Rights Council": 0.873
+    },
+    "M1": {
+      "2025|Historical Supreme Soviet Council": 0.7584,
+      "2025|United Nations General Assembly Fourth Committee": 0.4439,
+      "2025|United Nations General Assembly Sixth Committee": 0.4166,
+      "2025|United Nations Human Rights Council I": 0.5383,
+      "2025|United Nations Human Rights Council II": 0.7867,
+      "2026|Council of the European Union": 0.7439,
+      "2026|International Criminal Court": 0.5455,
+      "2026|United Nations General Assembly Sixth Committee": 0.4679,
+      "2026|United Nations Human Rights Council": 0.7628
+    }
+  },
+  "reading": "confirmed",
+  "reading_rule": "clearly confirmed: interval of M4 - M1 entirely above zero; confirmed: M4 - M1 above zero; otherwise not confirmed"
+}

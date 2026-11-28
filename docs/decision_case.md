@@ -1,6 +1,7 @@
 # Decision case: recommendation, costs, flag thresholds and pilot plan
 
-Revised 26 November 2026 (first draft 29 October 2026). This document links the model results to the
+Revised 26 November 2026 (first draft 29 October 2026); the fine-tuned encoder (M4) added 28 November
+2026 as a candidate, with the verdict unchanged. This document links the model results to the
 decision the AUBMUNC secretariat would actually make.
 
 **Where the numbers come from.** The first draft rested on an earlier study: 692 papers from 2026
@@ -63,6 +64,21 @@ committee families.
   conference (section 4), does not beat length with an interval entirely above zero, the decision
   becomes **reject**: a second opinion that is no better than counting words is not worth the chairs'
   attention.
+- **Main candidate improvement: the fine-tuned text encoder (M4), not adopted yet.** A pretrained
+  encoder (`microsoft/deberta-v3-small`) trained further on these papers with a pairwise loss inside
+  each committee-year ([run folder](runs/2026-11-27-finetuned-encoder/README.md)). In development it
+  beat M1 by +0.067 [0.021, 0.109] (0.648 against 0.582 on the same folds) and was much harder to pad:
+  mean gain over eight manipulations 5.4 [4.2, 6.6] percentile points against 31.2 [30.3, 32.1], with
+  filler lowering a paper's rank instead of raising it; keyword stuffing in distinct sentences still
+  lifted it by 35.0 [32.5, 37.5]. Scored once on the final test, it gave 0.648 [0.507, 0.760] against
+  M1's 0.607 [0.487, 0.704], a paired difference of +0.041 [-0.012, 0.070]: positive, but the interval
+  includes zero. It is one training run with one seed, its padding result rests on development papers
+  and the team's own attacks, and it would add a 568 MB weight file, PyTorch and a GPU for retraining.
+  So M1 stays in the tool, and M4 is scored beside it in Stage 1 (section 4). **Condition for adopting
+  M4:** the frozen M4 (SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`),
+  scored once at the next conference with the same metric, beats M1 with a paired interval entirely
+  above zero, beats length with an interval entirely above zero, and its mean padding gain on that
+  conference's papers stays below M1's.
 
 ## 1. The decision
 
@@ -268,6 +284,12 @@ Done:
   references +11.5 [10.7, 12.2]. No manipulation lowered any paper's rank. Training on two years did
   not fix padding. Consequences: the model must stay hidden from delegates and never grade alone, and
   a repetition or boilerplate check is needed before any assisted use.
+- **A model that reads the text (M4, fine-tuned encoder)**, on development papers only (960 papers,
+  same folds as M1, `runs/2026-11-27-finetuned-encoder/results.json`): mean padding gain 5.4 [4.2,
+  6.6] percentile points against M1's 31.2 [30.3, 32.1] on the same papers; 100 words of filler
+  -10.9 [-12.8, -9.1] (a loss); keyword stuffing in distinct sentences +35.0 [32.5, 37.5]; resolutions
+  pasted twice +17.1 [15.6, 18.7]. It is the main candidate for reducing padding, but it is not
+  deployed and was tested only against the team's own synthetic attacks.
 - **Padding guard** (`padding_guard.json`, `padding_guard.md`), a review flag that never changes a
   rank, fitted on unmodified papers only and checked on held-out families at a 10% review budget.
   It flags 9.1% [7.0, 11.6] of unmodified papers. Detection: filler 100 words 98.5% [97.8, 99.1],
@@ -299,6 +321,8 @@ Not done:
 | Comparison | The same frozen model against B0, paper length (word count of the body), on the same papers: the difference M1 − B0 with its paired family-bootstrap interval. |
 | Decision rule | Keep the second-opinion use if M1 − B0 has an interval entirely above zero; otherwise reject (see Recommendation). Report whatever the result is. |
 | Secondary measures (reported, not rules) | Human best paper in the top 3 and top-3 overlap, both against length; coverage and width of the likely rank range; signed error in the longest and shortest thirds. |
+| Candidate model (scored beside M1, not shown to chairs) | M4, `artifacts/finetune/final/model.safetensors` (568 MB, kept outside git), SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`, the model scored on the final test on 28 November 2026. Same text pipeline, label and metric as M1. A retrained copy is not this model (GPU training is not bit-for-bit reproducible); if the file is lost, the M4 comparison does not count. |
+| Candidate rule | M4 replaces M1 in the tool only if all hold: M4 − M1 has a paired interval entirely above zero; M4 − B0 (length) has an interval entirely above zero; M4's mean padding gain over the same manipulations, on that conference's papers, is below M1's. Otherwise M1 stays. Report whatever the result is. |
 
 ### Stage 1: shadow mode at the next conference (the untouched test)
 
@@ -315,6 +339,7 @@ Not done:
 | Measure | Success if |
 | --- | --- |
 | Frozen model minus length (total, mean committee Spearman) | Lower bound of the 95% family-bootstrap interval above 0 (the decision rule above) |
+| Frozen M4 minus frozen M1, and M4's padding gain against M1's | The candidate rule above; decides only which model the tool uses, not whether the pilot continues |
 | Model vs held-out human, minus human vs human (total) | Lower bound above −0.05 (non-inferiority); needed before Stage 2 |
 | Panel with the model replacing one grader, minus all-human panel | Lower bound above −0.05; needed before Stage 2 |
 | Human best paper in the model's top 3, minus length | Reported only; no award use whatever it shows |
@@ -359,7 +384,9 @@ used to replace graders. The failure, and which rule caused it, is reported as t
   shown to chairs only as a list of papers to read first, not as a pick.
 - A padding or repetition check must be in place first, because delegates may learn that a model is
   used. The padding guard is that check for repeated text and stuffed keywords; it misses many fake
-  reference lists and varied filler, so it does not make delegate-aware use safe.
+  reference lists and varied filler, so it does not make delegate-aware use safe. If M4 passes the
+  candidate rule in Stage 1, it removes most of the gain from filler but not from keywords in fresh
+  sentences, so the guard stays in either case.
 
 ## 5. When the system should not be used
 
@@ -374,7 +401,8 @@ used to replace graders. The failure, and which rule caused it, is reported as t
 - Where delegates know it is used, or know which features it rewards: filler and keyword stuffing lift
   papers sharply. The padding guard flags repeated text and stuffed keywords for review but leaves
   ranks as they are, misses 68% of papers with non-repeating filler and 43% with ten fake
-  references, and was tested only on synthetic padding.
+  references, and was tested only on synthetic padding. The fine-tuned encoder (M4) marks filler
+  down in development, but it is not the deployed model and keyword stuffing still lifts it.
 - To compare a long paper with a short one without reading both: long papers are ranked about 11
   points too high and short ones about 8 points too low.
 - Without a person checking papers whose text came from the PDF (10 development papers missed by 35

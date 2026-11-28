@@ -3042,3 +3042,84 @@ That is what development data is for; the final-test papers played no part in it
 
 **The tool.** The confirmation does not change the tool. That is a separate step, decided after the
 result is known.
+
+### Final-test confirmation of the fine-tuned encoder: result and decision
+
+You said to do the best thing. The reviewer took that as your approval to run the one confirmation
+the rules above allow, on M4. Outputs: `docs/runs/2026-11-27-finetuned-encoder/final_test_confirmation.json`,
+and a new section and "Decision" in that folder's README.
+
+**How it was run.**
+
+- An earlier session was interrupted while the final model was training. No model had been saved.
+  The reviewer restarted `pooled_finetune.py train-final` from scratch, after the rules above were
+  committed.
+- The final M4 trained on all 960 development papers (758 to fit, 202 in five held-aside families to
+  choose the epoch), seed 20261127, 6 epochs of about 57 seconds, 5.8 minutes in all.
+- It chose epoch 6, the last allowed one. Inner validation was flat at the end: 0.744, 0.744 and 0.745
+  for epochs 4 to 6.
+- Model file SHA-256: `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`. The file in
+  `artifacts/finetune/final/` still has this hash.
+- `pooled_finetune.py confirm` then scored the 271 final-test papers once. No final-test paper was
+  read before that single run.
+
+**Result (mean Spearman within committee-year, 95% family interval, 9 committee-years, 6 families).**
+
+- M4 0.648 [0.507, 0.760]; M1 0.607 [0.487, 0.704], read from the 26 November file.
+- M4 - M1 = +0.041 [-0.012, 0.070]. By year: 2025 +0.024 [-0.042, 0.077], 2026 +0.062 [-0.005, 0.123].
+- M4 is ahead in 5 of the 9 committee-years.
+- In development the gain was +0.067 [0.021, 0.109]; here it is smaller, with the same sign.
+
+**Reading, under the rules written beforehand.** Confirmed (the difference is above zero), but not
+clearly confirmed (its interval includes zero).
+
+**Deviations from the rules.** None found. Checked against the confirmation file: M4 only, M5 not
+scored; same encoder, settings and seed; epoch chosen on one fifth of the training families (epoch 6
+has the highest inner validation, 0.7447 against 0.7439); M1 read from `final_test_results.json`, not
+recomputed (the values match); paired difference and per-committee scores reported; padding not
+measured on the final test; the result file written once. One thing the rules did not require but is
+worth recording: the code for `train-final` and `confirm` was committed 16 seconds after the final
+model finished training and about 20 seconds before `confirm` wrote its scores. The rules themselves
+were committed before training.
+
+**Decision.** The tool keeps M1, the ridge on 15 surface features. M4 is recorded as the recommended
+next model, to be confirmed at the next conference. Reasons:
+
+- The final-test gain is positive but its interval includes zero (+0.041 [-0.012, 0.070]). Nine
+  committee-years cannot settle it.
+- It is one training run with one seed. Fine-tuning varies between runs, and this was not repeated.
+- Its strongest result, resistance to padding (mean gain 5.4 against 31.2 percentile points; filler
+  lowers a paper's rank instead of raising it), was measured on development papers only and against
+  the team's own synthetic attacks. Keyword stuffing in fresh sentences still lifts a paper by about
+  35 points.
+- Shipping cost: a 568 MB weight file that cannot go in git, PyTorch in the tool and the Docker image,
+  a GPU to retrain, and weights no one can read (the ridge's can be read).
+- The course asks that the final level of model complexity be justified. The evidence so far says
+  "promising", not "proven".
+
+**What would change it.** M4, frozen now (the file with the SHA-256 above, kept outside git), beats M1
+at the next conference with a paired interval above zero, and its padding gain on those papers stays
+lower than M1's. A retrained M4 is not the frozen one: GPU training is not bit-for-bit reproducible.
+The decision case now lists this as the candidate rule in its freeze table.
+
+**What the team gains regardless.** A measured answer to "is traditional machine learning enough for
+text here?": the count-based model is a strong baseline, a fine-tuned text encoder is better on the
+evidence so far and much harder to pad with filler, and the simple model stays deployed until that is
+confirmed.
+
+**Documentation changed.** The run folder README (confirmation, limits, decision, how to rebuild the
+model), the project README (the encoder section, and one line under "When not to use it"),
+`docs/decision_case.md` (M4 as the main candidate improvement, with the condition for adopting it;
+verdict unchanged, approve with changes) and `CONTRIBUTIONS.md` (an owner row for the experiment and
+three things each member should be able to explain). The ordinary test suite passes.
+
+**Still open.**
+
+- The Docker build has not been run.
+- The contributions record: owners and members are still TO FILL.
+- The final presentation.
+- Format penalties.
+- Permission from the conference to use the papers and grades, and to run shadow mode.
+- Repeated seeds for M4, to see how much one fine-tuning run varies.
+- Measuring padding with attacks the team did not write (for example text written by another person
+  or by a language model).
