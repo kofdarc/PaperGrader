@@ -156,11 +156,11 @@ All outputs, figures and the commands are in
 analysis is in [error_analysis.md](docs/runs/2026-11-26-pooled-strategy/error_analysis.md); the
 reasoning and both critiques are in `WORK_LOG.md`, 26 November 2026.
 
-### Fine-tuned text encoder (27 November 2026, development only)
+### Fine-tuned text encoder (27 and 28 November 2026: development, then one final-test check)
 
 A pretrained text encoder (`microsoft/deberta-v3-small`) was trained further on the papers and
-marks (M4), and averaged by rank with the ridge (M5). Rules were fixed in advance; one repeat of the
-development folds, final test not touched.
+marks (M4), and averaged by rank with the ridge (M5). Rules were fixed in advance. **Development**
+used one repeat of the development folds:
 
 - **More accurate:** mean Spearman 0.648 [0.586, 0.703] for M4 and 0.647 [0.591, 0.697] for M5,
   against 0.582 [0.526, 0.633] for the ridge on the same folds (M4 - M1 = +0.067 [0.021, 0.109]).
@@ -171,8 +171,22 @@ development folds, final test not touched.
   (0.53 against 0.37).
 - **Fast enough:** 0.52 s per paper at the 95th percentile on the CPU, against the 10-second limit.
 
-Both pass decision rule R9. The tool still uses the ridge: switching, and choosing between M4 and
-M5, is open. Details: [docs/runs/2026-11-27-finetuned-encoder/](docs/runs/2026-11-27-finetuned-encoder/README.md).
+Both pass decision rule R9. M4 was chosen for the one final-test check (equally accurate, much
+harder to pad, one model).
+
+**Final-test check.** M4, trained on all 960 development papers, was scored once on the nine
+final-test committee-years (271 papers): 0.648 [0.507, 0.760] against 0.607 [0.487, 0.704] for the
+ridge, a paired difference of +0.041 [-0.012, 0.070]. Under the rules written beforehand that is
+"confirmed" (above zero) but not "clearly confirmed" (the interval includes zero); M4 is ahead in 5 of
+the 9 committee-years. These committees had already been opened for the ridge, so it is a check, not a
+pristine test.
+
+**Decision.** The tool keeps the ridge (M1) for now, and M4 is recorded as the recommended next model,
+to be confirmed at the next conference. Its final-test gain is positive but not settled, it is one
+training run with one seed, its resistance to padding was measured only on development papers and the
+team's own attacks, and it would add a 568 MB weight file, PyTorch and a GPU for retraining. It is
+adopted if the frozen model beats the ridge at the next conference with an interval above zero and
+still pads less. Details: [docs/runs/2026-11-27-finetuned-encoder/](docs/runs/2026-11-27-finetuned-encoder/README.md).
 
 ### Earlier results: 2026-only study on a prepared dataset (not comparable)
 
@@ -223,7 +237,8 @@ From the [error analysis](docs/runs/2026-11-26-pooled-strategy/error_analysis.md
   test paddings (repeated text, stuffed keywords) but misses 68% of papers padded with 100 words of
   filler that does not repeat itself (post-hoc test) and 43% of papers with ten fake references. It
   also flags about one honest paper in eleven. A flag is a reason to read the paper, not
-  proof, and the rank is never changed.
+  proof, and the rank is never changed. A fine-tuned text model that marks filler down instead of up
+  exists (M4, above), but it is not the deployed model and is still open to keyword stuffing.
 - **Not to compare a long paper with a short one without reading both.** Long papers are ranked
   about 11 points too high and short ones about 8 points too low on average.
 - **With care in committees with many tied scores or little spread.** Agreement falls as ties rise

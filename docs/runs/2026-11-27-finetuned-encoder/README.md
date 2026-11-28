@@ -4,7 +4,8 @@ Does a pretrained text encoder, trained further on these papers and marks, rank 
 committee better than the deployed surface-feature ridge (M1), and is it harder to game? The rules
 were fixed before any code existed: `WORK_LOG.md`, 27 November 2026, "Fine-tuned text encoder: rules
 fixed before any run". This folder holds the outputs. Only aggregates are stored here: no paper IDs,
-no text, no per-committee scores.
+no text. The development results hold no per-committee scores; the final-test confirmation holds one
+Spearman per committee-year, as the 26 November final test does.
 
 - **M1:** the ridge on 15 surface features, recomputed on exactly the same folds, so every
   comparison is paired.
@@ -13,7 +14,9 @@ no text, no per-committee scores.
 - **M5:** M1 and M4 averaged on a within-committee rank scale, half and half.
 
 Development papers only: 960 papers, 31 committee-years, 23 families, five family folds of the
-study's first repeat. The nine final-test committee-years were not read or scored.
+study's first repeat. The nine final-test committee-years were not read or scored during development.
+Afterwards M4 alone was scored on them once, as a confirmation: see "Final-test confirmation (28
+November 2026)" below.
 
 ## Answer
 
@@ -44,7 +47,8 @@ this run uses one.
 
 R9 says which models may be recommended, not which one to pick when both pass. M4 and M5 are equally
 accurate (M5 - M4 is about zero), M5's interval is narrower, and M4 is much harder to pad. That choice
-was not fixed in advance and is left open.
+was not fixed in advance. It was made afterwards, on these development results, in favour of M4 (one
+model, much harder to pad); the reasons are in `WORK_LOG.md`, 28 November 2026.
 
 ## Padding
 
@@ -108,17 +112,95 @@ the reason early stopping on held-out families matters. Each fold took about fiv
 
 Fold 0's M4 on the processor, float32, 6 threads, 60 development papers, tokenizing plus one forward
 pass, after a warm-up call: median 0.37 s, 95th percentile 0.52 s, slowest 0.95 s. The limit is 10 s.
-Loading the model (about 290 MB) is not included and happens once per session.
+Loading the model (a 568 MB weight file once fine-tuned; the pretrained download is about 290 MB) is
+not included and happens once per session.
 
 ## Limits
 
 - One seed and one repeat. A different seed could move M4 by a few hundredths.
 - Papers longer than 1,024 tokens are cut at the end: 4 of 960.
-- No final-test number yet. The rules allow M4 or M5 to be scored once on the nine final-test
-  committee-years as a confirmation; that has not been done, because which model to confirm has not
-  been chosen.
-- Using M4 in the tool would add PyTorch, a 290 MB model and code each team member must be able to
-  explain.
+- The final-test confirmation (below) covers M4 only; M5 was not scored on the final test.
+- Using M4 in the tool would add PyTorch, a 568 MB weight file and code each team member must be able
+  to explain.
+
+## Final-test confirmation (28 November 2026)
+
+The rules allowed one model to be scored once on the nine final-test committee-years, beside M1. M4
+was chosen on the development results above. The rules were written and committed before the model
+was trained: `WORK_LOG.md`, 28 November 2026, "Final-test confirmation of the fine-tuned encoder:
+rules fixed before the run". Output: `final_test_confirmation.json`. M1's numbers are read from
+`docs/runs/2026-11-26-pooled-strategy/final_test_results.json`, not recomputed.
+
+**The model scored.** One M4 trained by the development procedure on all 960 development papers
+(758 to fit, 202 in five held-aside families to choose the epoch), seed 20261127. It chose epoch 6,
+the last allowed one; inner validation was flat over the last three epochs (0.744, 0.744, 0.745 for
+epochs 4 to 6). Weight file SHA-256:
+`86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`.
+
+| Mean Spearman within committee-year, 95% family interval | All (9 c-y, 6 families) | 2025 (5 c-y) | 2026 (4 c-y) |
+|---|---|---|---|
+| M1, surface-feature ridge | 0.607 [0.487, 0.704] | 0.589 [0.430, 0.695] | 0.630 [0.507, 0.753] |
+| M4, fine-tuned encoder | 0.648 [0.507, 0.760] | 0.613 [0.388, 0.762] | 0.692 [0.597, 0.806] |
+| M4 - M1, paired | +0.041 [-0.012, 0.070] | +0.024 [-0.042, 0.077] | +0.062 [-0.005, 0.123] |
+
+271 papers. Intervals: bootstrap over committee families, 2,000 resamples, seed 20261126, as in
+`pooled_eval.py`.
+
+| Committee-year | M1 | M4 | M4 ahead |
+|---|---|---|---|
+| 2025, Historical Supreme Soviet Council | 0.758 | 0.865 | yes |
+| 2025, General Assembly Fourth Committee | 0.444 | 0.374 | no |
+| 2025, General Assembly Sixth Committee | 0.417 | 0.403 | no |
+| 2025, Human Rights Council I | 0.538 | 0.660 | yes |
+| 2025, Human Rights Council II | 0.787 | 0.761 | no |
+| 2026, Council of the European Union | 0.744 | 0.701 | no |
+| 2026, International Criminal Court | 0.546 | 0.591 | yes |
+| 2026, General Assembly Sixth Committee | 0.468 | 0.604 | yes |
+| 2026, Human Rights Council | 0.763 | 0.873 | yes |
+
+**Reading, under the rules written beforehand: confirmed, not clearly confirmed.** M4 - M1 is above
+zero (+0.041), so the development gain has the same sign on the final test; its interval includes
+zero (-0.012 to 0.070), so the final test does not show the gain is real on its own. M4 is ahead in 5
+of the 9 committee-years. The gain is smaller than in development (+0.067 [0.021, 0.109]).
+
+**Limits of this check.**
+
+- Nine committee-years in six families: the interval is wide, and one or two committees move the mean.
+- These committees were opened for M1 and M3 on 26 November, so this is a check, not a pristine test.
+  The next conference is the untouched test.
+- One training run with one seed. Fine-tuning varies from run to run, and this was not repeated.
+- The scored model chose the last allowed epoch with inner validation flat, so it is not clear that
+  six epochs was the best stopping point, or that more would not have changed it.
+- Padding was not measured on the final-test papers (the rules said so). The padding results above
+  are development papers only.
+
+## Decision
+
+The grading tool keeps M1, the ridge on 15 surface features. M4 is recorded as the recommended next
+model, to be confirmed at the next conference. Reasons:
+
+1. **The final-test gain is not settled.** It is positive but its interval includes zero (+0.041
+   [-0.012, 0.070]); nine committee-years cannot settle it.
+2. **One run, one seed.** Fine-tuning varies between runs, and this run was not repeated.
+3. **The padding result is narrower than it looks.** M4's strongest result, resistance to padding
+   (mean gain 5.4 [4.2, 6.6] against 31.2 [30.3, 32.1] percentile points; filler lowers a paper's rank
+   instead of raising it), was measured on development papers only and against the team's own
+   synthetic attacks. Keyword stuffing written as distinct sentences still lifts a paper by 35.0
+   [32.5, 37.5] points.
+4. **Shipping cost.** A 568 MB weight file that cannot go in git, PyTorch in the tool and in the Docker
+   image, a GPU to retrain it, and weights no one can read (the ridge's 15 weights can be read).
+5. **The course asks that the final level of model complexity be justified.** The evidence so far
+   says "promising", not "proven".
+
+**What would change it.** M4, frozen now (the weight file above, SHA-256
+`86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`), is scored once at the next
+conference beside M1 and beats it with a paired interval entirely above zero, and its padding gain,
+measured on that conference's papers, stays lower than M1's.
+
+**What the team gains regardless.** A measured answer to "is traditional machine learning enough for
+text here?": the count-based model is a strong baseline; a fine-tuned text encoder is better on the
+evidence so far and much harder to pad with filler; and the simple model stays deployed until that is
+confirmed.
 
 ## How to reproduce
 
@@ -132,3 +214,22 @@ Loading the model (about 290 MB) is not included and happens once per session.
 
 Intermediate files (checkpoints, scores with paper IDs) stay in `artifacts/finetune/`, which is not
 committed.
+
+**The confirmed model.** Its weights (568 MB) are not in the repository. They are rebuilt with:
+
+```
+.venv-gpu/Scripts/python.exe pooled_finetune.py train-final   # one M4 on all 960 development papers, about 6 minutes
+```
+
+This writes `artifacts/finetune/final/` (`model.safetensors`, `result.json` with the chosen epoch and
+the file's SHA-256). `pooled_finetune.py confirm` scored the final test with that model on 28
+November; it refuses to run again because `final_test_confirmation.json` exists, and it must not be
+rerun.
+
+- **Environment:** `.venv-gpu`, a separate virtual environment with PyTorch built for CUDA (here
+  torch 2.15.0+cu132, transformers 5.24.1) and an NVIDIA GPU. It has no requirements file; the
+  ordinary `.venv` has no PyTorch.
+- **Not bit-for-bit reproducible.** Seeds are fixed, but GPU training is not deterministic, so a
+  retrained model will differ slightly from the confirmed one and will have a different SHA-256. The
+  frozen model for the next conference is the file with the hash above, kept outside git; a retrained
+  copy is not that model.

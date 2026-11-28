@@ -31,6 +31,7 @@ repository map in the README.
 | Final test and decision rules R1 to R4 | `pooled_eval.py`, `WORK_LOG.md` (26 November 2026) | TO FILL |
 | Deployed model and what its rank ranges mean | `pooled_model.py`, `final_model.py`, `models/` | TO FILL |
 | Error analysis, padding test, fairness checks, "when not to use it" | `pooled_errors.py`, `scripts/padding_test.py` | TO FILL |
+| Fine-tuned encoder experiment (M4, M5, rule R9, the one final-test confirmation) | `pooled_finetune.py`, `docs/runs/2026-11-27-finetuned-encoder/` | TO FILL |
 | Format rules and the emblem check | `format_rules.py`, `coat_of_arms.py` | TO FILL |
 | Grading tool and local page | `grade.py`, `grade_app.py`, `grade_ui/` | TO FILL |
 | API and Docker image | `api.py`, `Dockerfile`, `requirements-api.txt` | TO FILL |
@@ -52,6 +53,8 @@ tool keeps and when the final test was opened), and checked the agents' work bet
   in the README under "Privacy and limits" and are not part of the tool.
 - Because so much was written by agents, each member should be ready to explain the parts they own
   in their own words: at least the final-test split, the family-held-out folds, what the likely rank
-  range means, and why the tool keeps M1.
+  range means, and why the tool keeps M1. Also: what fine-tuning a pretrained encoder means, why its
+  loss compares pairs of papers within one committee, and why the tool still uses the simpler model
+  even though the fine-tuned encoder scored higher.
 
 Which member directed and reviewed which agent work: **TO FILL**.
