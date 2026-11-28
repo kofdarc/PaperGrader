@@ -1,10 +1,16 @@
 """HTTP API for PaperGrader's core inference: rank one committee's position papers.
 
 Serving only. Reading the files, the format checks and the model all live in grade.py,
-format_rules.py and final_model.py; this module receives the upload, calls grade.assess and returns
-its answer as JSON.
+format_rules.py, final_model.py and encoder_rank.py; this module receives the upload, calls grade.assess
+and returns its answer as JSON. The ranking model is chosen when the service starts: the fine-tuned
+encoder (M4) if its tested weights, PyTorch, transformers and sentencepiece are present (loaded on the
+first request), otherwise the ridge (M1). The slim Docker image has no PyTorch and no weights, so it
+always ranks with the ridge. /health and every /rank response say which model ranks and, on a
+fallback, why.
 
 Run locally:  uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
+Environment:  PAPERGRADER_ENCODER (weights folder, default artifacts/finetune/final),
+              PAPERGRADER_RIDGE_ONLY=1 (rank with the ridge even if the encoder is available)
 Docs page:    http://127.0.0.1:8000/docs
 """
 
@@ -22,7 +28,9 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from grade import AWARD_READING_SHARE, CHECK_TEXT, CONTENT, LABELS, DEFAULT_MODEL, assess, collect, load_inputs
+import encoder_rank
+from grade import AWARD_READING_HIT, AWARD_READING_SHARE, CHECK_TEXT, CONTENT, LABELS, DEFAULT_MODEL, assess, collect, \
+    load_inputs
 from padding_guard import DEFAULT_GUARD, load_guard
 
 API_VERSION = "1.0.0"
@@ -42,10 +50,14 @@ if not log.handlers:
     log.propagate = False
 
 DESCRIPTION = """
-Ranks the position papers of **one Model UN committee** against each other with the PaperGrader
-model (a ridge regression on 15 surface features, trained on 1,231 graded papers from the 2025 and
-2026 conferences). It does not predict an absolute grade, and a single paper cannot be ranked: send the whole
-committee. The dais remains the final grader.
+Ranks the position papers of **one Model UN committee** against each other. The overall rank comes from
+the fine-tuned text encoder (M4, `microsoft/deberta-v3-small` fine-tuned on 960 development papers) when
+its tested weights and PyTorch are present, and otherwise from the ridge regression on 15 surface
+features (M1, trained on 1,231 graded papers from the 2025 and 2026 conferences). Criterion ranks always
+come from the ridge. `ranked_by` and `fallback_reason` in every response (and in `/health`) say which
+model ranked and, if the encoder was not used, why. The slim Docker image ranks with the ridge only. It
+does not predict an absolute grade, and a single paper cannot be ranked: send the whole committee. The
+dais remains the final grader.
 
 **Privacy.** Uploaded files are written to a temporary folder that is deleted when the request
 ends. Nothing is stored. The service logs only counts and timings, never file names or text, and
@@ -64,8 +76,9 @@ five graded papers; `padding_check` says whether it ran.
 **Award reading list.** `award_reading_list` is true for the top 40% of the ranked papers, rounded up
 to a whole paper (`award_reading_list_size`, `award_reading_share`). It is a list for the chairs to
 read first for awards, not a choice of winner: neither the model nor one chair alone reliably names
-the best paper. In development the list held the committee's best paper in 94% of committee-years
-(95% interval 84 to 100); this cannot be confirmed on untouched data until the next conference.
+the best paper. `award_reading_hit_rate` gives the development hit rate of the model that ranked: 94%
+of committee-years (95% interval 84 to 100) for both the ridge and the encoder; this cannot be
+confirmed on untouched data until the next conference.
 Papers in `not_graded` are never on the list and have to be read by the chairs anyway.
 
 **Status.** The Dockerfile in the repository was written but the image has not been built and
@@ -105,7 +118,14 @@ class NotGradedPaper(BaseModel):
 
 
 class RankResponse(BaseModel):
-    model: str
+    model: str = Field(description="The ridge model file's kind: it gives the criterion ranks, and the overall rank "
+                                   "when the encoder is not used")
+    ranked_by: str = Field("M1 ridge", description="The model that gave the overall rank")
+    ranking_model: str = Field("", description="The ranking model in words")
+    fallback_reason: Optional[str] = Field(None, description="Why the ridge ranked instead of the encoder; null when "
+                                                             "the encoder ranked")
+    award_reading_hit_rate: str = Field(
+        "", description="Development hit rate of the ranking model's award reading list")
     papers_received: int
     ranked: list[RankedPaper]
     not_graded: list[NotGradedPaper]
@@ -122,7 +142,12 @@ class RankResponse(BaseModel):
 class Health(BaseModel):
     status: str
     version: str
-    model: str
+    model: str = Field(description="The ridge model file's kind (criterion ranks; overall rank on a fallback)")
+    ranked_by: str = Field("M1 ridge", description="The model that gives the overall rank")
+    ranking_model: str = ""
+    fallback_reason: Optional[str] = Field(None, description="Why the ridge ranks instead of the encoder")
+    encoder_loaded: bool = Field(False, description="Whether the encoder is in memory (it loads on the first request)")
+    encoder_weights_sha256: Optional[str] = None
     model_sha256: str
     trained_on_papers: int
     trained_on_committee_years: int
@@ -136,10 +161,14 @@ def check_list(ids):
     return [Check(id=c, text=CHECK_TEXT[c]) for c in ids]
 
 
-def to_response(rows, model_kind, received, error, format_available, seconds):
+def to_response(rows, model_kind, received, error, format_available, seconds, ranker=None):
     ranked = [r for r in rows if not r.get("not_graded")]
+    ranker = ranker or encoder_rank.Ranker()
+    status = ranker.describe()
     return RankResponse(
-        model=model_kind, papers_received=received, typical_error_points=error,
+        model=model_kind, papers_received=received, typical_error_points=ranker.error(error),
+        ranked_by=status["ranked_by"], ranking_model=status["ranking_model"],
+        fallback_reason=status["fallback_reason"], award_reading_hit_rate=ranker.award_hit(AWARD_READING_HIT),
         format_points_available=format_available, seconds=round(seconds, 3),
         padding_check=next((r.get("padding_check") for r in ranked), None),
         award_reading_list_size=sum(bool(r.get("award_reading_list")) for r in ranked),
@@ -186,9 +215,13 @@ def save_upload(upload, folder):
         raise HTTPException(400, f"{name} is empty.")
 
 
-def create_app(model_path=None, format_run_path=None, evaluation_path=None, guard_path=None):
+def create_app(model_path=None, format_run_path=None, evaluation_path=None, guard_path=None, encoder_path=None,
+               force_ridge=False, ranker=None):
     """The service. Paths default to the environment (PAPERGRADER_MODEL, PAPERGRADER_FORMAT_RUN,
-    PAPERGRADER_GUARD), then to the repository's defaults."""
+    PAPERGRADER_GUARD, PAPERGRADER_ENCODER), then to the repository's defaults. The ranking model is chosen
+    here, once (encoder_rank.choose; PAPERGRADER_RIDGE_ONLY=1 or force_ridge keeps the ridge); ranker
+    replaces that choice (tests)."""
+    ranker = ranker or encoder_rank.choose(encoder_path, force_ridge)
     model_path = model_path or os.environ.get("PAPERGRADER_MODEL", DEFAULT_MODEL)
     guard = load_guard(guard_path or os.environ.get("PAPERGRADER_GUARD", DEFAULT_GUARD))
     format_run_path = format_run_path or os.environ.get("PAPERGRADER_FORMAT_RUN", "artifacts/format/run.json")
@@ -210,7 +243,7 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None, guar
 
     @app.get("/health", response_model=Health, summary="Model and service status")
     def health():
-        return Health(status="ok", version=API_VERSION, model=kind, model_sha256=model_sha,
+        return Health(status="ok", version=API_VERSION, model=kind, model_sha256=model_sha, **ranker.describe(),
                       trained_on_papers=int(model.get("papers", 0)),
                       trained_on_committee_years=int(model.get("committee_years", model.get("committees", 0))),
                       trained_on_families=model.get("families"), format_points_available=format_run is not None,
@@ -234,7 +267,7 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None, guar
                 with grading:
                     rows, _ = assess(papers, model, format_run, model["label_mean"]["total"],
                                      model["label_sd"]["total"], error, grades=None, emblem_bank=None,
-                                     guard=guard)
+                                     guard=guard, ranker=ranker)
             except SystemExit as exc:  # grade.py's refusal: too few gradable papers
                 raise HTTPException(422, str(exc)) from None
         except HTTPException:
@@ -247,9 +280,9 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None, guar
             shutil.rmtree(folder, ignore_errors=True)
         seconds = time.perf_counter() - start
         ungraded = sum(bool(r.get("not_graded")) for r in rows)
-        log.info("ranked %d papers (%d not graded) from %d files in %.2f s", len(rows) - ungraded, ungraded,
-                 len(files), seconds)
-        return to_response(rows, kind, len(papers), error, format_run is not None, seconds)
+        log.info("ranked %d papers (%d not graded) from %d files in %.2f s with the %s", len(rows) - ungraded,
+                 ungraded, len(files), seconds, ranker.short)
+        return to_response(rows, kind, len(papers), error, format_run is not None, seconds, ranker)
 
     return app
 

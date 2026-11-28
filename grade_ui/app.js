@@ -119,7 +119,7 @@ function detail(row) {
 function renderResults() {
   const n = ranked().length, ungraded = result.rows.length - n;
   const scale = Boolean(result.scale_position), columns = scale ? 10 : 9;
-  $('results-summary').textContent = `${n} papers ranked against each other. The model ranks papers; it predicts no grade.` +
+  $('results-summary').textContent = `${n} papers ranked against each other ${result.ranking_opening} The model ranks papers; it predicts no grade.` +
     (scale ? ` Scale positions place each rank on the usual grade scale (mean ${result.mean.toFixed(1)}, spread ` +
       `${result.sd.toFixed(1)}); a scale position is not a predicted grade.` : '') + ' Select a paper for its details.' +
     (ungraded ? ` ${ungraded} paper${ungraded > 1 ? 's' : ''} could not be graded and ${ungraded > 1 ? 'are' : 'is'} listed at the end without a rank.` : '');
@@ -161,7 +161,7 @@ function renderResults() {
     'Ranks hold only within this upload. ' +
     (scale ? `Scale position: ${settings.scale_position_note}. ` : '') +
     `Award reading list: the top ${Math.round(settings.award_share * 100)}% of the ranked papers, a list for the chairs to read first for awards, not a choice of winner ` +
-    '(it held the best paper in 94% [84, 100] of development committee-years); papers that could not be graded must be read anyway. The dais remains the final grader.';
+    `(it held the best paper in ${result.award_hit}); papers that could not be graded must be read anyway. The dais remains the final grader.`;
   $('results').hidden = false;
   $('results').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
@@ -174,7 +174,7 @@ function csvCell(value) {
 function download() {
   const scale = Boolean(result.scale_position), column = 'scale_position_not_a_predicted_grade';
   const fields = ['rank', 'paper', 'not_graded', ...(scale ? [column] : []), 'award_reading_list', 'likely_best', 'likely_worst', ...settings.content.map(t => `${t}_rank`),
-    'format_points', 'failed_checks', 'unknown_checks', 'emblem', 'review', 'flags', 'files', 'words'];
+    'format_points', 'failed_checks', 'unknown_checks', 'emblem', 'review', 'flags', 'files', 'words', 'ranked_by', 'ranked_by_note'];
   const lines = [fields.join(','), ...result.rows.map(row => fields.map(f => csvCell(f === column ? (row.scale_position == null ? '' : row.scale_position.toFixed(1)) : row[f])).join(','))];
   const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], {type: 'text/csv'}));
   const link = el('a', {href: url, download: 'committee_ranking.csv'});

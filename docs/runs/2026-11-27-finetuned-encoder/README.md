@@ -21,8 +21,8 @@ November 2026)" below.
 ## Answer
 
 Both M4 and M5 pass decision rule R9: each is more accurate than M1, with an interval above zero,
-and each is easier to game than M1 on none of the averages. The tool was not changed; that is your
-decision.
+and each is easier to game than M1 on none of the averages. The experiment did not change the tool;
+on 28 November the team decided to rank with M4, with M1 as the fallback (see "Decision reversed").
 
 | Mean Spearman within committee-year, 95% family interval | All development | 2025 (11 c-y) | 2026 (20 c-y) |
 |---|---|---|---|
@@ -176,6 +176,9 @@ of the 9 committee-years. The gain is smaller than in development (+0.067 [0.021
 
 ## Decision
 
+*Reversed later the same day: the tool now ranks with M4, with M1 as the fallback. See "Decision
+reversed (28 November 2026)" below. The first decision is kept here as it was written.*
+
 The grading tool keeps M1, the ridge on 15 surface features. M4 is recorded as the recommended next
 model, to be confirmed at the next conference. Reasons:
 
@@ -202,6 +205,99 @@ text here?": the count-based model is a strong baseline; a fine-tuned text encod
 evidence so far and much harder to pad with filler; and the simple model stays deployed until that is
 confirmed.
 
+## Decision reversed (28 November 2026)
+
+The decision above ("the grading tool keeps M1") was changed later the same day at the team's request.
+The team asked "if we can make a better one why dont we?" and decided that the tool should rank with
+M4, with M1 as an automatic fallback. The team also stated two facts that bear on using the papers at
+all: the delegates' papers are anonymised, and the delegates signed consent to the use of their data.
+
+**For the switch.**
+
+- M4 is ahead wherever it has been measured: +0.067 [0.021, 0.109] in development and +0.041
+  [-0.012, 0.070] on the one final-test confirmation, ahead in 5 of 9 final-test committee-years.
+- It is much harder to pad with filler: filler lowers a paper's rank under M4 instead of raising it,
+  and the mean gain over the eight manipulations is 5.4 against 31.2 percentile points for M1.
+- It leans on length about half as much (the longest third over-ranked by 6.1 against 11.2 rank points).
+- It is fast enough on a CPU (below), and the fallback keeps the tool working where M4 cannot run.
+
+**Against it (the reasons for the first decision, which still hold).**
+
+- The final-test interval includes zero: "better on the evidence so far", not proven.
+- One training run with one seed; fine-tuning varies between runs.
+- Keywords written as fresh sentences still lift a paper about 35 percentile points under M4, and the
+  padding results come from development papers and the team's own attacks.
+- Its weights cannot be read, and they live outside git (568 MB), so a machine without them ranks
+  differently.
+
+**How the tool uses M4 (`encoder_rank.py`).**
+
+- **Exactly the tested file.** The tool uses `artifacts/finetune/final/model.safetensors` only if its
+  SHA-256 is `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`, the hash in
+  `final_test_confirmation.json`. Nothing was retrained, fine-tuned, averaged or changed. A retrained
+  file has another hash and no test behind it, so the tool falls back to M1 and says so.
+- **Fallback.** The tool ranks with M1, exactly as before, when the ridge is asked for (`--ridge`,
+  `PAPERGRADER_RIDGE_ONLY=1`), when the weights folder or its files are missing (default
+  `artifacts/finetune/final`, or `--encoder` / `PAPERGRADER_ENCODER`), when PyTorch, transformers or
+  sentencepiece are not installed, when the pinned tokenizer files are missing or changed, when the
+  hash does not match, or when loading or scoring fails. A mismatching hash is not an error. Every
+  output says which model ranked and why it fell back: the report's first line, the CSV's
+  `ranked_by` and `ranked_by_note` columns, the ranking page, and the API's `/rank` and `/health`.
+- **Inference.** On the CPU, one paper at a time, the body text of the four sections cut at 1,024
+  tokens, through `pooled_finetune.py`'s own `load_model`, `tokenize`, `score` and `body_text`. The
+  model is loaded once per run or per server, on the first committee, so a ridge-only run never
+  imports PyTorch.
+- **Criterion ranks** (introduction, national, international, resolutions) still come from M1's
+  criterion targets: M4 predicts the total only.
+- **The slim Docker image stays ridge-only** (no PyTorch, no weights). The API run locally with the
+  weights present ranks with M4.
+
+**Putting M4's scores on the tool's scale** (`models/encoder_m4.json`, written by
+`pooled_finetune.py calibrate` from development rows only; the final test was not read). The tool's
+likely rank range and model-versus-dais flag work in "deviations": distances from the committee
+average in 2026 rubric points, compared with one typical error. M4's raw score has no unit, so it is
+standardised within the committee and multiplied by one slope, fitted by least squares through the
+origin on the development out-of-fold scores of the five folds: the human score's within-committee
+z-score times the pooled 2026 within-committee spread (10.82 points, as `pooled_model.py` converts the
+ridge), against M4's within-committee z-score.
+
+| Number | Value |
+|---|---|
+| Slope | 7.11 points per within-committee standard deviation of the M4 score (0.657 in z units) |
+| Typical error (within-committee RMSE of the total, 2026 points, averaged over the 20 development 2026 committee-years) | 7.52 points |
+| The same measure for M1 on the same folds | 7.67 points (the tool's 7.7 for M1 is over all papers and 24 committee-years) |
+| Award reading list, top 40% (rule R8's share, kept, not re-chosen): best paper on the list | M4 94% [84, 100] of 31 development committee-years; M1 on the same folds 94% [84, 100]; M4 - M1 = 0 (the same committee-years) |
+
+The slope and the error come from the same out-of-fold scores (one fitted number). The award hit rate
+uses `pooled_awards.run_part` and its family bootstrap (2,000 resamples, seed 20261126) on one repeat
+of the folds; the tool's 94% [84, 100] for M1 is the mean over ten repeats. The lower bound, 0.84, is
+at or above the 0.80 that R8 required of M1.
+
+**CPU time with M4 through the real grading path** (`timing_with_encoder.json`):
+all 819 papers in the 24 committee folders of 2026, the same
+settings as the ridge's `timing_with_guard.json` (12 threads for the other stages, 6 PyTorch threads,
+padding guard on, no emblem bank), every stage of `grade.py` with M4 ranking:
+
+| Seconds per paper | Median | 95th percentile | Slowest |
+|---|---|---|---|
+| Whole path (read, split, format checks, ridge, guard, encoder) | 0.47 | 0.75 | 3.93 |
+| The encoder's part (tokenize and one forward pass) | 0.31 | 0.47 | 0.98 |
+
+Loading the model takes 5.9 s once per run or server, and checking the weight file's hash 0.6 s. Peak
+memory with the model loaded: 1.52 GB (0.46 GB with the ridge alone). All well inside the 10-second
+limit. The slowest papers are slow mostly because of reading their files (up to 3.1 s); the encoder
+takes at most 0.98 s.
+**How it was run:** the ordinary `.venv` lacks sentencepiece, which the tokenizer needs. For this
+run only, sentencepiece 0.2.3 was borrowed from `.venv-gpu` by appending that environment's
+site-packages at the end of the module search path, so every other package came from `.venv`.
+Nothing was installed.
+
+**Risks accepted.** The final-test interval includes zero; one seed; a model whose weights cannot be
+read; weights outside git, so the tool's behaviour depends on the machine (every output says which
+model ranked). **Still open:** repeated seeds; padding attacks written by someone else; the first
+untouched test of M4 as the tool's model at the next conference (`docs/decision_case.md`, section 4);
+the Docker build.
+
 ## How to reproduce
 
 ```
@@ -227,8 +323,10 @@ November; it refuses to run again because `final_test_confirmation.json` exists,
 rerun.
 
 - **Environment:** `.venv-gpu`, a separate virtual environment with PyTorch built for CUDA (here
-  torch 2.15.0+cu132, transformers 5.24.1) and an NVIDIA GPU. It has no requirements file; the
-  ordinary `.venv` has no PyTorch.
+  torch 2.15.0+cu132, transformers 5.24.1, sentencepiece 0.2.3) and an NVIDIA GPU. It has no
+  requirements file. The ordinary `.venv` (checked 28 November) has a CPU build of PyTorch (2.15.0+cpu)
+  and transformers 5.24.1, which load the weights, but not sentencepiece, which the DeBERTa-v3
+  tokenizer needs; without it the tool falls back to the ridge.
 - **Not bit-for-bit reproducible.** Seeds are fixed, but GPU training is not deterministic, so a
   retrained model will differ slightly from the confirmed one and will have a different SHA-256. The
   frozen model for the next conference is the file with the hash above, kept outside git; a retrained

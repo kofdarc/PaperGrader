@@ -1,0 +1,67 @@
+{
+  "kind": "finetuned_encoder_m4",
+  "model": "M4: microsoft/deberta-v3-small fine-tuned on all 960 development papers (seed 20261127), the model scored once on the final test on 28 November 2026",
+  "weights_file": "model.safetensors",
+  "weights_sha256": "86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6",
+  "weights_sha256_source": "docs/runs/2026-11-27-finetuned-encoder/final_test_confirmation.json 'model_sha256'",
+  "encoder": "microsoft/deberta-v3-small",
+  "encoder_revision": "a59be8aa63396e73dbb45a1487e4cde4be98bfa4",
+  "tokenizer_files": {
+    "spm.model": "c679fbf93643d19aab7ee10c0b99e460bdbc02fedf34b92b05af343b4af586fd",
+    "tokenizer_config.json": "3f3978e0c036f2c2588cac34a6047cbb0af0b0dc1814254e291028529805496d"
+  },
+  "max_tokens": 1024,
+  "input": "body text: the four rubric sections joined with blank lines, no references (pooled_finetune.body_text)",
+  "inference": "CPU, float32, one paper at a time (pooled_finetune.score)",
+  "calibration": {
+    "deviation": "slope x (M4 score standardised within the committee); 2026 rubric points",
+    "slope_points_per_z": 7.1092,
+    "points_per_z_2026": 10.8198,
+    "slope_z_per_z": 0.6571,
+    "fitted_on": "development out-of-fold M4 scores (artifacts/finetune/fold0-4/scores.csv), 960 papers, 31 committee-years; least squares through the origin of the human score's within-committee z-score times the pooled 2026 within-committee spread (as pooled_model.py) on M4's within-committee z-score"
+  },
+  "typical_error": {
+    "total": 7.5171,
+    "committee_years": 20,
+    "measure": "within-committee RMSE of the total in 2026 points, per 2026 development committee-year, averaged (pooled_model.held_out_error's measure); the slope was fitted on the same out-of-fold scores, one parameter",
+    "m1_same_folds": 7.6664,
+    "m1_same_folds_note": "M1 refitted on the same five development folds, the same measure; the tool's 7.7 (models/pooled_surface.json) is over all 1,231 papers and 24 committee-years"
+  },
+  "award_reading_list": {
+    "share": 0.4,
+    "share_source": "rule R8, fixed for M1 on 26 November 2026; not re-chosen for M4",
+    "hit_rate": {
+      "mean": 0.9355,
+      "low": 0.8387,
+      "high": 1.0,
+      "committee_years": 31,
+      "families": 23
+    },
+    "m1_same_folds": {
+      "mean": 0.9355,
+      "low": 0.8387,
+      "high": 1.0,
+      "committee_years": 31,
+      "families": 23
+    },
+    "m4_minus_m1": {
+      "mean": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "committee_years": 31,
+      "families": 23
+    },
+    "lower_bound_at_least_0_80": true,
+    "measure": "share of development committee-years whose best human-scored paper is in the top 40% (rounded up) of the out-of-fold scores; pooled_awards.run_part and table, 95% family bootstrap, 2,000 resamples, seed 20261126. One repeat of the folds; M1's 94% [84, 100] in the tool is the mean of ten repeats"
+  },
+  "evidence": {
+    "development": "docs/runs/2026-11-27-finetuned-encoder/results.json: M4 - M1 = +0.067 [0.021, 0.109]",
+    "final_test": "docs/runs/2026-11-27-finetuned-encoder/final_test_confirmation.json: M4 - M1 = +0.041 [-0.012, 0.070], one confirmation, interval includes zero"
+  },
+  "notes": [
+    "Criterion ranks are not predicted by M4: they come from the ridge's criterion targets (models/pooled_surface.json).",
+    "The weights are not in the repository (568 MB). The tool uses them only when the file's SHA-256 equals weights_sha256; otherwise it falls back to the ridge and says why.",
+    "One training run with one seed. A retrained M4 has a different SHA-256 and is not the tested model.",
+    "Written by pooled_finetune.py calibrate from development rows only; the final test was not read."
+  ]
+}

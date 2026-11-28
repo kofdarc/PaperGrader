@@ -37,7 +37,7 @@ ranks papers **within one committee** and raises flags for a human to check.
 | 🗂️ **Builds one table for two years** | Joins the 2025 and 2026 grades to their files, logs a reason for every excluded paper, and sets the final test aside before any text is read (`pooled_data.py`). |
 | 📊 **Compares models fairly** | Length-only baseline, ridge on 15 surface features, and MiniLM embeddings, all scored inside unseen committee families with 95% intervals (`pooled_eval.py`). |
 | 📐 **Checks format with fixed rules** | Checks fonts, margins, spacing, header fields, section placement on page 1 and the reference list against the conference guide. |
-| 🏅 **Ranks a committee** | Ranks every paper, gives a likely rank range, lists failed format checks, and flags strict graders, graders who disagree, and model–dais disagreement. |
+| 🏅 **Ranks a committee** | Ranks every paper with the fine-tuned text encoder (M4) when its weights are present, and with the ridge (M1) otherwise, and says which one ranked. Gives a likely rank range, lists failed format checks, and flags strict graders, graders who disagree, and model–dais disagreement. |
 | 🔌 **Serves the ranking as an API** | `api.py` (FastAPI) takes one committee's files and returns the ranking as JSON. A `Dockerfile` packages it. |
 | 👀 **Lets people review splits** | A local web app shows the original PDF beside the extracted sections (used for the earlier 2026-only dataset). |
 | 🛡️ **Matches emblems to countries** | A local CLIP model checks that the coat of arms on a paper belongs to the country in its header (needs a reference bank that is not in the repository). |
@@ -54,7 +54,10 @@ flowchart LR
     C --> G["pooled_model.py train<br/>M1 on all papers"]
     G --> H[("models/pooled_surface.json")]
     E --> P["pooled_errors.py<br/>error analysis"]
+    C --> Q["pooled_finetune.py<br/>M4: fine-tuned encoder, one final-test check"]
+    Q --> R[("artifacts/finetune/final<br/>M4 weights, not in git<br/>+ models/encoder_m4.json")]
     H --> I["grade.py<br/>read, split, format checks, rank"]
+    R -. "if present and the hash matches" .-> I
     I --> J["grade_app.py<br/>local page"]
     I --> K["api.py<br/>HTTP API, Docker"]
 ```
@@ -69,8 +72,10 @@ The code is split by job:
    z-score within the committee, ridge regression with the penalty chosen inside the training folds.
 3. **Evaluation** (`pooled_eval.py`, `pooled_eda.py`, `pooled_errors.py`): every comparison holds
    out **whole committee families**, so the model is always scored on committees it has never seen.
-4. **Serving** (`grade.py`, `grade_app.py`, `api.py`): grades one committee from its files and
-   reports ranks, likely rank ranges, format checks and review flags.
+4. **Serving** (`grade.py`, `grade_app.py`, `api.py`, `encoder_rank.py`): grades one committee from
+   its files and reports ranks, likely rank ranges, format checks and review flags. The overall rank
+   comes from the fine-tuned encoder (M4) when its tested weights are on the machine, and from the
+   ridge (M1) otherwise; every output names the model that ranked and, on a fallback, why.
 
 ## Results
 
@@ -111,18 +116,23 @@ second run.
 (0.574 against 0.580 for a same-year model). What the model learns carries from one conference
 year to the next.
 
-**What the tool uses.** The grading tool and the API use M1, not M3. M3's gain is small and
-uncertain, and it would add PyTorch and a 90 MB model. M1 was refitted on all 1,231 papers and
-saved as `models/pooled_surface.json`. Its accuracy is the M1 row above; the refitted model has no
-test set of its own.
+**What the tool uses.** Since 28 November the tool ranks with the fine-tuned encoder (M4, see
+[below](#fine-tuned-text-encoder-27-and-28-november-2026-development-then-one-final-test-check))
+when its weights are present, and M1 is the fallback. M3 was never used: its gain was small and
+uncertain. M1 was refitted on all 1,231 papers and saved as `models/pooled_surface.json`; it gives the
+criterion ranks in every case and the overall rank whenever the encoder is not used. Its accuracy is
+the M1 row above; the refitted model has no test set of its own.
 
-**Speed.** Over 819 papers in the 24 committee folders of 2026, grading takes a median of 0.15 s
-per paper, 0.32 s at the 95th percentile and 3.5 s at most, against a limit of 10 s on a CPU (without
-the emblem check). Through the API it is about 0.24 s per paper, upload included; see [The API](#the-api).
+**Speed.** Over 819 papers in the 24 committee folders of 2026, grading with the ridge takes a median
+of 0.15 s per paper, 0.32 s at the 95th percentile and 3.5 s at most, against a limit of 10 s on a CPU
+(without the emblem check). Through the API it is about 0.24 s per paper, upload included; see
+[The API](#the-api). With the encoder ranking, the median is 0.47 s, 0.75 s at the 95th percentile
+and 3.9 s at most, plus 5.9 s to load the model once (see the encoder section below).
 
 **Honest limits of these results:**
 
-- **Padding still works.** On the deployed model, 100 words of filler raise a paper by 25.5
+- **Padding still works on the ridge.** (The encoder, now the tool's first choice, behaves differently:
+  see its section below.) On the ridge (M1), 100 words of filler raise a paper by 25.5
   percentile points [24.3, 26.7] in its committee, and about 100 words of keyword stuffing by 47.3
   [46.7, 47.9]. Keyword stuffing moves 91% of the papers outside the top 3 into it. The features
   count words and keywords without reading them. A padding guard now flags such papers for review
@@ -181,12 +191,39 @@ ridge, a paired difference of +0.041 [-0.012, 0.070]. Under the rules written be
 the 9 committee-years. These committees had already been opened for the ridge, so it is a check, not a
 pristine test.
 
-**Decision.** The tool keeps the ridge (M1) for now, and M4 is recorded as the recommended next model,
-to be confirmed at the next conference. Its final-test gain is positive but not settled, it is one
-training run with one seed, its resistance to padding was measured only on development papers and the
-team's own attacks, and it would add a 568 MB weight file, PyTorch and a GPU for retraining. It is
-adopted if the frozen model beats the ridge at the next conference with an interval above zero and
-still pads less. Details: [docs/runs/2026-11-27-finetuned-encoder/](docs/runs/2026-11-27-finetuned-encoder/README.md).
+**Decision (28 November 2026, reversed the same day).** The tool first kept the ridge and recorded M4
+as the next model to confirm. The team then asked "if we can make a better one why dont we?", and the
+tool was switched. **It now ranks with M4 when its weights are present and falls back to the ridge
+otherwise.** The honest label: M4 is *better on the evidence so far*: ahead in development and on the
+one final-test confirmation, +0.041 [-0.012, 0.070], with an interval that includes zero; one training
+run. The reasons for and against, and the fallback design, are in the run folder's
+["Decision reversed"](docs/runs/2026-11-27-finetuned-encoder/README.md#decision-reversed-28-november-2026)
+section.
+
+What the switch means in the tool:
+
+- **The model used is exactly the file scored on the final test** (`artifacts/finetune/final/model.safetensors`,
+  SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`). The tool checks the
+  hash before using it. A retrained file has another hash and no test behind it, so the tool falls
+  back to the ridge and says so.
+- **Criterion ranks still come from the ridge.** M4 predicts the total only.
+- **Its scores are put on the tool's point scale with one number**, fitted on development out-of-fold
+  scores only: 7.11 points per within-committee standard deviation of the M4 score. Its typical
+  within-committee error is 7.52 points (the ridge's on the same folds: 7.67), which sets the likely
+  rank range and the model-versus-dais flag (`models/encoder_m4.json`).
+- **Award reading list:** the same top 40% (rule R8's share, not re-chosen). M4's top 40% held the best
+  paper in 94% [84, 100] of development committee-years, the same committee-years as the ridge on the
+  same folds.
+- **Padding:** filler now lowers a rank instead of raising it, but keywords written as fresh sentences
+  still lift a paper about 35 percentile points (measured on development papers, with the team's own
+  attacks). Delegates who know what the tool rewards can still game it.
+- **CPU time with the encoder**, through the real grading path over the 819 papers of 2026: a median
+  of 0.47 s per paper, 0.75 s at the 95th percentile and 3.9 s at most (the encoder's own part: 0.31,
+  0.47 and 0.98 s), plus 5.9 s to load the model once, with 1.52 GB peak memory, against the 10-second
+  limit ([timing_with_encoder.json](docs/runs/2026-11-27-finetuned-encoder/timing_with_encoder.json)).
+- **Getting the weights:** they are not in the repository (568 MB); see [Quick start](#quick-start).
+
+Details: [docs/runs/2026-11-27-finetuned-encoder/](docs/runs/2026-11-27-finetuned-encoder/README.md).
 
 ### Earlier results: 2026-only study on a prepared dataset (not comparable)
 
@@ -222,25 +259,37 @@ grader with the model changed panel agreement by between −0.026 and +0.017.
 
 ## When not to use it
 
-From the [error analysis](docs/runs/2026-11-26-pooled-strategy/error_analysis.md) of the deployed model:
+Mostly from the [error analysis](docs/runs/2026-11-26-pooled-strategy/error_analysis.md) of the ridge
+(M1). The encoder (M4), which now ranks when its weights are present, has been checked for accuracy,
+padding and length only; the other points below were measured on the ridge and have not been
+re-measured for the encoder.
 
-- **Not to pick award winners.** Its top 3 held the human best paper in 52% of development
+- **Not to pick award winners.** The ridge's top 3 held the human best paper in 52% of development
   committee-years, about as often as one chair alone (51%). Use the marked award reading list
   instead: the top 40% of the committee, which held the best paper in 94% [84, 100] of development
-  committee-years. The final test, with nine committee-years, neither confirms nor contradicts
-  this ([awards.md](docs/runs/2026-11-26-pooled-strategy/awards.md)). Papers that could not be
-  graded are not on the list and must be read anyway. Awards remain the chairs' decision.
+  committee-years for the ridge, and 94% [84, 100] for the encoder on its own out-of-fold scores. The
+  final test, with nine committee-years, neither confirms nor contradicts this for the ridge
+  ([awards.md](docs/runs/2026-11-26-pooled-strategy/awards.md)); it was not measured for the encoder.
+  Papers that could not be graded are not on the list and must be read anyway. Awards remain the
+  chairs' decision.
 - **Not to read an exact rank.** The likely range covers 60% of the committee and still misses the
   human place for 15% of papers.
-- **Not where delegates can pad.** Once delegates know the tool is used, filler and keyword
-  stuffing lift papers sharply, so its ranking is not safe. The padding guard flags the team's own
+- **Not where delegates know what the tool rewards.** With the encoder, filler lowers a paper's rank
+  instead of raising it, but about 100 words of keywords written as fresh sentences still lift a paper
+  about 35 percentile points, and repeating or rewording the resolutions about 17 (development papers,
+  the team's own attacks; never measured with attacks written by someone else). With the ridge
+  (fallback), filler and keyword stuffing lift papers sharply. The padding guard flags the team's own
   test paddings (repeated text, stuffed keywords) but misses 68% of papers padded with 100 words of
   filler that does not repeat itself (post-hoc test) and 43% of papers with ten fake references. It
-  also flags about one honest paper in eleven. A flag is a reason to read the paper, not
-  proof, and the rank is never changed. A fine-tuned text model that marks filler down instead of up
-  exists (M4, above), but it is not the deployed model and is still open to keyword stuffing.
-- **Not to compare a long paper with a short one without reading both.** Long papers are ranked
-  about 11 points too high and short ones about 8 points too low on average.
+  also flags about one honest paper in eleven. A flag is a reason to read the paper, not proof, and
+  the rank is never changed. The guard was built and measured on the ridge's padding, not the encoder's.
+- **Not as a model anyone can read.** The ridge's 15 weights can be read; the encoder's cannot. When
+  a chair needs to explain a rank, the criterion ranks (still the ridge's) and the paper itself are
+  the explanation, not the encoder.
+- **Not to compare a long paper with a short one without reading both.** The ridge ranks long papers
+  about 11 points too high and short ones about 8 points too low on average; the encoder over-ranks
+  the longest third about half as much (6.1 against 11.2 rank points in development) but still leans
+  on length.
 - **With care in committees with many tied scores or little spread.** Agreement falls as ties rise
   and as spread narrows; the worst committee-year scored 0.12.
 - **Not without a person checking papers whose text came from a PDF**, and papers of permanent
@@ -272,6 +321,29 @@ python grade.py path/to/committee_folder --output report.csv
 python grade_app.py        # the same, as a local page at http://127.0.0.1:8767
 ```
 
+The report's first line, the CSV's `ranked_by` and `ranked_by_note` columns and the page all say
+which model ranked. **Without the encoder's weights the tool ranks with the ridge**, exactly as before,
+and its first line says why (for example "there is no encoder weights folder at
+artifacts/finetune/final"). `--ridge` (or `PAPERGRADER_RIDGE_ONLY=1`) forces the ridge;
+`--encoder FOLDER` (or `PAPERGRADER_ENCODER`) points at another weights folder.
+
+**Rank with the fine-tuned encoder (M4).** Three things are needed on the machine:
+
+1. **The weights.** They are not in the repository because of their size (568 MB). Copy
+   `model.safetensors` and `config.json` privately from a teammate into `artifacts/finetune/final/`.
+   The tool uses the file only if its SHA-256 is
+   `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`, the file scored on the final
+   test. Retraining with `pooled_finetune.py train-final` (GPU, about 6 minutes) gives a file with a
+   different hash: it is not the tested model, and the tool falls back to the ridge unless the recorded
+   hash in `models/encoder_m4.json` is deliberately updated (which would put an untested model in the
+   tool).
+2. **The pinned tokenizer**, `spm.model` and `tokenizer_config.json` of `microsoft/deberta-v3-small` at
+   revision `a59be8a`, in `artifacts/models/models--microsoft--deberta-v3-small/snapshots/<revision>/`
+   (`pooled_finetune.py download` fetches it once) or next to the weights. Their hashes are checked too.
+3. **PyTorch, transformers and sentencepiece** (tested: torch 2.15.0 CPU build, transformers 5.24.1,
+   sentencepiece 0.2.3). They are not in the requirements files; install them separately. The encoder
+   runs on the CPU; it is loaded once per run or per server, on the first committee.
+
 Without the fitted format penalties (`artifacts/format/run.json`, not in the repository), format
 points are left out and the failed checks are still listed. Without the emblem bank, the emblem
 check is skipped. The output shows no grade. `--scale-position` (on both commands, off by default)
@@ -289,7 +361,7 @@ python embeddings.py --input artifacts/pooled/papers.jsonl --output artifacts/po
 python pooled_eda.py             # EDA on the development part only
 python pooled_eval.py development
 python pooled_eval.py final --model M3   # refuses: the final test was already opened
-python pooled_model.py train     # deployed model -> models/pooled_surface.json
+python pooled_model.py train     # the ridge (M1) -> models/pooled_surface.json
 python pooled_errors.py          # error analysis -> docs/runs/2026-11-26-pooled-strategy/
 ```
 
@@ -302,15 +374,23 @@ The full list, with timing and padding, is in the
 `api.py` serves the ranking over HTTP. It holds no model logic: it saves the upload to a temporary
 folder, calls `grade.assess` and returns its answer. The docs page at `/docs` lists every field.
 
-- `GET /health`: the model, the papers and committee-years it was trained on, the API version, and
-  whether format points and the padding guard are available.
+- `GET /health`: the ranking model (`ranked_by`, and `fallback_reason` when the ridge ranks instead of
+  the encoder), whether the encoder is loaded yet, the ridge model's papers and committee-years, the API
+  version, and whether format points and the padding guard are available.
 - `POST /rank`: one committee's papers as `.docx` and/or `.pdf` files in the form field `files`.
   Returns, for each ranked paper, its rank, its deviation from the committee average (in rubric
   points), its likely rank range, criterion ranks, failed and unchecked format checks, and review
   flags (including a "Possible padding" line from `models/padding_guard.json`; `padding_check` says
   whether the check ran, which needs at least five papers); then the papers that could not be
   graded, with the reason. Fewer than two gradable papers
-  gives a 422 with the reason. Other file types give 415; a file over 20 MB gives 413.
+  gives a 422 with the reason. Other file types give 415; a file over 20 MB gives 413. Every answer
+  has `ranked_by`, `fallback_reason` and the award reading list's `award_reading_hit_rate` for the
+  model that ranked.
+
+**Which model the API ranks with.** Run locally with the encoder's weights, tokenizer and PyTorch
+present (see [Quick start](#quick-start)), the API ranks with the encoder, loaded on the first
+request. The Docker image is slim and ridge-only: it has no PyTorch and no weights, so it always
+ranks with the ridge and `/health` says why. `PAPERGRADER_RIDGE_ONLY=1` forces the ridge locally.
 
 **Without Docker:**
 
@@ -319,7 +399,7 @@ python -m pip install --no-deps -r requirements-api.txt
 uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-**With Docker:**
+**With Docker (ridge only):**
 
 ```bash
 docker build -t papergrader-api .
@@ -376,7 +456,8 @@ python grade.py sample/2026/nine-seas-assembly
 ```
 
 It prints ten ranked papers with likely rank ranges, criterion ranks, failed format checks and
-"Format points unavailable", and no grade.
+"Format points unavailable", and no grade. Its first line names the model that ranked: the ridge,
+with the reason, unless the encoder's weights are on the machine.
 
 **(b) Rank the same committee through the API.** Start the server in a second terminal, then send
 every Word file of the committee in the field `files`:
@@ -421,11 +502,12 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
   storage. 2025: one published position-paper score per delegation from the conference app's
   records (no per-grader or per-criterion marks; a zero means the paper was disqualified), and the
   paper files stored by the app. Both years ran through the same conference app.
-- **Private and git-ignored.** Papers and grades are student work with names, delegate IDs and
-  countries in them. They live under `data/` and the derived files under `artifacts/`; both folders
-  are ignored by Git and are not in this repository or the Docker image.
-- **Permission.** Permission from the conference to use the papers and grades for this project is
-  **to be confirmed by the team**. This repository does not claim that it exists.
+- **Private and git-ignored.** The papers and grades are student work. The files as submitted can
+  carry a delegate's name, ID and country in the header. They live under `data/` and the derived
+  files under `artifacts/`; both folders are ignored by Git and are not in this repository or the
+  Docker image.
+- **Anonymisation and consent.** The team states that the delegates' papers are anonymised and that
+  the delegates signed consent to the use of their data.
 - **What an outside reader can reproduce:** the unit tests (on synthetic papers), the API and the
   grading tool on their own papers or on the synthetic sample in `sample/`, the study's development
   evaluation run on that sample (see [Try it without the private data](#try-it-without-the-private-data)),
@@ -446,9 +528,11 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
 | `pooled_data.py` | Joins both years' grades to their files, logs exclusions, sets the final test aside, extracts text |
 | `pooled_eda.py` | Exploratory analysis on the development part only |
 | `pooled_eval.py` | Surface features, the ridge procedure, family-held-out evaluation, the one-time final test |
-| `pooled_model.py` | Trains the deployed model (M1 on all papers) |
-| `pooled_errors.py` | Error analysis of the deployed model |
-| `models/` | `pooled_surface.json`, the trained model the tool and API use |
+| `pooled_model.py` | Trains the ridge (M1 on all papers): criterion ranks, and the overall rank on a fallback |
+| `pooled_errors.py` | Error analysis of the ridge (M1) |
+| `pooled_finetune.py` | The fine-tuned encoder (M4): training, evaluation, the one final-test check, and `calibrate` for the tool |
+| `models/` | `pooled_surface.json`, the ridge (criterion ranks, and the overall rank on a fallback); `encoder_m4.json`, the encoder's hash, calibration, typical error and award hit rate (no weights); `padding_guard.json` |
+| `encoder_rank.py` | Chooses the ranking model: the encoder if its tested weights are present, else the ridge, and why |
 | `grade.py`, `final_model.py` | Grades one committee; applies a saved model |
 | `api.py`, `Dockerfile`, `requirements-api.txt` | HTTP API for the ranking and its container |
 | `grade_app.py`, `grade_ui/` | Local ranking page for one committee's papers |
@@ -481,10 +565,16 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
   wrote and ran much of the code are cloud services too, so file content they opened during
   development went to their providers. `WORK_LOG.md` and [docs/TECHNICAL.md](docs/TECHNICAL.md)
   record each case. None of these checks is part of the tool.
-- Redaction is automatic and **not a guarantee of complete anonymisation**.
+- The pipeline also removes emails, ID numbers and header lines from the text automatically before
+  any model sees it. That step alone is **not a guarantee of complete anonymisation**; it is in
+  addition to the anonymisation the team states above.
 - The model ranks papers within a committee. It is a review aid for chairs, not a replacement for
   them, and it must not choose awards: its award reading list only tells the chairs what to read first.
-- The features can be gamed by padding, so delegates must not know what the model rewards.
+- Both models can be gamed by padding (the encoder by keywords in fresh sentences, the ridge also by
+  filler), so delegates must not know what the model rewards.
+- The encoder's weights live outside git. A machine without them ranks with the ridge, so two
+  machines can rank the same committee differently; the first line of every output says which model
+  ranked.
 - The meaning of the 2025 score (whether it includes penalties) is not confirmed with the
   conference secretariat.
 

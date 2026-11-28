@@ -65,7 +65,7 @@ class SampleTests(unittest.TestCase):
         self.assertEqual(sorted(r["rank"] for r in rows), list(range(1, 11)))
         self.assertFalse([r for r in rows if r.get("not_graded")])
         # The API gives the same order for the same files.
-        client = TestClient(api.create_app(format_run_path="no-such-file.json"))
+        client = TestClient(api.create_app(format_run_path="no-such-file.json", force_ridge=True))
         files = [("files", (p.name, p.read_bytes(), "application/octet-stream"))
                  for p in sorted(self.committee.glob("*.docx"))]
         response = client.post("/rank", files=files)

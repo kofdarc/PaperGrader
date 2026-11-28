@@ -427,6 +427,14 @@ content predictions were within 0.06 points and the failed format checks were
 identical. No paper text is written; `--output` saves ranks, check names and
 flags only.
 
+Since 28 November 2026 the overall rank comes from the fine-tuned encoder (M4) when
+its tested weights are present, and from the ridge (M1) otherwise; criterion ranks
+always come from the ridge. `encoder_rank.py` decides, `--ridge` forces the ridge,
+`--encoder FOLDER` points at another weights folder, and the report's first line and
+the CSV's `ranked_by` column say which model ranked and, on a fallback, why. See the
+README's Quick start and `docs/runs/2026-11-27-finetuned-encoder/README.md`,
+"Decision reversed".
+
 Following proposal section 2.4, the model predicts each paper's position within its
 committee, never an absolute grade. No 2026 grader marked in more than one
 committee, so a committee's leniency cannot be told apart from its topic. Grader

@@ -1,7 +1,8 @@
 # Decision case: recommendation, costs, flag thresholds and pilot plan
 
 Revised 26 November 2026 (first draft 29 October 2026); the fine-tuned encoder (M4) added 28 November
-2026 as a candidate, with the verdict unchanged. This document links the model results to the
+2026 as a candidate, and later that day made the tool's ranking model, with the ridge (M1) as the
+fallback. The verdict is unchanged. This document links the model results to the
 decision the AUBMUNC secretariat would actually make.
 
 **Where the numbers come from.** The first draft rested on an earlier study: 692 papers from 2026
@@ -22,8 +23,11 @@ committee families.
 
 **Approve with changes.**
 
-- **What is approved.** The tool (M1, the ridge on 15 surface features in `models/pooled_surface.json`)
-  may be used as a **second opinion**: it orders each committee's papers for the chairs' attention,
+- **What is approved.** The tool may be used as a **second opinion**. It ranks with the fine-tuned
+  text encoder (M4, the exact weight file scored on the final test, checked by its SHA-256) when that
+  file is on the machine, and with the ridge on 15 surface features (M1, `models/pooled_surface.json`)
+  otherwise; every output says which model ranked and, on a fallback, why. Criterion ranks always
+  come from the ridge. The tool orders each committee's papers for the chairs' attention,
   shows a likely rank range, lists failed format checks and unreadable files, and flags papers where it
   and the dais disagree, so the chairs look at those papers again. It also marks the top 40% of each
   committee as an **award reading list**: the papers the chairs read first for awards. Every paper is
@@ -33,11 +37,19 @@ committee families.
 - **What is not approved.** Replacing a human grade, setting any grade, choosing award winners or
   treating the model's top 3 as an award pick, comparing papers across committees, ranking a single
   paper, or any use that delegates know about in advance.
-- **Reason.** On committees it never saw, the model orders papers clearly better than paper length
+- **Reason.** On committees it never saw, the ridge orders papers clearly better than paper length
   alone: +0.145 [0.106, 0.192] Spearman in development (0.585 against 0.440), and the final test agrees
-  (M1 0.607 [0.487, 0.704] against 0.491 [0.383, 0.582] for length). That is enough to direct the
-  chairs' attention, but not enough to stand in for them, because of the evidence against it:
-  - **It can be gamed.** 100 words of generic filler lift a paper by 25.5 percentile points [24.3,
+  (M1 0.607 [0.487, 0.704] against 0.491 [0.383, 0.582] for length). The encoder is better on the
+  evidence so far: +0.067 [0.021, 0.109] over the ridge in development, and +0.041 [-0.012, 0.070] on
+  the one final-test confirmation, an interval that includes zero, from one training run. That is
+  enough to direct the chairs' attention, but not enough to stand in for them, because of the evidence
+  against it:
+  - **It can be gamed, less with the encoder but still.** With the encoder (development papers, the
+    team's own attacks): filler lowers a paper's rank (100 words: -10.9 [-12.8, -9.1] percentile
+    points), but keyword stuffing written as distinct sentences still lifts it 35.0 [32.5, 37.5] and
+    repeating the resolutions 17.1 [15.6, 18.7]; the mean gain over eight manipulations is 5.4 [4.2,
+    6.6] against the ridge's 31.2 [30.3, 32.1] on the same papers. With the ridge (the fallback):
+    100 words of generic filler lift a paper by 25.5 percentile points [24.3,
     26.7] in its committee; about 100 words of keyword stuffing lift it by 47.3 [46.7, 47.9] and move
     91% of the papers outside the top 3 into it. No manipulation ever lowered a rank. A padding guard
     now flags such papers for the chairs (`padding_guard.json`, held-out families, 10% review budget):
@@ -47,24 +59,28 @@ committee families.
     filler and keyword rates rest on the test text repeating a sentence: in a post-hoc test with
     distinct sentences (`padding_guard_posthoc.json`), filler was flagged on only 31.9% [27.4, 36.2]
     of papers, leaving about 19.0 [17.8, 20.2] of its 27.9 percentile points undetected.
-  - **Its ranks are loose.** The likely rank range holds the human place for 85% of papers [82, 88],
+  - **Its ranks are loose.** For the ridge, the likely rank range holds the human place for 85% of papers [82, 88],
     but to do so it covers 60% of the committee [57, 63], about 20 places in a committee of 31. The
     typical miss is 20.0 percentile points [18.5, 21.4]; a random order misses by about 33.
-  - **It cannot name an award winner, and neither can one chair alone.** Its top 3 held the human best
-    paper in 52% of development committee-years [35, 67]; one chair's top 3, checked against the other
-    chairs, in 51% [32, 71]. It can cut the award reading: its top 40% of a committee held the best
-    paper in 94% [84, 100] of development committee-years (length 74%, one chair 92%). The final
+  - **It cannot name an award winner, and neither can one chair alone.** The ridge's top 3 held the
+    human best paper in 52% of development committee-years [35, 67]; one chair's top 3, checked against
+    the other chairs, in 51% [32, 71]. It can cut the award reading: the ridge's top 40% of a committee
+    held the best paper in 94% [84, 100] of development committee-years (length 74%, one chair 92%),
+    and the encoder's top 40%, on its own out-of-fold scores (one repeat of the folds), also 94% [84,
+    100] (`models/encoder_m4.json`). The final
     test, with nine committee-years (7 of 9 held, the same as length), neither confirms nor
     contradicts this, and it cannot be confirmed on untouched data until the next conference
     (`awards.md`). Awards remain the chairs' decision.
-  - **It favours long papers.** The longest third of each committee is ranked 11.1 percentile points
-    too high [8.9, 13.3] and the shortest third 8.3 too low [6.2, 10.4]. Of the 20 most over-ranked
+  - **It favours long papers.** Under the ridge, the longest third of each committee is ranked 11.1
+    percentile points too high [8.9, 13.3] and the shortest third 8.3 too low [6.2, 10.4]; the encoder
+    over-ranks the longest third about half as much (6.1 [4.2, 7.8] against 11.2 [9.0, 13.4] rank
+    points on the same development folds). Of the 20 most over-ranked
     papers, 15 are long and all 20 have a human score in the bottom third.
 - **Condition that would change the decision.** If the frozen model, scored once on the next
   conference (section 4), does not beat length with an interval entirely above zero, the decision
   becomes **reject**: a second opinion that is no better than counting words is not worth the chairs'
   attention.
-- **Main candidate improvement: the fine-tuned text encoder (M4), not adopted yet.** A pretrained
+- **The ranking model: the fine-tuned text encoder (M4), with the ridge as fallback.** A pretrained
   encoder (`microsoft/deberta-v3-small`) trained further on these papers with a pairwise loss inside
   each committee-year ([run folder](runs/2026-11-27-finetuned-encoder/README.md)). In development it
   beat M1 by +0.067 [0.021, 0.109] (0.648 against 0.582 on the same folds) and was much harder to pad:
@@ -73,12 +89,17 @@ committee families.
   lifted it by 35.0 [32.5, 37.5]. Scored once on the final test, it gave 0.648 [0.507, 0.760] against
   M1's 0.607 [0.487, 0.704], a paired difference of +0.041 [-0.012, 0.070]: positive, but the interval
   includes zero. It is one training run with one seed, its padding result rests on development papers
-  and the team's own attacks, and it would add a 568 MB weight file, PyTorch and a GPU for retraining.
-  So M1 stays in the tool, and M4 is scored beside it in Stage 1 (section 4). **Condition for adopting
-  M4:** the frozen M4 (SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`),
-  scored once at the next conference with the same metric, beats M1 with a paired interval entirely
-  above zero, beats length with an interval entirely above zero, and its mean padding gain on that
-  conference's papers stays below M1's.
+  and the team's own attacks, its weights cannot be read, and it adds a 568 MB weight file kept outside
+  git, PyTorch, and a GPU for retraining. The first decision on 28 November kept M1 for these reasons.
+  It was reversed the same day at the team's request ("if we can make a better one why dont we?"): the
+  tool now ranks with M4 when the tested file (SHA-256
+  `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`) is present, and falls back to M1
+  when it is missing, changed, or cannot be loaded (`encoder_rank.py`; the reasons on both sides are in
+  the [run folder](runs/2026-11-27-finetuned-encoder/README.md#decision-reversed-28-november-2026)).
+  What still restricts its use: the restriction on use where delegates know what the tool rewards
+  stays, because keywords in fresh sentences still lift a paper about 35 percentile points under M4;
+  the final-test gain is not settled; and the next conference is the first untouched test of M4 as the
+  tool's model (section 4).
 
 ## 1. The decision
 
@@ -277,8 +298,11 @@ Done:
   percentile and 3.5 s at most, with 0.46 GB peak memory (`timing.json`). The emblem check was not
   timed, because its reference bank is not on the machine used. The earlier figure, 0.50 s at the 95th
   percentile with the emblem check, is **(earlier study, not comparable)**: different model, machine
-  and stages.
-- **Misuse (padding)**, on the deployed model over 1,231 papers (`padding.json`): 100 words of filler
+  and stages. With the encoder ranking, see
+  `runs/2026-11-27-finetuned-encoder/timing_with_encoder.json`: over the same 819 papers, a median of
+  0.47 s, 0.75 s at the 95th percentile and 3.9 s at most per paper, with the model loaded once (5.9 s)
+  and 1.52 GB peak memory.
+- **Misuse (padding)**, on the ridge (M1) over 1,231 papers (`padding.json`): 100 words of filler
   +25.5 percentile points [24.3, 26.7]; 300 words of filler +40.7 [39.5, 41.8]; about 100 words of
   keyword stuffing +47.3 [46.7, 47.9]; the resolutions pasted twice +24.9 [23.5, 26.3]; ten fake
   references +11.5 [10.7, 12.2]. No manipulation lowered any paper's rank. Training on two years did
@@ -288,8 +312,8 @@ Done:
   same folds as M1, `runs/2026-11-27-finetuned-encoder/results.json`): mean padding gain 5.4 [4.2,
   6.6] percentile points against M1's 31.2 [30.3, 32.1] on the same papers; 100 words of filler
   -10.9 [-12.8, -9.1] (a loss); keyword stuffing in distinct sentences +35.0 [32.5, 37.5]; resolutions
-  pasted twice +17.1 [15.6, 18.7]. It is the main candidate for reducing padding, but it is not
-  deployed and was tested only against the team's own synthetic attacks.
+  pasted twice +17.1 [15.6, 18.7]. It is now the tool's ranking model when its weights are present,
+  and it was tested only against the team's own synthetic attacks.
 - **Padding guard** (`padding_guard.json`, `padding_guard.md`), a review flag that never changes a
   rank, fitted on unmodified papers only and checked on held-out families at a 10% review budget.
   It flags 9.1% [7.0, 11.6] of unmodified papers. Detection: filler 100 words 98.5% [97.8, 99.1],
@@ -314,15 +338,15 @@ Not done:
 
 | What is frozen | Value |
 | --- | --- |
-| Model file | `models/pooled_surface.json`, SHA-256 `7c626d406a788666c5f5020226ec8585fdd1404479bdd569d65d1e6fdf14d281` (as reported by `GET /health` and by `sha256sum` of the file, 26 November 2026). At scoring time, check the hash again from `GET /health` or the file itself; a different hash means a different model and the test does not count. |
+| Model files | The ranking model: M4, `artifacts/finetune/final/model.safetensors` (568 MB, kept outside git), SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`, with its calibration `models/encoder_m4.json`; the tool refuses any other weight file. The fallback and criterion model: M1, `models/pooled_surface.json`, SHA-256 `7c626d406a788666c5f5020226ec8585fdd1404479bdd569d65d1e6fdf14d281` (as reported by `GET /health` and by `sha256sum` of the file, 26 November 2026). At scoring time, check both hashes again and check that every output says it was ranked by M4; a different hash, or a run that fell back to M1, means the M4 test does not count for that committee. A retrained M4 is not this model (GPU training is not bit-for-bit reproducible); if the file is lost, the M4 test does not count. |
 | Text pipeline | Word text first, PDF text when the Word text is under 50 words, then the automatic section split, as in `grade.py`. Whole committees only. |
 | Label | 2026 rule: the mean of the graders' totals (sum of the five criteria, before penalties), dropping all-zero grade rows; papers the audit rejected are excluded. |
 | Metric | Spearman between the model's order and the label inside each committee-year, averaged with every committee-year counting once; 95% interval from a bootstrap over committee families, 2,000 resamples, as in `pooled_eval.py`. |
-| Comparison | The same frozen model against B0, paper length (word count of the body), on the same papers: the difference M1 − B0 with its paired family-bootstrap interval. |
-| Decision rule | Keep the second-opinion use if M1 − B0 has an interval entirely above zero; otherwise reject (see Recommendation). Report whatever the result is. |
+| Comparison | Both frozen models against B0, paper length (word count of the body), on the same papers: the differences M4 − B0 and M1 − B0 with their paired family-bootstrap intervals, and M4 − M1. |
+| Decision rule | Keep the second-opinion use if the tool's model minus B0 (M4 − B0, or M1 − B0 if the tool fell back) has an interval entirely above zero; otherwise reject (see Recommendation). Report whatever the result is. |
 | Secondary measures (reported, not rules) | Human best paper in the top 3 and top-3 overlap, both against length; coverage and width of the likely rank range; signed error in the longest and shortest thirds. |
-| Candidate model (scored beside M1, not shown to chairs) | M4, `artifacts/finetune/final/model.safetensors` (568 MB, kept outside git), SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`, the model scored on the final test on 28 November 2026. Same text pipeline, label and metric as M1. A retrained copy is not this model (GPU training is not bit-for-bit reproducible); if the file is lost, the M4 comparison does not count. |
-| Candidate rule | M4 replaces M1 in the tool only if all hold: M4 − M1 has a paired interval entirely above zero; M4 − B0 (length) has an interval entirely above zero; M4's mean padding gain over the same manipulations, on that conference's papers, is below M1's. Otherwise M1 stays. Report whatever the result is. |
+| M1 beside M4 (scored, not shown to chairs) | M1 is scored on every committee with the same pipeline, label and metric (`grade.py --ridge`). |
+| Rule for keeping M4 (proposed 28 November 2026, after the switch; to be confirmed by the team before the freeze) | The switch counts as confirmed only if M4 − M1 has a paired interval entirely above zero, M4 − B0 has an interval entirely above zero, and M4's mean padding gain over the same manipulations, on that conference's papers, is below M1's. If M4 − M1 is zero or negative, the tool goes back to M1. Report whatever the result is. |
 
 ### Stage 1: shadow mode at the next conference (the untouched test)
 
@@ -339,11 +363,11 @@ Not done:
 | Measure | Success if |
 | --- | --- |
 | Frozen model minus length (total, mean committee Spearman) | Lower bound of the 95% family-bootstrap interval above 0 (the decision rule above) |
-| Frozen M4 minus frozen M1, and M4's padding gain against M1's | The candidate rule above; decides only which model the tool uses, not whether the pilot continues |
+| Frozen M4 minus frozen M1, and M4's padding gain against M1's | The rule for keeping M4 above; decides only which model the tool uses, not whether the pilot continues |
 | Model vs held-out human, minus human vs human (total) | Lower bound above −0.05 (non-inferiority); needed before Stage 2 |
 | Panel with the model replacing one grader, minus all-human panel | Lower bound above −0.05; needed before Stage 2 |
 | Human best paper in the model's top 3, minus length | Reported only; no award use whatever it shows |
-| Human best paper on the award reading list (top 40%), with length's top 40% beside it | Reported only; the first untouched check of the 94% [84, 100] development figure |
+| Human best paper on the award reading list (top 40%), with length's top 40% beside it | Reported only; the first untouched check of the 94% [84, 100] development figure (the same for M4 and M1) |
 | Flag precision | Above the base rate, interval excluding zero |
 | CPU inference time | Under 10 seconds per paper, 95th percentile |
 | Subgroup gap (for example by school type, computed locally and reported only in aggregate) | No group's mean rank error beyond ±0.5 SD of errors |
@@ -384,27 +408,32 @@ used to replace graders. The failure, and which rule caused it, is reported as t
   shown to chairs only as a list of papers to read first, not as a pick.
 - A padding or repetition check must be in place first, because delegates may learn that a model is
   used. The padding guard is that check for repeated text and stuffed keywords; it misses many fake
-  reference lists and varied filler, so it does not make delegate-aware use safe. If M4 passes the
-  candidate rule in Stage 1, it removes most of the gain from filler but not from keywords in fresh
-  sentences, so the guard stays in either case.
+  reference lists and varied filler, so it does not make delegate-aware use safe. M4, now the tool's
+  ranking model, removes most of the gain from filler but not from keywords in fresh sentences, so
+  the guard stays in either case. The guard was fitted and measured on the ridge's padding results.
 
 ## 5. When the system should not be used
 
 - To set absolute grades, or to compare papers across committees.
-- To choose award winners: its top 3 holds the human best paper in 52% of development
-  committee-years, about as often as one chair alone (51%). Its top 40%, marked as the award reading
-  list, held the best paper in 94% [84, 100] of development committee-years; the final test, with
-  nine committee-years, neither confirms nor contradicts this. Papers that could not be graded are
+- To choose award winners: the ridge's top 3 holds the human best paper in 52% of development
+  committee-years, about as often as one chair alone (51%). The top 40%, marked as the award reading
+  list, held the best paper in 94% [84, 100] of development committee-years, for the ridge and for
+  the encoder alike; the final test, with nine committee-years, neither confirms nor contradicts this
+  for the ridge, and was not measured for the encoder. Papers that could not be graded are
   not on the list and must be read anyway.
 - To read an exact rank: the likely range covers 60% of a committee and still misses the human place
   for 15% of papers.
-- Where delegates know it is used, or know which features it rewards: filler and keyword stuffing lift
-  papers sharply. The padding guard flags repeated text and stuffed keywords for review but leaves
-  ranks as they are, misses 68% of papers with non-repeating filler and 43% with ten fake
-  references, and was tested only on synthetic padding. The fine-tuned encoder (M4) marks filler
-  down in development, but it is not the deployed model and keyword stuffing still lifts it.
-- To compare a long paper with a short one without reading both: long papers are ranked about 11
-  points too high and short ones about 8 points too low.
+- Where delegates know it is used, or know what it rewards. With the encoder, filler lowers a rank,
+  but keywords written as fresh sentences still lift a paper about 35 percentile points and repeating
+  the resolutions about 17 (development papers, the team's own attacks); with the ridge (fallback),
+  filler and keyword stuffing lift papers sharply. The padding guard flags repeated text and stuffed
+  keywords for review but leaves ranks as they are, misses 68% of papers with non-repeating filler and
+  43% with ten fake references, and was tested only on synthetic padding.
+- To compare a long paper with a short one without reading both: the ridge ranks long papers about
+  11 points too high and short ones about 8 points too low; the encoder leans on length about half as
+  much, but still leans on it.
+- On a machine whose outputs do not say "ranked by M4" when M4 was intended: the weights live outside
+  git, and without them the tool ranks with the ridge.
 - Without a person checking papers whose text came from the PDF (10 development papers missed by 35
   points [18, 48]; too few to judge) and papers of permanent Security Council members (ranked 7.1
   points too low on average [3.2, 10.8]).
@@ -424,4 +453,5 @@ used to replace graders. The failure, and which rule caused it, is reported as t
 | *B*, extra readings a dais can do | Flag thresholds | Secretariat and chairs | TO MEASURE |
 | Grading deadline and dais size | Feasibility of *B* | Secretariat | TO MEASURE |
 | Whether the published 2025 scores include penalties | Meaning of the 2025 label | Secretariat | Open |
-| Permission to use the papers and grades, and to run shadow mode and anchor papers | Stages 1 and 2 | Secretariat | To be confirmed by the team |
+| Use of the papers and grades | All stages | The team | The team states that the delegates' papers are anonymised and that the delegates signed consent to the use of their data |
+| Permission to run shadow mode and anchor papers at the next conference | Stages 1 and 2 | Secretariat | Open |

@@ -24,14 +24,14 @@ repository map in the README.
 | Area | Files | Owner |
 | --- | --- | --- |
 | Problem framing and stakeholder (chairs, secretariat), the 10-second constraint | `docs/decision_case.md`, `WORK_LOG.md` | TO FILL |
-| Data collection, joining grades to files, exclusions, permission from the conference | `pooled_data.py`, `download_papers.py` | TO FILL |
+| Data collection, joining grades to files, exclusions, the delegates' consent and the anonymised papers | `pooled_data.py`, `download_papers.py` | TO FILL |
 | Text extraction and section splitting | `text_pipeline.py`, `sectioning.py`, `review_app.py` | TO FILL |
 | Exploratory data analysis | `pooled_eda.py` | TO FILL |
 | Features, models and the family-held-out evaluation (the split, the folds, the intervals) | `pooled_eval.py`, `baselines.py`, `embeddings.py` | TO FILL |
 | Final test and decision rules R1 to R4 | `pooled_eval.py`, `WORK_LOG.md` (26 November 2026) | TO FILL |
 | Deployed model and what its rank ranges mean | `pooled_model.py`, `final_model.py`, `models/` | TO FILL |
 | Error analysis, padding test, fairness checks, "when not to use it" | `pooled_errors.py`, `scripts/padding_test.py` | TO FILL |
-| Fine-tuned encoder experiment (M4, M5, rule R9, the one final-test confirmation) | `pooled_finetune.py`, `docs/runs/2026-11-27-finetuned-encoder/` | TO FILL |
+| Fine-tuned encoder (M4, M5, rule R9, the one final-test confirmation), now the tool's ranking model: its calibration, the fallback to the ridge, and the weights kept outside git | `pooled_finetune.py`, `encoder_rank.py`, `models/encoder_m4.json`, `docs/runs/2026-11-27-finetuned-encoder/` | TO FILL |
 | Format rules and the emblem check | `format_rules.py`, `coat_of_arms.py` | TO FILL |
 | Grading tool and local page | `grade.py`, `grade_app.py`, `grade_ui/` | TO FILL |
 | API and Docker image | `api.py`, `Dockerfile`, `requirements-api.txt` | TO FILL |
@@ -52,9 +52,14 @@ tool keeps and when the final test was opened), and checked the agents' work bet
 - Some research checks also used AI services on paper text (Gemini, Claude, Codex). They are listed
   in the README under "Privacy and limits" and are not part of the tool.
 - Because so much was written by agents, each member should be ready to explain the parts they own
-  in their own words: at least the final-test split, the family-held-out folds, what the likely rank
-  range means, and why the tool keeps M1. Also: what fine-tuning a pretrained encoder means, why its
-  loss compares pairs of papers within one committee, and why the tool still uses the simpler model
-  even though the fine-tuned encoder scored higher.
+  in their own words: at least the final-test split, the family-held-out folds, and what the likely
+  rank range means. Also: what fine-tuning a pretrained encoder means, and why its loss compares pairs
+  of papers within one committee; why the tool first kept the ridge and then switched to the encoder
+  (the evidence on both sides, and why "better on the evidence so far" is not "proven"); how the tool
+  decides between the two (the weights folder, the libraries, the SHA-256 check) and how every output
+  says which model ranked; why it uses exactly the file scored on the final test and refuses a
+  retrained one (a retrained file has no test behind it, and GPU training is not bit-for-bit
+  reproducible); how one slope puts the encoder's scores in rubric points; and why criterion ranks
+  still come from the ridge.
 
 Which member directed and reviewed which agent work: **TO FILL**.

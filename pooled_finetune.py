@@ -7,10 +7,13 @@
     .venv-gpu/Scripts/python.exe pooled_finetune.py evaluate   # every number and figure for the run folder
     .venv-gpu/Scripts/python.exe pooled_finetune.py train-final  # one M4 on all development papers
     .venv-gpu/Scripts/python.exe pooled_finetune.py confirm    # final test, once; refuses a second run
+    .venv/Scripts/python.exe pooled_finetune.py calibrate      # models/encoder_m4.json for the grading tool
 
 The rules are fixed in WORK_LOG.md, 27 November 2026, "Fine-tuned text encoder: rules fixed before any
 run", and 28 November 2026, "Final-test confirmation of the fine-tuned encoder: rules fixed before the
-run". Every command except `confirm` reads only rows with part == "development"; the final-test
+run". `calibrate` (28 November 2026, after the tool was switched to M4) puts M4's scores on the tool's
+point scale from the development out-of-fold scores. Every command except `confirm` reads only rows with
+part == "development"; the final-test
 committees are never trained on or validated on. `confirm` alone reads the final-test rows, through
 read_final_test_for_confirmation, and only scores them with the saved final model. Per-paper outputs go
 to artifacts/finetune/ (git-ignored); the run folder gets aggregate numbers only.
@@ -203,9 +206,10 @@ def download():
     log(f"Encoder saved in {folder}")
 
 
-def load_tokenizer():
+def load_tokenizer(folder=None):
+    """The pinned encoder's tokenizer (or the one in `folder`, which the grading tool may point at)."""
     from transformers import AutoTokenizer
-    return AutoTokenizer.from_pretrained(str(encoder_folder()), local_files_only=True)
+    return AutoTokenizer.from_pretrained(str(folder or encoder_folder()), local_files_only=True)
 
 
 def load_model(folder=None):
@@ -822,6 +826,132 @@ def evaluate():
     print(json.dumps({k: report[k] for k in ("spearman", "differences", "r9")}, indent=2))
 
 
+# ---------- calibration for the grading tool ----------
+# The tool ranks with the final M4 (artifacts/finetune/final, the file scored on the final test). Its raw
+# score has no unit, but grade.py works in "deviations": distances from the committee average in 2026
+# rubric points, used for the likely rank range and the model-versus-dais flag. One number converts:
+# the slope from M4's score, standardised within the committee, to the human score centred within the
+# committee in 2026 points (the label's within-committee z-score times the pooled 2026 spread, as
+# pooled_model.py converts the ridge). It is fitted on the development out-of-fold scores of the five
+# folds, where each paper was scored by a model that never saw it. The final model has seen every
+# development paper, so its own scores on them would flatter it; final-test rows are never read.
+
+ENCODER_SPEC = Path("models/encoder_m4.json")
+AWARD_SHARE = 0.40  # rule R8's share, fixed for M1 on 26 November; kept for M4, not re-chosen
+POINTS_YEAR = 2026
+
+
+def calibrate_scale(m4, label, group, year, points_year=POINTS_YEAR):
+    """(slope, points per z): least squares through the origin of the centred human score in points on
+    M4's within-committee z-score. Both sides are centred per committee, so no intercept is needed."""
+    from pooled_model import pooled_spread
+    x = within_group(np.asarray(m4, dtype=float), group, scale=True)
+    rows = np.asarray(year) == points_year
+    points = pooled_spread(label[rows], group[rows])
+    y = within_group(label, group, scale=True) * points
+    return float(x @ y / (x @ x)), points
+
+
+def typical_error(deviation, label, group, year, points_year=POINTS_YEAR):
+    """pooled_model.held_out_error's measure: RMSE of (deviation - human score), both centred inside the
+    committee-year, for each 2026 committee-year, then averaged. Returns (error, committee-years)."""
+    errors = []
+    for g in np.unique(group[np.asarray(year) == points_year]):
+        mask = group == g
+        zeros = np.zeros(mask.sum())
+        gap = within_group(deviation[mask], zeros) - within_group(label[mask], zeros)
+        errors.append(float(np.sqrt(np.mean(gap ** 2))))
+    return float(np.mean(errors)), len(errors)
+
+
+def award_hits(label, group, family, scores, share=AWARD_SHARE):
+    """Hit rate of each scorer's top `share` for the chairs' best paper, with pooled_awards' functions and
+    family-bootstrap interval, and the paired differences against M1."""
+    from pooled_awards import run_part, spec_label, table
+    spec = ("share", share)
+    per_arm = run_part(label, group, np.arange(len(label)), scores, [spec])
+    pairs = [(arm, "M1") for arm in scores if arm != "M1"]
+    result = table(per_arm, dict(zip(group, family)), [spec_label(spec)], pairs)
+    return {arm: values[spec_label(spec)] for arm, values in result["hit_rate"].items()}, \
+        {pair: values[spec_label(spec)] for pair, values in result["differences"].items()}
+
+
+def calibrate(output=ENCODER_SPEC):
+    """Write models/encoder_m4.json: numbers only (no weights, no text, no paper IDs)."""
+    tested = json.loads(CONFIRMATION.read_text(encoding="utf-8"))["model_sha256"]
+    actual = file_sha256(FINAL_WORK / "model.safetensors")
+    if actual != tested:
+        raise SystemExit(f"artifacts/finetune/final/model.safetensors has SHA-256 {actual}, not the tested {tested}.")
+    data = development_data()
+    folds = outer_folds(data["year"], data["family"])
+    index = {paper: i for i, paper in enumerate(data["paper_id"])}
+    m4, fold_of = np.full(len(index), np.nan), np.full(len(index), -1)
+    for paper, (fold, value) in read_m4_scores().items():
+        m4[index[paper]], fold_of[index[paper]] = value, fold
+    for fold, (_, test_rows) in enumerate(folds):
+        assert (fold_of[test_rows] == fold).all(), "M4 scores come from different folds"
+    assert not np.isnan(m4).any(), "some development papers have no M4 score"
+    m1, _, _ = m1_out_of_fold(data, folds)
+
+    label, group, year = data["label"], data["group"], data["year"]
+    slope, points = calibrate_scale(m4, label, group, year)
+    m4_error, committees = typical_error(slope * within_group(m4, group, scale=True), label, group, year)
+    m1_error, _ = typical_error(m1 * points, label, group, year)
+    hit_rate, hit_difference = award_hits(label, group, data["family"], dict(M4=m4, M1=m1))
+    encoder = json.loads((WORK / "encoder.json").read_text(encoding="utf-8"))
+    spec = dict(
+        kind="finetuned_encoder_m4",
+        model="M4: microsoft/deberta-v3-small fine-tuned on all 960 development papers (seed 20261127), the "
+              "model scored once on the final test on 28 November 2026",
+        weights_file="model.safetensors",
+        weights_sha256=actual,
+        weights_sha256_source=f"{CONFIRMATION.as_posix()} 'model_sha256'",
+        encoder=MODEL_NAME, encoder_revision=REVISION,
+        tokenizer_files={name: encoder["files"][name]["sha256"] for name in ("spm.model", "tokenizer_config.json")},
+        max_tokens=MAX_TOKENS,
+        input="body text: the four rubric sections joined with blank lines, no references (pooled_finetune.body_text)",
+        inference="CPU, float32, one paper at a time (pooled_finetune.score)",
+        calibration=dict(
+            deviation="slope x (M4 score standardised within the committee); 2026 rubric points",
+            slope_points_per_z=round(slope, 4), points_per_z_2026=round(points, 4),
+            slope_z_per_z=round(slope / points, 4),
+            fitted_on="development out-of-fold M4 scores (artifacts/finetune/fold0-4/scores.csv), 960 papers, 31 "
+                      "committee-years; least squares through the origin of the human score's within-committee "
+                      "z-score times the pooled 2026 within-committee spread (as pooled_model.py) on M4's "
+                      "within-committee z-score"),
+        typical_error=dict(
+            total=round(m4_error, 4), committee_years=committees,
+            measure="within-committee RMSE of the total in 2026 points, per 2026 development committee-year, "
+                    "averaged (pooled_model.held_out_error's measure); the slope was fitted on the same "
+                    "out-of-fold scores, one parameter",
+            m1_same_folds=round(m1_error, 4),
+            m1_same_folds_note="M1 refitted on the same five development folds, the same measure; the tool's "
+                               "7.7 (models/pooled_surface.json) is over all 1,231 papers and 24 committee-years"),
+        award_reading_list=dict(
+            share=AWARD_SHARE, share_source="rule R8, fixed for M1 on 26 November 2026; not re-chosen for M4",
+            hit_rate=hit_rate["M4"], m1_same_folds=hit_rate["M1"], m4_minus_m1=hit_difference["M4 - M1"],
+            lower_bound_at_least_0_80=bool(hit_rate["M4"]["low"] >= 0.80),
+            measure="share of development committee-years whose best human-scored paper is in the top 40% "
+                    "(rounded up) of the out-of-fold scores; pooled_awards.run_part and table, 95% family "
+                    "bootstrap, 2,000 resamples, seed 20261126. One repeat of the folds; M1's 94% [84, 100] in "
+                    "the tool is the mean of ten repeats"),
+        evidence=dict(
+            development=f"{RUN_DIR.as_posix()}/results.json: M4 - M1 = +0.067 [0.021, 0.109]",
+            final_test=f"{CONFIRMATION.as_posix()}: M4 - M1 = +0.041 [-0.012, 0.070], one confirmation, interval "
+                       "includes zero"),
+        notes=[
+            "Criterion ranks are not predicted by M4: they come from the ridge's criterion targets "
+            "(models/pooled_surface.json).",
+            "The weights are not in the repository (568 MB). The tool uses them only when the file's SHA-256 "
+            "equals weights_sha256; otherwise it falls back to the ridge and says why.",
+            "One training run with one seed. A retrained M4 has a different SHA-256 and is not the tested model.",
+            "Written by pooled_finetune.py calibrate from development rows only; the final test was not read."])
+    Path(output).parent.mkdir(parents=True, exist_ok=True)
+    Path(output).write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({k: spec[k] for k in ("calibration", "typical_error", "award_reading_list")}, indent=2))
+    return spec
+
+
 # ---------- figures ----------
 
 MODEL_COLOUR = {"M1": "#2a78d6", "M4": "#eb6834", "M5": "#1baf7a"}
@@ -919,14 +1049,14 @@ def make_figures(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["download", "train", "pad", "cputime", "evaluate", "train-final",
-                                            "confirm"])
+                                            "confirm", "calibrate"])
     args = parser.parse_args()
     if args.command != "download":
         # After the one download, nothing may reach the network.
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
     dict(download=download, train=train, pad=pad, cputime=cputime, evaluate=evaluate, confirm=confirm,
-         **{"train-final": train_final})[args.command]()
+         calibrate=calibrate, **{"train-final": train_final})[args.command]()
 
 
 if __name__ == "__main__":

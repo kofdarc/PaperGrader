@@ -18,8 +18,11 @@ RUN pip install --no-deps -r requirements-api.txt
 
 # Only the code that inference imports, and the trained model. No data, no artifacts:
 # without artifacts/format/run.json the API leaves out format points and lists failed checks.
+# The image is ridge-only: no PyTorch and no encoder weights, so encoder_rank.py falls back to the ridge
+# (M1) and /health says why ("there is no encoder weights folder at artifacts/finetune/final"). To rank
+# with the fine-tuned encoder, run the API outside Docker with the weights present (README, Quick start).
 COPY api.py grade.py final_model.py baselines.py pooled_eval.py format_rules.py \
-     text_pipeline.py sectioning.py papergrader.py review_app.py padding_guard.py ./
+     text_pipeline.py sectioning.py papergrader.py review_app.py padding_guard.py encoder_rank.py ./
 COPY models/pooled_surface.json models/pooled_surface.json
 COPY models/padding_guard.json models/padding_guard.json
 
