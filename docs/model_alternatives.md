@@ -114,6 +114,35 @@ these same 20 papers, so the gain is small and optimistic.
 .\.venv\Scripts\python.exe slm_extract.py compare --labels artifacts/slm_extract/labels.csv
 ```
 
+## Quote-backed binary rubric features
+
+The four features measure explicit position, concrete national action, concrete international
+action, and an actionable future recommendation with a responsible actor and implementation method.
+The local SLM returns one supporting quote or `NONE`. Code checks that a quote appears contiguously
+in the section after case and whitespace normalization. Human review is still needed to establish
+whether the quote supports the criterion. Empty sections and unverified replies are recorded
+separately from `NONE` and encoded as 0.5 for this experiment.
+
+Run both commands on the same reviewed input. Use `--offline` on extraction when the model is
+already cached. The default evaluation requires five committees with at least three papers per
+committee for meaningful rank metrics. For a three- or four-committee pilot, set `--folds 3`.
+
+```sh
+python slm_features.py --padding
+python baselines.py --input artifacts/dataset/training_ready.jsonl --eligibility reviewed \
+  --slm-features artifacts/slm_features/features.jsonl --skip-proposal-baselines \
+  --output artifacts/baselines/slm_features
+```
+
+`summary.csv` compares the 15-feature ridge, the four-feature SLM ridge, and the combined ridge.
+`slm_comparison.csv` reports paired changes in Spearman and RMSE on the same held-out committees.
+Positive Spearman and negative RMSE changes favor the alternative. Constant predictions produce
+undefined Spearman, so check the paired committee count alongside each result.
+`slm_padding.csv` shows how far a paper moves when generic filler is appended to its resolutions,
+using held-out models from the first repeat. Extraction writes quote evidence and prints status
+counts per feature. Keep these artifacts with the reviewed dataset. Human yes/no judgments are
+needed to measure extraction accuracy separately from grade prediction.
+
 ## Nested blend (3 November)
 
 The rho notebook found that averaging the two models' rankings 50/50 beat either alone, but the
