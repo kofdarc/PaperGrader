@@ -3249,3 +3249,79 @@ the run folder README ("Decision reversed (28 November 2026)"), `CONTRIBUTIONS.m
   and consent was signed; the pipeline's own automatic redaction is an extra step and is not a
   guarantee by itself.
 - The whole suite: 258 tests, all pass, with the weights and the tokenizer library present.
+
+## 2 December 2026
+
+### Checked against the course rubric before submission
+
+Before submission the project was read against the course's 13-criterion rubric, criterion by
+criterion, to see where a reviewer could find the evidence for each level and where it was missing.
+
+**What was found.**
+
+- No expected result was written down for a fresh task, so a reviewer could run the sample but not
+  check the answer.
+- The study's numbers could be rerun only with the private papers; nothing let an outside reader
+  re-derive them from the committed records.
+- Reliability had been tested on damaged real files and in unit tests, but not as a planned set of
+  ordinary, difficult and failure cases through the real server.
+- The 10-second limit had been measured only on real papers, far below it; where it is crossed was
+  not known.
+- No final-test interval for M1 − B0 or M4 − B0 was reported, although the per-committee-year values
+  to compute them were committed.
+- The ridge hash quoted in the decision case did not match the file in Git.
+- The evidence for each criterion was spread over the work log, the run folders and the README.
+
+**What was added.**
+
+- `scripts/verify_results.py` recomputes every headline mean and interval from the committed
+  per-committee-year records, with the same function and seed that wrote them, and checks the
+  README's quoted numbers. Tolerances follow from the records' rounding: 0.0001 for means and
+  interval bounds, 0.00015 for paired differences, the printed precision for README quotes, exact for
+  counts, names and hashes. No Monte Carlo allowance is needed, because the same seed draws the same
+  resamples. Result: 74 passed, 0 failed, 6 derived, 1 not recomputable (the encoder's development
+  intervals: `results.json` holds no per-committee values). `docs/REPRODUCE.md` explains each check
+  and traces each headline number to its record.
+- **Derived final-test intervals.** The script also prints M1 − B0 and M4 − B0 on the final test:
+  M1 − B0 +0.1157 [+0.0206, +0.1987], M4 − B0 +0.1566 [+0.0638, +0.2239]. For 2026 alone, M1 − B0 is
+  +0.0658 [-0.0660, +0.2089], which includes zero. These are summaries derived from the recorded
+  per-committee-year values, not a new opening of the final test: no model was run and no test paper
+  was read.
+- **Expected sample result.** `docs/expected/` holds the expected output for
+  `sample/2026/nine-seas-assembly` with the ridge forced; `scripts/check_sample.py` runs the
+  committee through `grade.py` and the API, compares both with it and prints `MATCH`. The scores are
+  invented, so a match shows the code runs, not how well the model ranks.
+- **CI workflow, not yet run.** `.github/workflows/ci.yml` runs the light tests, the verification and
+  the sample check, and builds the Docker image and runs `scripts/docker_smoke.py`. It has not run,
+  and the image has still never been built.
+- **Reliability run** (`docs/runs/2026-12-02-reliability/reliability.md`): 44 cases through the real
+  server and `grade.py`, on synthetic inputs, with the expected behaviour fixed in the script first.
+  The first run passed 41; three defects were found and fixed, each with a test: a PDF with no text
+  layer was ranked as a 0-word paper (now not graded, with a request to resubmit); a missing or
+  truncated model file gave a traceback (now one plain line); a server killed during a request left
+  that request's uploads on disk (now removed when the service next starts, POSIX only). The second
+  run passed 44 of 44. It also records that the tool has no duplicate check.
+- **Stress test** (`stress_timing.md`, ridge path, synthetic papers): the 10-second limit is crossed
+  only for PDF papers of about 100,000 body words (13.04 s at the 95th percentile); Word papers of
+  100,000 words take 4.30 s and committees of 400 papers 0.01 s per paper. The time goes to the
+  padding guard, which compares every pair of sentences. The encoder was not stress-tested.
+- **Hash mismatch.** The quoted ridge hash (`7c626d40...`) is the file with CRLF line endings; the
+  file as stored in Git hashes to `a47cd351...`. `.gitattributes` now keeps `models/*.json` and
+  `docs/expected/*.csv` as LF, and the decision case quotes the LF hash.
+- **Evidence map.** `docs/rubric_evidence.md` lists, for each criterion, what each level asks, the
+  evidence and where it is recorded, and what is not shown. The README has a "Start here" block and a
+  reviewer's guide that point to it.
+
+This work was done by AI agents (Claude) at the user's request, and checked by re-running each
+script.
+
+**Still open.**
+
+- One real case traced through the current workflow.
+- Minutes per paper and the other TO MEASURE inputs of the decision case.
+- The record that the 10-second constraint was approved at project review.
+- `CONTRIBUTIONS.md`: every owner is still TO FILL.
+- The Docker build.
+- The policy baseline (a third chair only on disagreement).
+- A development-set M4 − B0 interval.
+- Repeated seeds for M4.

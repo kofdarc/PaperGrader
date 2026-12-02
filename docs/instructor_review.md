@@ -5,6 +5,53 @@ the way the work was organised, written from the point of view of a course instr
 against the EECE 490 lecture text in `course-materials/` and against the course project
 announcement (*EECE 490/690 Course Project, Fall 2026–2027*).
 
+## Status on 2 December 2026
+
+This review describes `main` as of 5 November 2026. Several deliverables it lists as missing were
+added later. The review below is kept as written; this table says what changed since, checked
+against the repository on 2 December 2026. "Still open" means no record in the repository addresses
+it.
+
+| Item in this review | Status on 2 December 2026 | Where it shows |
+| --- | --- | --- |
+| Flaw 1: decision inputs (minutes per paper, awards per committee, review capacity) | Still open: all still TO MEASURE | `docs/decision_case.md`, section 6 |
+| Flaw 1: no record that the secretariat sees the third grade as the bottleneck | Still open | — |
+| Flaw 1: policy baseline (third human only on disagreement) | Still open: not simulated | — |
+| Flaw 1: framing around the solution | The decision case now says the evidence does not answer "can the model replace the third grade" and states the narrower question it does answer | `docs/decision_case.md`, section 1 |
+| Flaw 2: the model does not read the papers | A fine-tuned text encoder (M4) that reads the body text was tested and is now the tool's ranking model when its weights are present; a padding guard flags padded papers. Padding still works: keywords in fresh sentences lift a paper about 35 percentile points under M4 | `docs/runs/2026-11-27-finetuned-encoder/README.md`; `docs/runs/2026-11-26-pooled-strategy/padding_guard.md` |
+| Flaw 2: papers written by a language model | Still open: not tested | `docs/runs/2026-11-26-pooled-strategy/padding_guard.md`, "Limits" |
+| Flaw 2: sentence labels must come from people | Still open: no human sentence labels recorded since | `docs/sentence_labels_review.md` |
+| Flaw 3: the report prints a grade | Fixed: no grade by default; `--scale-position` shows a labelled rescaled rank | `WORK_LOG.md`, 26 Nov, "Placed grade hidden by default" |
+| Flaw 3: panel benchmark with the deployed mapping and role weights | Still open: the panel benchmark is from the earlier study, now labelled not comparable | `docs/decision_case.md`, section 2.3 |
+| Flaw 3: no rule for when the blend would be deployed | Done: rule R3 decided M3 against M1; the tool kept M1 for cost, then switched to M4 | `docs/runs/2026-11-26-pooled-strategy/README.md`; `docs/runs/2026-11-27-finetuned-encoder/README.md` |
+| Flaw 4: the panel test covers the two-grader case | The decision case no longer claims the replacement question is answered. The marginal value of a third grade is still not measured | `docs/decision_case.md`, section 1 |
+| Flaw 5: "as good as one human" is fragile | The earlier study's human comparison is labelled not comparable; the two-year study compares the model with one chair only for the award task (no difference clear of zero) | `docs/decision_case.md`, sections 2.2 and 2.3; `docs/runs/2026-11-26-pooled-strategy/awards.md` |
+| Flaw 6: grader-offset correction adds complexity | The two-year study's label does not use it | `WORK_LOG.md`, 26 Nov, "Rules fixed before any modelling", "Labels" |
+| Flaw 6: strictness flag marks every paper a strict grader touched | Still open: `grade.py` `human_flags` still flags each paper of a flagged grader | `grade.py` |
+| Flaw 6: format penalties fitted to graders | Still open; without `artifacts/format/run.json` the tool omits format points and lists failed checks | README, "Quick start" |
+| Flaw 7: no paired model-minus-length interval | Done: +0.145 [0.106, 0.192] (development) | `docs/runs/2026-11-26-pooled-strategy/development_results.json` |
+| Flaw 7: no untouched test set | A final test of 6 committee families was set aside before any text was read and opened once on 26 Nov; it is now used, and the next conference is the next untouched test | `WORK_LOG.md`, 26 Nov, "Data after the rules", "Final test" |
+| Flaw 7: margin of 0.05 chosen from what one conference can detect | Still open: the same reasoning stands | `docs/decision_case.md`, section 4, "Why a margin of 0.05" |
+| Flaw 7: "no signal" statement on frozen embeddings | The phrase no longer appears in the README, the technical guide or the run records | — |
+| Flaw 7: rank-range coverage never checked | Done: holds the human place for 85% [82, 88] of development papers, covering 60% of the committee | `docs/runs/2026-11-26-pooled-strategy/error_analysis.md` |
+| Flaw 8: README says no paper text leaves the machine | Fixed: the README separates the local tool from earlier research checks that sent text to outside AI services | README, "Privacy and limits" |
+| Flaw 8: no record of consent | The team states that the papers are anonymised and the delegates signed consent; no consent document is in the repository; permission for shadow mode is open | README, "Data provenance and visibility"; `docs/decision_case.md`, section 6 |
+| Flaw 8: subgroups (second-language writers; countries across folds) | Still open: permanent members, length and text source are checked; second-language writers and country are not | `docs/runs/2026-11-26-pooled-strategy/error_analysis.md`; `WORK_LOG.md`, 26 Nov, "Second critique" |
+| Flaw 9: hand-written ridge, folds and solver | The two-year study uses scikit-learn pipelines | `WORK_LOG.md`, 26 Nov, "Second critique" |
+| Flaw 9: results in git-ignored folders | Fixed: run records committed | `docs/runs/` |
+| Flaw 9: team copies drifted | Fixed: the behind copy was synced and its one new fix re-applied | `WORK_LOG.md`, "Local copy synced" |
+| Flaw 9: thin section ground truth | Still open: no 2025 split was checked by a person | `WORK_LOG.md`, 26 Nov, "Second critique" |
+| Flaw 9: no text-feature EDA against the target | Done: feature against score within committee, development part only | `docs/runs/2026-11-26-pooled-strategy/eda.json`, figure 07 |
+| Flaw 9: no reference to the essay-scoring literature | Still open | — |
+| Announcement: Dockerized API (Missing) | Partly done: `api.py` and a `Dockerfile` exist and the API was run outside Docker; the image has never been built. `.github/workflows/ci.yml` builds it and runs `scripts/docker_smoke.py` on each push, but has not run yet | README, "The API"; `.github/workflows/ci.yml` |
+| Announcement: final trained model (Missing) | Done for the ridge (`models/pooled_surface.json`, kept with LF line endings by `.gitattributes` so its hash is the same on every platform); the encoder's weights (568 MB) are kept outside git, with their hash and calibration in `models/encoder_m4.json` | `models/`; `docs/decision_case.md`, section 4 |
+| Announcement: record of each member's contribution (Missing) | Partly done: `CONTRIBUTIONS.md` exists, but every name and owner is TO FILL | `CONTRIBUTIONS.md` |
+| Announcement: experiment records and result tables (Partial) | Done for the study runs (JSON, CSV and figures; intermediate files stay in `artifacts/`), plus an end-to-end reliability run and a stress test of the 10-second limit, on synthetic papers | `docs/runs/`; `docs/runs/2026-12-02-reliability/` |
+| Announcement: data provenance and visibility (Partial) | Provenance and visibility section and a synthetic sample added; conference permission still open | README, "Data provenance and visibility"; `sample/` |
+| Announcement: README reproduces the main results (Partial) | Still partial, but checkable: `scripts/verify_results.py` recomputes every recorded mean and interval from the committed per-committee-year values within stated tolerances; `scripts/check_sample.py` ranks a synthetic committee and compares it with a committed expected result (`docs/expected/`). Rerunning the study itself still needs the private data | `docs/REPRODUCE.md`; README, "Start here" |
+| Announcement: train/validation/test separation (Partial) | Done: family-held-out development folds and a one-time final test | `WORK_LOG.md`, 26 Nov, "Rules fixed before any modelling" |
+| Announcement: why ML beats a simpler alternative (Partial) | The paired interval against length is reported for development; for the final test, M1 − B0 and M4 − B0 intervals were derived on 2 December from the recorded per-committee values. The policy baseline is still open | `docs/runs/2026-11-26-pooled-strategy/README.md`; `scripts/verify_results.py` |
+
 **State reviewed:** `main` at `f9dff19` (5 November 2026), which includes the merged
 `model-alternatives` branch.
 
