@@ -248,6 +248,7 @@ def write_docx(path, paper):
         for name, content in parts:
             info = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = ZIP_DEFLATED
+            info.create_system = 0  # zipfile writes the host OS here; pin it so every platform gives the same bytes
             archive.writestr(info, content.encode("utf-8"))
 
 

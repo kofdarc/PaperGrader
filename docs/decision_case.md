@@ -1,5 +1,13 @@
 # Decision case: recommendation, costs, flag thresholds and pilot plan
 
+> **Who should use it:** the chairs of one committee, as a second opinion that orders their own
+> committee's papers for attention; every paper is still read and graded by them, and awards stay theirs.
+> **Under which conditions:** a whole committee at once, delegates who do not know what the tool
+> rewards, a person checking flagged, PDF-text and permanent-member papers, and an output that says
+> which model ranked. **Withdrawn when:** the frozen model, scored once at the next conference, does
+> not beat paper length with an interval entirely above zero (see "Condition that would change the
+> decision" and section 4, "Stop rule").
+
 Revised 26 November 2026 (first draft 29 October 2026); the fine-tuned encoder (M4) added 28 November
 2026 as a candidate, and later that day made the tool's ranking model, with the ridge (M1) as the
 fallback. The verdict is unchanged. This document links the model results to the
@@ -91,8 +99,10 @@ committee families.
   includes zero. It is one training run with one seed, its padding result rests on development papers
   and the team's own attacks, its weights cannot be read, and it adds a 568 MB weight file kept outside
   git, PyTorch, and a GPU for retraining. The first decision on 28 November kept M1 for these reasons.
-  It was reversed the same day at the team's request ("if we can make a better one why dont we?"): the
-  tool now ranks with M4 when the tested file (SHA-256
+  It was reversed the same day when the team asked for the tool to use the more accurate model (the
+  work log keeps the team's own words). For the switch: M4 is ahead wherever it was measured, filler
+  lowers a paper's rank under it instead of raising it, it leans on length about half as much, and it
+  is fast enough on a CPU. Against it: the reasons above, which still hold. The tool now ranks with M4 when the tested file (SHA-256
   `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`) is present, and falls back to M1
   when it is missing, changed, or cannot be loaded (`encoder_rank.py`; the reasons on both sides are in
   the [run folder](runs/2026-11-27-finetuned-encoder/README.md#decision-reversed-28-november-2026)).
@@ -206,8 +216,11 @@ secretariat**.
 | M3 − M1 | +0.032 [0.007, 0.059] | +0.031 [0.003, 0.066] |
 
 - The model beats length in development, and the final test agrees. On the final test the results
-  file reports the difference for M3 only; for M1 the point estimate is 0.607 − 0.491 = 0.116, with no
-  interval reported.
+  file reports the difference for M3 only. Derived on 2 December 2026 from the recorded
+  per-committee-year values by `scripts/verify_results.py` (the same paired family bootstrap and seed;
+  no model run, no test paper read, so not a new opening of the final test): M1 − B0 = +0.116 [0.021,
+  0.199], and for the encoder M4 − B0 = +0.157 [0.064, 0.224]. By year, M1 − B0 is +0.156 [0.037,
+  0.235] in 2025 and +0.066 [-0.066, 0.209] in 2026, an interval that includes zero.
 - What the model learns carries across years: M1 trained only on the other year beats length by
   +0.134 [0.098, 0.176], and scores 0.574 against 0.580 for a same-year model. Pooling both years does
   no harm and gives no clear gain (+0.005 [-0.012, 0.018]).
@@ -338,7 +351,7 @@ Not done:
 
 | What is frozen | Value |
 | --- | --- |
-| Model files | The ranking model: M4, `artifacts/finetune/final/model.safetensors` (568 MB, kept outside git), SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`, with its calibration `models/encoder_m4.json`; the tool refuses any other weight file. The fallback and criterion model: M1, `models/pooled_surface.json`, SHA-256 `7c626d406a788666c5f5020226ec8585fdd1404479bdd569d65d1e6fdf14d281` (as reported by `GET /health` and by `sha256sum` of the file, 26 November 2026). At scoring time, check both hashes again and check that every output says it was ranked by M4; a different hash, or a run that fell back to M1, means the M4 test does not count for that committee. A retrained M4 is not this model (GPU training is not bit-for-bit reproducible); if the file is lost, the M4 test does not count. |
+| Model files | The ranking model: M4, `artifacts/finetune/final/model.safetensors` (568 MB, kept outside git), SHA-256 `86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6`, with its calibration `models/encoder_m4.json`; the tool refuses any other weight file. The fallback and criterion model: M1, `models/pooled_surface.json`, SHA-256 `a47cd351c8ab525cae72c2dabd5095d0620322bb28de575bdf1d00b611854f53`, the file with LF line endings as stored in Git, which `GET /health` reports on macOS, Linux and in the Docker image (`.gitattributes` keeps `models/*.json` as LF everywhere). The value quoted here until 2 December 2026, `7c626d40...d281`, was the hash of a Windows checkout with CRLF line endings: the same model. At scoring time, check both hashes again and check that every output says it was ranked by M4; a different hash, or a run that fell back to M1, means the M4 test does not count for that committee. A retrained M4 is not this model (GPU training is not bit-for-bit reproducible); if the file is lost, the M4 test does not count. |
 | Text pipeline | Word text first, PDF text when the Word text is under 50 words, then the automatic section split, as in `grade.py`. Whole committees only. |
 | Label | 2026 rule: the mean of the graders' totals (sum of the five criteria, before penalties), dropping all-zero grade rows; papers the audit rejected are excluded. |
 | Metric | Spearman between the model's order and the label inside each committee-year, averaged with every committee-year counting once; 95% interval from a bootstrap over committee families, 2,000 resamples, as in `pooled_eval.py`. |

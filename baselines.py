@@ -288,6 +288,47 @@ def write_csv(path, rows, fields):
         writer.writerows(rows)
 
 
+def paired_slm_metrics(metric_rows, seed):
+    grouped = defaultdict(dict)
+    for row in metric_rows:
+        if row["model"] in ("handcrafted", "slm_features", "handcrafted_slm"):
+            key = (row["target"], row["committee"], row["repeat"], row["fold"])
+            grouped[key][row["model"]] = row
+    differences = defaultdict(lambda: defaultdict(list))
+    for (target, committee, _, _), models in grouped.items():
+        baseline = models["handcrafted"]
+        for model in ("slm_features", "handcrafted_slm"):
+            for metric in ("spearman", "rmse"):
+                delta = models[model][metric] - baseline[metric]
+                if np.isfinite(delta):
+                    differences[target, model, metric][committee].append(delta)
+    results = []
+    for target, model, metric in sorted(differences):
+        changes = [np.mean(deltas) for deltas in differences[target, model, metric].values()]
+        low, high = bootstrap_interval(changes, seed) if len(changes) >= 2 else (float("nan"),) * 2
+        results.append(dict(target=target, model=model, metric=metric, committees=len(changes),
+                            delta=np.mean(changes), low=low, high=high))
+    return results
+
+
+def padding_rank_changes(scores, shifts, committees):
+    """Rank each changed paper against unchanged peers. Re-centering adds a common offset."""
+    changes = []
+    for committee in sorted(set(committees)):
+        mask = committees == committee
+        if mask.sum() < 3:
+            continue
+        clean = scores[mask]
+        peers = ~np.eye(len(clean), dtype=bool)
+        before = 1 + ((clean[None, :] > clean[:, None]) & peers).sum(axis=1)
+        after = 1 + ((clean[None, :] > (clean + shifts[mask])[:, None]) & peers).sum(axis=1)
+        changes.append(dict(committee=committee, papers=len(clean),
+                            mean_percentile_gain=100 * (before - after).mean() / (len(clean) - 1),
+                            mean_absolute_percentile_move=100 * np.abs(before - after).mean() / (len(clean) - 1),
+                            entered_top3=int(((before > 3) & (after <= 3)).sum())))
+    return changes
+
+
 def own_section_features(embedding_names, metadata, handcrafted):
     """Map each content target to its actual section block in the artifact."""
     sections = metadata.get("sections", [])
@@ -334,6 +375,22 @@ def run(args):
     if not getattr(args, "skip_proposal_baselines", False):
         feature_sets.update({model: all_feature_names for model in SPECIAL_MODELS})
     x_all = np.asarray([[row[name] for name in all_feature_names] for row in feature_rows], dtype=float)
+    slm_path = getattr(args, "slm_features", None)
+    padding_deltas = None
+    if slm_path:
+        from slm_features import FEATURES, load_features, padded_resolutions
+        values, padded = load_features(slm_path, records)
+        x_all = np.column_stack([x_all, values])
+        all_feature_names = all_feature_names + FEATURES
+        feature_sets["slm_features"] = FEATURES
+        feature_sets["handcrafted_slm"] = all_feature_names
+        if padded is not None:
+            changed_counts = [list(extract_features(dict(
+                r, sections=dict(r["sections"], resolutions=padded_resolutions(r)))).values()) for r in records]
+            changed = x_all.copy()
+            changed[:, :len(feature_rows[0])] = changed_counts
+            changed[:, all_feature_names.index("slm_actionable_recommendation")] = padded
+            padding_deltas = changed - x_all
     if getattr(args, "citations", None):
         from citations import FEATURES as CITATION_FEATURES, load_citations
         citation_rows = load_citations(args.citations, records)
@@ -370,6 +427,7 @@ def run(args):
 
     predictions = []
     metric_rows = []
+    padding_rows = []
     feature_indices = {name: index for index, name in enumerate(all_feature_names)}
     for repeat in range(args.repeats):
         print(f"Evaluation repeat {repeat + 1}/{args.repeats}: {len(records)} papers", flush=True)
@@ -408,7 +466,15 @@ def run(args):
                             args.seed + 1000 * repeat + 10 * fold + target_index,
                         )
                         coefficients = fit_ridge(train_x, y_all[train, target_index], weights[train], alpha)
-                        model_predictions.append(test_x @ coefficients)
+                        prediction = test_x @ coefficients
+                        model_predictions.append(prediction)
+                        if (padding_deltas is not None and repeat == 0 and target == "total"
+                                and model in ("handcrafted", "slm_features", "handcrafted_slm")):
+                            scale = x_all[train][:, indices].std(axis=0)
+                            scale[scale < 1e-12] = 1.0
+                            shifts = padding_deltas[test][:, indices] @ (coefficients / scale)
+                            padding_rows.extend(dict(row, model=model) for row in padding_rank_changes(
+                                prediction, shifts, group_array[test]))
                         chosen.append(alpha)
                     if model not in SPECIAL_MODELS:
                         model_predictions = np.asarray(model_predictions).T
@@ -496,6 +562,14 @@ def run(args):
               ["repeat", "fold", "model", "target", "committee", "n_papers", "pearson", "spearman", "rmse"])
     summary_fields = list(summary_rows[0])
     write_csv(output / "summary.csv", summary_rows, summary_fields)
+    if slm_path:
+        paired = paired_slm_metrics(metric_rows, args.seed)
+        write_csv(output / "slm_comparison.csv", paired,
+                  ["target", "model", "metric", "committees", "delta", "low", "high"])
+        if padding_rows:
+            write_csv(output / "slm_padding.csv", padding_rows,
+                      ["model", "committee", "papers", "mean_percentile_gain",
+                       "mean_absolute_percentile_move", "entered_top3"])
     metadata = {
         "input": str(Path(args.input)),
         "input_sha256": hashlib.sha256(input_bytes).hexdigest(),
@@ -526,6 +600,8 @@ def run(args):
             "Format is included as a diagnostic prediction target; fixed document-format rules remain future work.",
         ],
     }
+    if slm_path:
+        metadata["slm_features_sha256"] = hashlib.sha256(Path(slm_path).read_bytes()).hexdigest()
     (output / "run.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     totals = [row for row in summary_rows if row["target"] == "total"]
     print(json.dumps(totals, indent=2))
@@ -544,6 +620,7 @@ def main():
     parser.add_argument("--permutations", type=int, default=1000)
     parser.add_argument("--embeddings", help="Frozen embedding .npz generated by embeddings.py")
     parser.add_argument("--citations", help="Endnote placement features generated by citations.py")
+    parser.add_argument("--slm-features", help="Quote-backed features generated by slm_features.py")
     parser.add_argument("--skip-proposal-baselines", action="store_true",
                         help="Leave out the gradient-boosted and reused-total baselines (faster)")
     parser.add_argument("--section-specific", action="store_true",

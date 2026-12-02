@@ -39,6 +39,7 @@ MAX_FILE_BYTES = 20_000_000      # one Word or PDF file
 MAX_FILES = 400                  # about 200 papers with a Word and a PDF file each
 MAX_REQUEST_BYTES = 300_000_000  # the whole upload, checked before it is parsed
 CHUNK = 1 << 20
+UPLOAD_PREFIX = "papergrader-api-"  # then the server's process ID: papergrader-api-<pid>-<random>
 
 # Counts and timings only: never file names, paper text or error details that could hold them.
 log = logging.getLogger("papergrader.api")
@@ -215,6 +216,28 @@ def save_upload(upload, folder):
         raise HTTPException(400, f"{name} is empty.")
 
 
+def remove_stale_uploads(folder=None):
+    """Delete upload folders left by a server process that no longer runs. A process killed during a request
+    (a crash, an out-of-memory kill) never reaches the request's cleanup, so its uploaded papers would stay on
+    disk (found by scripts/reliability_check.py). Folders of live processes, and folders whose owner cannot
+    be told, are kept. POSIX only: on Windows os.kill(pid, 0) would end the process instead of probing it."""
+    if os.name != "posix":
+        return 0
+    removed = 0
+    for path in Path(folder or tempfile.gettempdir()).glob(UPLOAD_PREFIX + "*"):
+        pid = path.name[len(UPLOAD_PREFIX):].split("-", 1)[0]
+        if not path.is_dir() or not pid.isdigit() or int(pid) == os.getpid():
+            continue
+        try:
+            os.kill(int(pid), 0)
+        except ProcessLookupError:  # its process is gone
+            shutil.rmtree(path, ignore_errors=True)
+            removed += 1
+        except OSError:  # alive under another user, or unknown: keep it
+            pass
+    return removed
+
+
 def create_app(model_path=None, format_run_path=None, evaluation_path=None, guard_path=None, encoder_path=None,
                force_ridge=False, ranker=None):
     """The service. Paths default to the environment (PAPERGRADER_MODEL, PAPERGRADER_FORMAT_RUN,
@@ -230,6 +253,9 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None, guar
     model_sha = hashlib.sha256(Path(model_path).read_bytes()).hexdigest()
     kind = model.get("kind", "handcrafted_ridge_within_committee")
     grading = threading.Lock()  # one committee at a time keeps memory use predictable
+    stale = remove_stale_uploads()
+    if stale:
+        log.warning("removed %d upload folder(s) left by a server process that stopped during a request", stale)
 
     app = FastAPI(title="PaperGrader API", version=API_VERSION, description=DESCRIPTION)
 
@@ -258,7 +284,7 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None, guar
         start = time.perf_counter()
         if len(files) > MAX_FILES:
             raise HTTPException(413, f"At most {MAX_FILES} files per request.")
-        folder = Path(tempfile.mkdtemp(prefix="papergrader-api-"))
+        folder = Path(tempfile.mkdtemp(prefix=f"{UPLOAD_PREFIX}{os.getpid()}-"))
         try:
             for upload in files:
                 save_upload(upload, folder)

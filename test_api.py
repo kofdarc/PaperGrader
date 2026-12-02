@@ -2,6 +2,9 @@
 
 import json
 import logging
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -141,6 +144,24 @@ class ApiTests(unittest.TestCase):
         self.client.post("/rank", files=self.committee())
         self.client.post("/rank", files=self.committee(upload("notes.txt", b"hello")))
         self.assertEqual(set(Path(tempfile.gettempdir()).glob("papergrader-api-*")), before)
+
+    def test_upload_folders_of_a_stopped_server_process_are_removed(self):
+        # Found by scripts/reliability_check.py: a server killed during a request left the uploaded papers on disk.
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait()
+        with tempfile.TemporaryDirectory() as folder:
+            names = [f"{api.UPLOAD_PREFIX}{dead.pid}-abc", f"{api.UPLOAD_PREFIX}{os.getpid()}-def",
+                     f"{api.UPLOAD_PREFIX}old-style", "something-else"]
+            for name in names:
+                (Path(folder) / name).mkdir()
+                (Path(folder) / name / "paper.docx").write_bytes(b"x")
+            removed = api.remove_stale_uploads(folder)
+            left = sorted(p.name for p in Path(folder).iterdir())
+        if os.name == "posix":
+            self.assertEqual(removed, 1)
+            self.assertEqual(left, sorted(names[1:]))
+        else:  # not attempted on Windows
+            self.assertEqual((removed, left), (0, sorted(names)))
 
 
 if __name__ == "__main__":
