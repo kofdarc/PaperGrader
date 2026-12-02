@@ -1,0 +1,935 @@
+{
+  "date": "2026-12-02",
+  "command": "python scripts/reliability_check.py",
+  "synthetic_inputs": true,
+  "environment": {
+    "python": "3.12.15",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "packages": {
+      "fastapi": "0.165.0",
+      "starlette": "1.10.0",
+      "pydantic": "2.14.4",
+      "uvicorn": "0.54.0",
+      "python-multipart": "0.0.34",
+      "httpx": "0.29.0",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "pypdf": "7.1.1",
+      "pymupdf": "2.2"
+    },
+    "torch_installed": false,
+    "git_head": "46f07fa0ae1b55b8b49135b78e11141ac9b3c484",
+    "working_tree_had_uncommitted_changes": true,
+    "uncommitted_paths": [
+      "EADME.md",
+      "baselines.py",
+      "docs/model_alternatives.md",
+      "scripts/make_sample.py",
+      "docs/expected/",
+      "notebooks/PaperGrader_coursework.ipynb",
+      "notebooks/copy_2026_papers_to_drive.ipynb",
+      "scripts/backfill_position_papers_to_drive.py",
+      "scripts/build_coursework_notebook.py",
+      "scripts/check_sample.py",
+      "scripts/reliability_check.py",
+      "scripts/synthetic_docs.py",
+      "scripts/verify_results.py",
+      "slm_features.py",
+      "test_check_sample.py",
+      "test_slm_features.py",
+      "test_verify_results.py"
+    ]
+  },
+  "seconds": 24.4,
+  "passed": 41,
+  "failed": [
+    "difficult-pdf-without-text-layer",
+    "failure-ridge-model-missing",
+    "failure-ridge-model-corrupt"
+  ],
+  "changes": [],
+  "cases": [
+    {
+      "id": "ordinary-2025/glacier-orchard-committee",
+      "group": "ordinary",
+      "sent": "the 10 Word papers of sample/2025/glacier-orchard-committee to /rank, and the same folder to grade.py --ridge",
+      "expected": "200; 10 ranked; not_graded empty; ranks are a permutation of 1..10; every rank equals grade.py's on the same folder; ranked_by 'M1 ridge'",
+      "observed": {
+        "status": 200,
+        "ranked": 10,
+        "not_graded": [],
+        "ranks": {
+          "free-state-of-brelloria": 1,
+          "republic-of-marisolde": 2,
+          "kingdom-of-sundmere": 3,
+          "united-provinces-of-ombrecht": 4,
+          "united-provinces-of-larrowind": 5,
+          "federation-of-quenmark": 6,
+          "commonwealth-of-geminor": 7,
+          "commonwealth-of-kestovia": 8,
+          "grand-duchy-of-pirnholt": 9,
+          "united-provinces-of-corvanne": 10
+        },
+        "cli_exit": 0,
+        "cli_ranks_equal": true,
+        "ranked_by": "M1 ridge",
+        "padding_check": "Padding check ran on 10 papers (rules, review budget 10%); 8 flagged.",
+        "client_seconds": 0.294
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.98
+    },
+    {
+      "id": "ordinary-2025/nine-seas-assembly",
+      "group": "ordinary",
+      "sent": "the 10 Word papers of sample/2025/nine-seas-assembly to /rank, and the same folder to grade.py --ridge",
+      "expected": "200; 10 ranked; not_graded empty; ranks are a permutation of 1..10; every rank equals grade.py's on the same folder; ranked_by 'M1 ridge'",
+      "observed": {
+        "status": 200,
+        "ranked": 10,
+        "not_graded": [],
+        "ranks": {
+          "united-provinces-of-ombrecht": 1,
+          "commonwealth-of-quenmark": 2,
+          "united-provinces-of-ashfeld": 3,
+          "grand-duchy-of-valdessa": 4,
+          "federation-of-elbrenia": 5,
+          "free-state-of-pirnholt": 6,
+          "commonwealth-of-marisolde": 7,
+          "united-provinces-of-geminor": 8,
+          "united-provinces-of-sundmere": 9,
+          "kingdom-of-drusmark": 10
+        },
+        "cli_exit": 0,
+        "cli_ranks_equal": true,
+        "ranked_by": "M1 ridge",
+        "padding_check": "Padding check ran on 10 papers (rules, review budget 10%); 9 flagged.",
+        "client_seconds": 0.034
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.66
+    },
+    {
+      "id": "ordinary-2025/sky-lantern-council",
+      "group": "ordinary",
+      "sent": "the 10 Word papers of sample/2025/sky-lantern-council to /rank, and the same folder to grade.py --ridge",
+      "expected": "200; 10 ranked; not_graded empty; ranks are a permutation of 1..10; every rank equals grade.py's on the same folder; ranked_by 'M1 ridge'",
+      "observed": {
+        "status": 200,
+        "ranked": 10,
+        "not_graded": [],
+        "ranks": {
+          "kingdom-of-tavaro": 1,
+          "federation-of-elbrenia": 2,
+          "united-provinces-of-drusmark": 3,
+          "grand-duchy-of-corvanne": 4,
+          "united-provinces-of-northland": 5,
+          "republic-of-sundmere": 6,
+          "kingdom-of-larrowind": 7,
+          "grand-duchy-of-geminor": 8,
+          "republic-of-ombrecht": 9,
+          "republic-of-brelloria": 10
+        },
+        "cli_exit": 0,
+        "cli_ranks_equal": true,
+        "ranked_by": "M1 ridge",
+        "padding_check": "Padding check ran on 10 papers (rules, review budget 10%); 7 flagged.",
+        "client_seconds": 0.03
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.62
+    },
+    {
+      "id": "ordinary-2026/glacier-orchard-committee",
+      "group": "ordinary",
+      "sent": "the 10 Word papers of sample/2026/glacier-orchard-committee to /rank, and the same folder to grade.py --ridge",
+      "expected": "200; 10 ranked; not_graded empty; ranks are a permutation of 1..10; every rank equals grade.py's on the same folder; ranked_by 'M1 ridge'",
+      "observed": {
+        "status": 200,
+        "ranked": 10,
+        "not_graded": [],
+        "ranks": {
+          "free-state-of-corvanne": 1,
+          "united-provinces-of-quenmark": 2,
+          "kingdom-of-kestovia": 3,
+          "united-provinces-of-northland": 4,
+          "free-state-of-marisolde": 5,
+          "federation-of-elbrenia": 6,
+          "united-provinces-of-drusmark": 7,
+          "republic-of-larrowind": 8,
+          "grand-duchy-of-ashfeld": 9,
+          "commonwealth-of-sundmere": 10
+        },
+        "cli_exit": 0,
+        "cli_ranks_equal": true,
+        "ranked_by": "M1 ridge",
+        "padding_check": "Padding check ran on 10 papers (rules, review budget 10%); 5 flagged.",
+        "client_seconds": 0.033
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.65
+    },
+    {
+      "id": "ordinary-2026/nine-seas-assembly",
+      "group": "ordinary",
+      "sent": "the 10 Word papers of sample/2026/nine-seas-assembly to /rank, and the same folder to grade.py --ridge",
+      "expected": "200; 10 ranked; not_graded empty; ranks are a permutation of 1..10; every rank equals grade.py's on the same folder; ranked_by 'M1 ridge'",
+      "observed": {
+        "status": 200,
+        "ranked": 10,
+        "not_graded": [],
+        "ranks": {
+          "republic-of-northland": 1,
+          "federation-of-tavaro": 2,
+          "free-state-of-ombrecht": 3,
+          "grand-duchy-of-ashfeld": 4,
+          "kingdom-of-marisolde": 5,
+          "commonwealth-of-quenmark": 6,
+          "united-provinces-of-elbrenia": 7,
+          "united-provinces-of-valdessa": 8,
+          "federation-of-sundmere": 9,
+          "kingdom-of-brelloria": 10
+        },
+        "cli_exit": 0,
+        "cli_ranks_equal": true,
+        "ranked_by": "M1 ridge",
+        "padding_check": "Padding check ran on 10 papers (rules, review budget 10%); 8 flagged.",
+        "client_seconds": 0.032
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.65
+    },
+    {
+      "id": "ordinary-2026/sky-lantern-council",
+      "group": "ordinary",
+      "sent": "the 10 Word papers of sample/2026/sky-lantern-council to /rank, and the same folder to grade.py --ridge",
+      "expected": "200; 10 ranked; not_graded empty; ranks are a permutation of 1..10; every rank equals grade.py's on the same folder; ranked_by 'M1 ridge'",
+      "observed": {
+        "status": 200,
+        "ranked": 10,
+        "not_graded": [],
+        "ranks": {
+          "commonwealth-of-valdessa": 1,
+          "kingdom-of-geminor": 2,
+          "grand-duchy-of-tavaro": 3,
+          "federation-of-northland": 4,
+          "grand-duchy-of-elbrenia": 5,
+          "kingdom-of-sundmere": 6,
+          "republic-of-ashfeld": 7,
+          "kingdom-of-pirnholt": 8,
+          "united-provinces-of-marisolde": 9,
+          "federation-of-brelloria": 10
+        },
+        "cli_exit": 0,
+        "cli_ranks_equal": true,
+        "ranked_by": "M1 ridge",
+        "padding_check": "Padding check ran on 10 papers (rules, review budget 10%); 9 flagged.",
+        "client_seconds": 0.029
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.74
+    },
+    {
+      "id": "difficult-damaged-docx",
+      "group": "difficult",
+      "sent": "the 10 base papers plus damaged-paper.docx (a truncated zip)",
+      "expected": "200; the 10 good papers ranked exactly as without it; damaged-paper in not_graded with a reason saying the Word file is damaged and asking for a resubmission",
+      "observed": {
+        "status": 200,
+        "ranks": {
+          "republic-of-northland": 1,
+          "federation-of-tavaro": 2,
+          "free-state-of-ombrecht": 3,
+          "grand-duchy-of-ashfeld": 4,
+          "kingdom-of-marisolde": 5,
+          "commonwealth-of-quenmark": 6,
+          "united-provinces-of-elbrenia": 7,
+          "united-provinces-of-valdessa": 8,
+          "federation-of-sundmere": 9,
+          "kingdom-of-brelloria": 10
+        },
+        "not_graded": [
+          {
+            "paper": "damaged-paper",
+            "files": "word",
+            "reason": "No file could be read: The Word file is damaged and cannot be opened (BadZipFile). Ask the delegate to resubmit the paper."
+          }
+        ]
+      },
+      "passed": true,
+      "effect_on_user": "Ask the delegate for a resubmission. The other 10 are ranked as if it were absent.",
+      "check_seconds": 0.03
+    },
+    {
+      "id": "difficult-word-damaged-pdf-fine",
+      "group": "difficult",
+      "sent": "the base committee with one paper's .docx replaced by a truncated zip and a text PDF of the same paper added under the same name",
+      "expected": "200; 10 ranked; that paper is graded from the PDF (files 'pdf+word'), its first review line says the Word file is damaged and it was graded from the PDF only; not_graded empty",
+      "observed": {
+        "status": 200,
+        "paper": "kingdom-of-marisolde",
+        "rank_before": 5,
+        "rank_after": 5,
+        "files": "pdf+word",
+        "review": [
+          "The Word file is damaged and cannot be opened (BadZipFile); graded from the PDF file only. Ask the delegate to resubmit it.",
+          "A section boundary falls inside a paragraph"
+        ],
+        "not_graded": []
+      },
+      "passed": true,
+      "effect_on_user": "Ask the delegate for a resubmission. The paper is ranked from its PDF meanwhile; the review line says so.",
+      "check_seconds": 0.17
+    },
+    {
+      "id": "difficult-near-empty-paper",
+      "group": "difficult",
+      "sent": "the 10 base papers plus a paper with a header and a five-word body",
+      "expected": "200; the near-empty paper is either in not_graded with a reason, or ranked last with at least one review line",
+      "observed": {
+        "status": 200,
+        "rank": 11,
+        "of": 11,
+        "words": 131,
+        "review": [
+          "The paper could not be split automatically",
+          "A body section is empty"
+        ],
+        "flags": [],
+        "not_graded": [],
+        "others_keep_their_order": true
+      },
+      "passed": true,
+      "effect_on_user": "Read this paper by hand. It is ranked last with review lines saying its sections are empty.",
+      "check_seconds": 0.04
+    },
+    {
+      "id": "difficult-zero-byte-file",
+      "group": "difficult",
+      "sent": "the 10 base papers plus a 0-byte blank-paper.docx",
+      "expected": "400 naming the empty file (documented refusal: the whole upload is refused)",
+      "observed": {
+        "status": 400,
+        "detail": "blank-paper.docx is empty."
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.01
+    },
+    {
+      "id": "difficult-same-paper-twice",
+      "group": "difficult",
+      "sent": "the 10 base papers plus the rank-3 paper again under the name copy-of-<name>.docx",
+      "expected": "200; 11 ranked; the two copies have the same deviation and the same rank (the tool makes no duplicate check, so no flag is expected; whether one appears is recorded)",
+      "observed": {
+        "status": 200,
+        "ranked": 11,
+        "original": {
+          "rank": 3,
+          "deviation": 14.786,
+          "flags": [
+            "Possible padding (check by hand; the rank is not changed): sentences repeat almost word for word."
+          ]
+        },
+        "copy": {
+          "rank": 3,
+          "deviation": 14.786,
+          "flags": [
+            "Possible padding (check by hand; the rank is not changed): sentences repeat almost word for word."
+          ]
+        },
+        "any_flag_mentions_a_copy": false
+      },
+      "passed": true,
+      "effect_on_user": "Notice the copy by hand: the two get the same rank and nothing says they are the same file.",
+      "check_seconds": 0.04
+    },
+    {
+      "id": "difficult-padded-paper",
+      "group": "difficult",
+      "sent": "the base committee with the rank-6 paper's resolutions padded by three generic filler sentences repeated 8 times",
+      "expected": "200; the padded paper carries a 'Possible padding' flag; its rank before and after is recorded (the guard flags, it does not undo a rank change)",
+      "observed": {
+        "status": 200,
+        "paper": "commonwealth-of-quenmark",
+        "words_added": 448,
+        "rank_before": 6,
+        "rank_after": 4,
+        "words_after": 821,
+        "flags": [
+          "Possible padding (check by hand; the rank is not changed): sentences repeat almost word for word; the body is far longer than the committee's other papers; the resolutions take a much larger share of the paper than in the committee's other papers; many sentences are generic, made mostly of common words."
+        ],
+        "padding_check": "Padding check ran on 10 papers (rules, review budget 10%); 8 flagged."
+      },
+      "passed": true,
+      "effect_on_user": "Read this paper by hand. The flag says the paper may be padded; its rank is not undone, so the chair judges whether the rank is deserved.",
+      "check_seconds": 0.04
+    },
+    {
+      "id": "difficult-four-papers",
+      "group": "difficult",
+      "sent": "4 of the base papers",
+      "expected": "200; ranks 1..4; padding_check says it was skipped because it needs at least 5 papers",
+      "observed": {
+        "status": 200,
+        "ranks": {
+          "federation-of-tavaro": 1,
+          "free-state-of-ombrecht": 2,
+          "commonwealth-of-quenmark": 3,
+          "federation-of-sundmere": 4
+        },
+        "padding_check": "Padding check skipped: it needs at least 5 papers in the committee, and 4 were graded."
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete. The answer says the padding check did not run.",
+      "check_seconds": 0.02
+    },
+    {
+      "id": "difficult-two-papers",
+      "group": "difficult",
+      "sent": "2 of the base papers",
+      "expected": "200; ranks 1 and 2; padding_check says it was skipped",
+      "observed": {
+        "status": 200,
+        "ranks": {
+          "commonwealth-of-quenmark": 1,
+          "federation-of-sundmere": 2
+        },
+        "padding_check": "Padding check skipped: it needs at least 5 papers in the committee, and 2 were graded."
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete. The answer says the padding check did not run.",
+      "check_seconds": 0.01
+    },
+    {
+      "id": "difficult-non-ascii-and-spaced-names",
+      "group": "difficult",
+      "sent": "the base committee with three files renamed to 'République de Côte d’Ivoire.docx', 'São Tomé e Príncipe.docx' and 'Kingdom of Brelloria (final v2) copy.docx'; API and CLI",
+      "expected": "200 and CLI exit 0; the names come back unchanged (compared after Unicode NFC normalisation) with the same ranks as under the original names",
+      "observed": {
+        "status": 200,
+        "ranks": {
+          "République de Côte d’Ivoire": 1,
+          "federation-of-tavaro": 2,
+          "free-state-of-ombrecht": 3,
+          "São Tomé e Príncipe": 4,
+          "kingdom-of-marisolde": 5,
+          "commonwealth-of-quenmark": 6,
+          "united-provinces-of-elbrenia": 7,
+          "united-provinces-of-valdessa": 8,
+          "federation-of-sundmere": 9,
+          "Kingdom of Brelloria (final v2) copy": 10
+        },
+        "same_ranks_as_original_names": true,
+        "cli_exit": 0,
+        "cli_same": true,
+        "cli_stderr": ""
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.7
+    },
+    {
+      "id": "difficult-pdf-without-text-layer",
+      "group": "difficult",
+      "sent": "the 10 base papers plus scanned-paper.pdf, a PDF of shapes with no text layer",
+      "expected": "200; the 10 good papers ranked; the scan is either in not_graded with a reason, or ranked with a review line saying its text could not be read (no text layer, scan or OCR)",
+      "observed": {
+        "status": 200,
+        "ranked_others": 10,
+        "scanned_rank": 11,
+        "scanned_words": 0,
+        "scanned_review": [
+          "No sources were found",
+          "The paper could not be split automatically",
+          "A body section is empty"
+        ],
+        "not_graded": []
+      },
+      "passed": false,
+      "effect_on_user": "The scan is ranked as an ordinary paper with 0 words; nothing tells the chair it is a scan.",
+      "check_seconds": 0.04
+    },
+    {
+      "id": "refusal-one-paper",
+      "group": "refusal",
+      "sent": "one Word paper",
+      "expected": "422 with a reason asking for the whole committee",
+      "observed": {
+        "status": 422,
+        "detail": "Supply a whole committee: the model ranks papers within their committee."
+      },
+      "passed": true,
+      "effect_on_user": "Send the whole committee; nothing was ranked.",
+      "check_seconds": 0.0
+    },
+    {
+      "id": "refusal-txt-file",
+      "group": "refusal",
+      "sent": "the 10 base papers plus notes.txt",
+      "expected": "415 saying only .docx and .pdf are accepted",
+      "observed": {
+        "status": 415,
+        "detail": "Only .docx and .pdf papers are accepted: notes.txt"
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.01
+    },
+    {
+      "id": "refusal-doc-file",
+      "group": "refusal",
+      "sent": "the 10 base papers plus old-paper.doc",
+      "expected": "415 asking to resave it as .docx",
+      "observed": {
+        "status": 415,
+        "detail": "old-paper.doc is a legacy .doc file; resave it as .docx in Word and send it again."
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.01
+    },
+    {
+      "id": "refusal-file-over-20mb",
+      "group": "refusal",
+      "sent": "the 10 base papers plus a 21 MB huge-paper.pdf",
+      "expected": "413 saying the file is larger than 20 MB",
+      "observed": {
+        "status": 413,
+        "detail": "huge-paper.pdf is larger than 20 MB."
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.15
+    },
+    {
+      "id": "refusal-no-files",
+      "group": "refusal",
+      "sent": "POST /rank with no body",
+      "expected": "422 naming the missing field 'files'",
+      "observed": {
+        "status": 422,
+        "detail": [
+          {
+            "type": "missing",
+            "loc": [
+              "body",
+              "files"
+            ],
+            "msg": "Field required",
+            "input": null
+          }
+        ]
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.01
+    },
+    {
+      "id": "refusal-same-name-twice",
+      "group": "refusal",
+      "sent": "the 10 base papers with one of them sent a second time",
+      "expected": "400 saying the file was sent twice",
+      "observed": {
+        "status": 400,
+        "detail": "commonwealth-of-quenmark.docx was sent twice."
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.01
+    },
+    {
+      "id": "refusal-too-many-files",
+      "group": "refusal",
+      "sent": "401 tiny .docx files",
+      "expected": "413 saying at most 400 files are accepted",
+      "observed": {
+        "status": 413,
+        "detail": "At most 400 files per request."
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.03
+    },
+    {
+      "id": "refusal-path-in-file-name",
+      "group": "refusal",
+      "sent": "the base committee with one file sent under the name '../../escaped-paper.docx'",
+      "expected": "200; the folder part is dropped (ranked as 'escaped-paper'); no file is written outside the request's temporary folder (none named escaped-paper.docx anywhere under the work folder afterwards)",
+      "observed": {
+        "status": 200,
+        "ranked_names": [
+          "escaped-paper",
+          "federation-of-sundmere",
+          "federation-of-tavaro",
+          "free-state-of-ombrecht",
+          "grand-duchy-of-ashfeld",
+          "kingdom-of-brelloria",
+          "kingdom-of-marisolde",
+          "republic-of-northland",
+          "united-provinces-of-elbrenia",
+          "united-provinces-of-valdessa"
+        ],
+        "escaped_files_found": []
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.03
+    },
+    {
+      "id": "failure-malformed-multipart",
+      "group": "failure",
+      "sent": "POST /rank declared multipart/form-data with a boundary, body 'this is not multipart'",
+      "expected": "a 400 or 422 with a message (not a 500); the next ordinary request is answered identically",
+      "observed": {
+        "response_line": "HTTP/1.1 400 Bad Request",
+        "body": "{\"detail\":\"Invalid multipart data.\"}",
+        "next_request_status": 200,
+        "next_answer_identical": true
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.03
+    },
+    {
+      "id": "failure-multipart-without-boundary",
+      "group": "failure",
+      "sent": "POST /rank declared multipart/form-data with no boundary",
+      "expected": "a 400 or 422 (not a 500); the next ordinary request is answered identically",
+      "observed": {
+        "response_line": "HTTP/1.1 400 Bad Request",
+        "body": "{\"detail\":\"Missing boundary in multipart.\"}",
+        "next_request_status": 200,
+        "next_answer_identical": true
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.03
+    },
+    {
+      "id": "failure-json-body",
+      "group": "failure",
+      "sent": "POST /rank with a JSON body {\"files\": []}",
+      "expected": "422 (not a 500); the next ordinary request is answered identically",
+      "observed": {
+        "response_line": "HTTP/1.1 422 Unprocessable Entity",
+        "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"files\"],\"msg\":\"Field required\",\"input\":null}]}",
+        "next_request_status": 200,
+        "next_answer_identical": true
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.03
+    },
+    {
+      "id": "failure-declared-300mb-plus",
+      "group": "failure",
+      "sent": "POST /rank declaring Content-Length 400000000 and sending only a few bytes",
+      "expected": "413 at once, from the size limit, without waiting for the body; the next request is answered identically",
+      "observed": {
+        "response_line": "HTTP/1.1 413 Request Entity Too Large",
+        "body": "{\"detail\":\"The upload is larger than 300 MB.\"}",
+        "next_request_status": 200,
+        "next_answer_identical": true
+      },
+      "passed": true,
+      "effect_on_user": "Fix the upload as the message says and send it again; nothing was ranked.",
+      "check_seconds": 0.03
+    },
+    {
+      "id": "failure-client-disconnects-mid-upload",
+      "group": "failure",
+      "sent": "a raw request declaring the base committee's full size, cut off after a third of the body",
+      "expected": "the server carries on: the next request is answered identically, no upload folder is left, no traceback in the server log",
+      "observed": {
+        "next_request_status": 200,
+        "next_answer_identical": true,
+        "leftover_upload_folders": [],
+        "traceback_in_server_log": false
+      },
+      "passed": true,
+      "effect_on_user": "Nothing: the client that hung up gets no answer; other requests are unaffected.",
+      "check_seconds": 2.57
+    },
+    {
+      "id": "failure-client-disconnects-before-answer",
+      "group": "failure",
+      "sent": "the full base committee sent on a raw socket that is closed before the answer",
+      "expected": "the server carries on: the next request is answered identically, no upload folder is left, no traceback in the server log",
+      "observed": {
+        "next_request_status": 200,
+        "next_answer_identical": true,
+        "leftover_upload_folders": [],
+        "traceback_in_server_log": false
+      },
+      "passed": true,
+      "effect_on_user": "Nothing: the client that hung up gets no answer; other requests are unaffected.",
+      "check_seconds": 2.57
+    },
+    {
+      "id": "repeated-no-leftovers-main-server",
+      "group": "repeated",
+      "sent": "after every case above on the main server (successes, refusals, malformed requests, disconnects)",
+      "expected": "no upload folder left in the server's temporary directory and no traceback in its log",
+      "observed": {
+        "leftover_upload_folders": [],
+        "traceback_in_server_log": false,
+        "error_lines_in_server_log": []
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.0
+    },
+    {
+      "id": "repeated-same-committee-25-times",
+      "group": "repeated",
+      "sent": "the base committee 25 times to one server process",
+      "expected": "25 x 200 and one distinct answer (JSON compared without 'seconds'), equal to the main server's answer",
+      "observed": {
+        "requests": 25,
+        "statuses": [
+          200
+        ],
+        "distinct_answers": 1,
+        "identical_to_the_main_server": true,
+        "client_seconds_median": 0.03,
+        "client_seconds_max": 0.151,
+        "client_seconds_first": 0.151
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.89
+    },
+    {
+      "id": "repeated-six-committees-interleaved",
+      "group": "repeated",
+      "sent": "all six committees in turn, 4 rounds (24 requests), to the same server",
+      "expected": "every answer equal to that committee's ordinary answer from the main server (without 'seconds')",
+      "observed": {
+        "requests": 24,
+        "mismatches": [],
+        "client_seconds_median": 0.029,
+        "client_seconds_max": 0.045
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.74
+    },
+    {
+      "id": "repeated-12-concurrent-requests",
+      "group": "repeated",
+      "sent": "12 requests at once (the six committees twice) from 12 client threads",
+      "expected": "12 x 200, each equal to that committee's ordinary answer",
+      "observed": {
+        "requests": 12,
+        "identical": 12,
+        "wall_seconds": 0.326
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.33
+    },
+    {
+      "id": "repeated-memory-and-leftovers",
+      "group": "repeated",
+      "sent": "the repeat server after its 61 requests (resident memory by ps -o rss)",
+      "expected": "resident memory grows by at most 50 MB between the first request and the last; no upload folder left",
+      "observed": {
+        "after_start_kb": 126272,
+        "after_first_request_kb": 149936,
+        "after_all_kb": 153024,
+        "growth_after_first_request_kb": 3088,
+        "leftover_upload_folders": []
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 0.0
+    },
+    {
+      "id": "failure-encoder-weights-absent",
+      "group": "failure",
+      "sent": "a server started without PAPERGRADER_RIDGE_ONLY on this machine, which has no encoder weights; /health then the base committee",
+      "expected": "/health and /rank: ranked_by 'M1 ridge' and fallback_reason saying there is no encoder weights folder; ranks equal the ridge-only ranks",
+      "observed": {
+        "default_weights_folder_exists": false,
+        "health_ranked_by": "M1 ridge",
+        "health_fallback_reason": "there is no encoder weights folder at artifacts/finetune/final",
+        "rank_status": 200,
+        "rank_ranked_by": "M1 ridge",
+        "rank_fallback_reason": "there is no encoder weights folder at artifacts/finetune/final",
+        "ranks_equal_ridge_only": true
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do; the ranking came from the fallback model (the ridge), and the answer says so.",
+      "check_seconds": 0.99
+    },
+    {
+      "id": "failure-wrong-encoder-weights",
+      "group": "failure",
+      "sent": "PAPERGRADER_ENCODER (server) and --encoder (CLI) pointing at a folder holding a dummy model.safetensors and an empty config.json",
+      "expected": "the ridge ranks (ranked_by 'M1 ridge'), fallback_reason is given (which check fails first is recorded as observed), ranks equal the ridge-only ranks; the CLI's first line says why the encoder was not used",
+      "observed": {
+        "torch_installed": false,
+        "health_ranked_by": "M1 ridge",
+        "health_fallback_reason": "torch, transformers, sentencepiece are not installed",
+        "rank_status": 200,
+        "rank_fallback_reason": "torch, transformers, sentencepiece are not installed",
+        "ranks_equal_ridge_only": true,
+        "cli_exit": 0,
+        "cli_first_line": "10 papers ranked within the committee by M1, the ridge on 15 surface features; the fine-tuned encoder was not used because torch, transformers, sentencepiece are not installed. The model ranks papers; it predicts no grade.",
+        "cli_ranks_equal_ridge_only": true
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do; the ranking came from the fallback model (the ridge), and the answer says so.",
+      "check_seconds": 1.67
+    },
+    {
+      "id": "failure-ridge-model-missing",
+      "group": "failure",
+      "sent": "PAPERGRADER_MODEL (server) and --model (CLI) pointing at a model file that does not exist",
+      "expected": "the server does not start (exits non-zero, never answers) and the CLI exits non-zero; both print a plain message naming the file, with no Python traceback",
+      "observed": {
+        "server_answered": false,
+        "server_exit_code": 1,
+        "server_output_tail": [
+          "    return io.open(self, mode, buffering, encoding, errors, newline)",
+          "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/rt/f07bj0v939bf9ppm1hcw32gr0000gn/T/papergrader-reliability-qh0efvsp/model-missing.json'"
+        ],
+        "server_output_names_the_file": true,
+        "server_traceback": true,
+        "cli_exit": 1,
+        "cli_stderr_tail": [
+          "    return io.open(self, mode, buffering, encoding, errors, newline)",
+          "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/rt/f07bj0v939bf9ppm1hcw32gr0000gn/T/papergrader-reliability-qh0efvsp/model-missing.json'"
+        ],
+        "cli_names_the_file": true,
+        "cli_traceback": true
+      },
+      "passed": false,
+      "effect_on_user": "The operator sees a Python traceback instead of a plain message.",
+      "check_seconds": 1.04
+    },
+    {
+      "id": "failure-ridge-model-corrupt",
+      "group": "failure",
+      "sent": "PAPERGRADER_MODEL (server) and --model (CLI) pointing at a truncated JSON model file",
+      "expected": "the server does not start and the CLI exits non-zero; both print a plain message naming the file, with no Python traceback",
+      "observed": {
+        "server_answered": false,
+        "server_exit_code": 1,
+        "server_output_tail": [
+          "    obj, end = self.scan_once(s, idx)",
+          "               ^^^^^^^^^^^^^^^^^^^^^^",
+          "json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 66 (char 65)"
+        ],
+        "server_output_names_the_file": false,
+        "server_traceback": true,
+        "cli_exit": 1,
+        "cli_stderr_tail": [
+          "    obj, end = self.scan_once(s, idx)",
+          "               ^^^^^^^^^^^^^^^^^^^^^^",
+          "json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 66 (char 65)"
+        ],
+        "cli_names_the_file": false,
+        "cli_traceback": true
+      },
+      "passed": false,
+      "effect_on_user": "The operator sees a Python traceback instead of a plain message.",
+      "check_seconds": 1.05
+    },
+    {
+      "id": "failure-server-killed-and-restarted",
+      "group": "failure",
+      "sent": "SIGKILL to the server while it handles a request, then a restart on the same port and temporary directory, then the base committee",
+      "expected": "the restarted server answers 200 with the same answer as before the kill; no uploaded file remains on disk after the restart (the privacy note says nothing is stored)",
+      "observed": {
+        "status_before": 200,
+        "restarted_on_same_port": true,
+        "status_after": 200,
+        "identical_answer": true,
+        "upload_folders_after_kill": [],
+        "upload_folders_after_restart_and_a_request": []
+      },
+      "passed": true,
+      "effect_on_user": "Resend the committee that was being ranked when the server died; the restarted server answers as before.",
+      "check_seconds": 2.1
+    },
+    {
+      "id": "failure-server-stopped-gracefully",
+      "group": "failure",
+      "sent": "SIGTERM (a normal stop) to the server while it handles a request",
+      "expected": "the request in flight is finished (200) before the server stops; no upload folder left",
+      "observed": {
+        "in_flight_status": 200,
+        "server_exit_code": -15,
+        "upload_folders_left": []
+      },
+      "passed": true,
+      "effect_on_user": "Nothing to do: the ranking is complete.",
+      "check_seconds": 1.16
+    },
+    {
+      "id": "cli-one-paper",
+      "group": "refusal",
+      "sent": "grade.py on a folder holding one paper",
+      "expected": "exits non-zero with the 'whole committee' message and no traceback",
+      "observed": {
+        "exit_code": 1,
+        "stdout_head": [],
+        "stderr_tail": [
+          "Supply a whole committee: the model ranks papers within their committee."
+        ],
+        "traceback": false
+      },
+      "passed": true,
+      "effect_on_user": "Send the whole committee; nothing was ranked.",
+      "check_seconds": 0.43
+    },
+    {
+      "id": "cli-damaged-docx",
+      "group": "difficult",
+      "sent": "grade.py on the base committee plus damaged-paper.docx",
+      "expected": "exit 0; '10 papers ranked' and a 'Not graded' section naming the damaged Word file",
+      "observed": {
+        "exit_code": 0,
+        "stdout_head": [
+          "10 papers ranked within the committee by M1, the ridge on 15 surface features; the fine-tuned encoder was not used because the ridge was asked for (--ridge or PAPERGRADER_RIDGE_ONLY). The model ranks papers; it predicts no grade. 1 could not be graded and are listed at the end without a rank."
+        ],
+        "stderr_tail": [],
+        "traceback": false
+      },
+      "passed": true,
+      "effect_on_user": "Ask the delegate for a resubmission.",
+      "check_seconds": 0.56
+    },
+    {
+      "id": "cli-missing-folder",
+      "group": "refusal",
+      "sent": "grade.py on a folder that does not exist",
+      "expected": "exits non-zero with a message and no traceback",
+      "observed": {
+        "exit_code": 1,
+        "stdout_head": [],
+        "stderr_tail": [
+          "Not a .docx or .pdf file: /var/folders/rt/f07bj0v939bf9ppm1hcw32gr0000gn/T/papergrader-reliability-qh0efvsp/no-such-folder"
+        ],
+        "traceback": false
+      },
+      "passed": true,
+      "effect_on_user": "Check the folder path; nothing was ranked.",
+      "check_seconds": 0.41
+    }
+  ]
+}

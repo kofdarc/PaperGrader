@@ -105,6 +105,10 @@ READ_ERRORS = {
              ((ParseError, ValueError), "has damaged or missing text")],
     "pdf": [(PyPdfError, "is damaged or is not a real PDF")],
 }
+# A file that opens but yields no words (found by scripts/reliability_check.py: a scanned PDF was ranked last
+# as a 0-word paper, with no line saying it was a scan).
+NO_TEXT = dict(word="The Word file contains no readable text",
+               pdf="The PDF file contains no readable text (probably a scan without a text layer)")
 KNOWN_READ_ERRORS = {kind: tuple(t for types, _ in pairs for t in (types if isinstance(types, tuple) else (types,)))
                      for kind, pairs in READ_ERRORS.items()}
 
@@ -132,11 +136,17 @@ def read_texts(files):
         if files.get(kind) is None:
             continue
         try:
-            texts[kind] = reader(files[kind])[0]
+            text = reader(files[kind])[0]
         except KNOWN_READ_ERRORS[kind] as error:
             problems[kind] = file_problem(kind, error)
+            continue
         except Exception as error:  # last resort: an unforeseen reader failure is recorded by its type
             problems[kind] = file_problem(kind, error)
+            continue
+        if words(text):
+            texts[kind] = text
+        else:  # opens but holds no text, such as a scan without a text layer: not a paper with 0 words
+            problems[kind] = NO_TEXT[kind]
     if not texts:
         raise UnreadablePaper(problems or {"none": "No Word or PDF file was supplied"})
     return texts, problems
@@ -249,8 +259,13 @@ def load_inputs(model_path, format_run_path, evaluation_path):
     The fitted penalties (artifacts/format/run.json) are not in the repository. Without them
     format_run is None: format points are left out and failed checks are still listed.
     """
-    model = json.loads(Path(model_path).read_text(encoding="utf-8"))
-    if "label_mean" not in model:
+    try:
+        model = json.loads(Path(model_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:  # a plain message, not a traceback, for a missing or damaged file
+        raise SystemExit(f"The model file {model_path} is missing or unreadable ({type(error).__name__}). Restore it "
+                         "from the repository (models/pooled_surface.json) or point --model or PAPERGRADER_MODEL at "
+                         "a valid model file.") from None
+    if not isinstance(model, dict) or "label_mean" not in model:
         raise SystemExit("The saved model has no conference distribution; rerun: python final_model.py train")
     format_run = json.loads(Path(format_run_path).read_text(encoding="utf-8")) \
         if format_run_path and Path(format_run_path).is_file() else None

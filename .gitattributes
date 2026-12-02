@@ -1,0 +1,5 @@
+# Keep these files byte-identical on every platform (Windows, macOS, Linux, the Docker image):
+# the ridge model's SHA-256 (GET /health, docs/decision_case.md) and the expected sample output
+# (scripts/check_sample.py, scripts/docker_smoke.py) depend on LF line endings.
+models/*.json text eol=lf
+docs/expected/*.csv text eol=lf
