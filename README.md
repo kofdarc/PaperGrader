@@ -8,9 +8,73 @@ Trained on 1,231 graded position papers from two conference years (2025 and 2026
 The grading tool and its API run locally and send nothing out. Earlier research checks did send
 paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
-[How it works](#how-it-works) · [Results](#results) · [Recommendation](docs/decision_case.md) · [When not to use it](#when-not-to-use-it) · [Quick start](#quick-start) · [API](#the-api) · [Try it without the private data](#try-it-without-the-private-data) · [Technical guide](docs/TECHNICAL.md)
+[How it works](#how-it-works) · [Results](#results) · [Recommendation](docs/decision_case.md) · [Responsible ML](#responsible-ml) · [When not to use it](#when-not-to-use-it) · [Quick start](#quick-start) · [API](#the-api) · [Try it without the private data](#try-it-without-the-private-data) · [Technical guide](docs/TECHNICAL.md)
 
 </div>
+
+## Start here
+
+**Where do I start?** The chairs of a Model UN committee grade every position paper by hand and often
+disagree; PaperGrader orders one committee's papers as a second opinion, so they know which papers to
+read first and which to read again. It never sets a grade. One command, after the light install below:
+`python scripts/check_sample.py`.
+
+```bash
+python -m pip install --no-deps -r requirements-api.txt   # Python 3.12; no PyTorch needed
+python -m pip install httpx==0.29.0
+```
+
+**What should I try?** The synthetic committee `sample/2026/nine-seas-assembly` (ten papers).
+`python scripts/check_sample.py` ranks it with the ridge through `grade.py` and through the API,
+compares both with the expected result in [`docs/expected/`](docs/expected/README.md), prints the
+tool's ranks beside the baseline's (rank by length, B0) and ends with `MATCH`. **The sample is
+invented**: it shows that the code runs, not how well the model ranks real papers. The padding flag
+fires on eight of its ten papers, because the generator reuses template sentences.
+
+**What should I check next?**
+
+- **A difficult case:** `python scripts/reliability_check.py` runs 44 cases through the real server
+  and `grade.py` ([record](docs/runs/2026-12-02-reliability/reliability.md)). For example: a PDF with
+  no text layer is listed as not graded with "probably a scan without a text layer ... Ask the
+  delegate to resubmit"; a padded paper is flagged "Possible padding" but keeps the rank it gained; the
+  same paper sent twice gets the same rank twice with no warning, so the chair has to notice it.
+- **The evidence behind the strongest claim** (the tool orders an unseen committee better than paper
+  length): development M1 − B0 +0.145 [0.106, 0.192] over 31 committee-years; final test, 9
+  committee-years opened once, M3 − B0 +0.147 [0.086, 0.209], and, derived on 2 December from the
+  recorded per-committee values (not a new run of the test), M1 − B0 +0.116 [0.021, 0.199] and M4 − B0
+  +0.157 [0.064, 0.224]. Records: [`development_results.json`](docs/runs/2026-11-26-pooled-strategy/development_results.json),
+  [`final_test_results.json`](docs/runs/2026-11-26-pooled-strategy/final_test_results.json),
+  [`final_test_confirmation.json`](docs/runs/2026-11-27-finetuned-encoder/final_test_confirmation.json).
+- **A result to check yourself:** `python scripts/verify_results.py` recomputes every mean and 95%
+  interval of the study from the committed per-committee-year values, with the same bootstrap function
+  and seed, checks the split (no committee family on both sides), the model hashes and the numbers this
+  README quotes. Tolerance 0.0001 (0.00015 for paired differences), because the records store four
+  decimals; the same seed draws the same resamples, so no larger allowance is needed
+  ([docs/REPRODUCE.md](docs/REPRODUCE.md)).
+
+Rubric evidence, criterion by criterion: [docs/rubric_evidence.md](docs/rubric_evidence.md).
+
+## Reviewer's guide
+
+Where the evidence for each course rubric criterion is. Each link goes to a section of
+[docs/rubric_evidence.md](docs/rubric_evidence.md), which lists the evidence with the file and key
+it comes from, and what is not shown.
+
+| # | Criterion | Evidence | Primary record |
+| --- | --- | --- | --- |
+| 1 | User and problem | [section 1](docs/rubric_evidence.md#1-user-and-problem) | [decision case](docs/decision_case.md), sections 1 and 2 |
+| 2 | Definition of success | [section 2](docs/rubric_evidence.md#2-definition-of-success) | [below](#definition-of-success); `WORK_LOG.md`, "Rules fixed before any modelling" |
+| 3 | Current alternative | [section 3](docs/rubric_evidence.md#3-current-alternative) | [`development_results.json`](docs/runs/2026-11-26-pooled-strategy/development_results.json), [awards.md](docs/runs/2026-11-26-pooled-strategy/awards.md) |
+| 4 | ML design decision | [section 4](docs/rubric_evidence.md#4-ml-design-decision) | [Run README](docs/runs/2026-11-26-pooled-strategy/README.md), [encoder run README](docs/runs/2026-11-27-finetuned-encoder/README.md) |
+| 5 | Data and test validity | [section 5](docs/rubric_evidence.md#5-data-and-test-validity) | `WORK_LOG.md`, "Rules fixed before any modelling" and "Data after the rules" |
+| 6 | Measured user outcome | [section 6](docs/rubric_evidence.md#6-measured-user-outcome) | [`final_test_results.json`](docs/runs/2026-11-26-pooled-strategy/final_test_results.json), [`final_test_confirmation.json`](docs/runs/2026-11-27-finetuned-encoder/final_test_confirmation.json) |
+| 7 | Failure analysis | [section 7](docs/rubric_evidence.md#7-failure-analysis) | [error_analysis.md](docs/runs/2026-11-26-pooled-strategy/error_analysis.md), [padding_guard.md](docs/runs/2026-11-26-pooled-strategy/padding_guard.md) |
+| 8 | Approved constraint | [section 8](docs/rubric_evidence.md#8-approved-constraint) | [stress_timing.md](docs/runs/2026-12-02-reliability/stress_timing.md), [`timing.json`](docs/runs/2026-11-26-pooled-strategy/timing.json), [`timing_with_encoder.json`](docs/runs/2026-11-27-finetuned-encoder/timing_with_encoder.json) |
+| 9 | Responsible ML | [section 9](docs/rubric_evidence.md#9-responsible-ml) | [below](#responsible-ml) |
+| 10 | Working application | [section 10](docs/rubric_evidence.md#10-working-application) | [`docs/expected/`](docs/expected/README.md), `scripts/check_sample.py` |
+| 11 | End-to-end reliability | [section 11](docs/rubric_evidence.md#11-end-to-end-reliability) | [reliability.md](docs/runs/2026-12-02-reliability/reliability.md) |
+| 12 | Recommendation and depth | [section 12](docs/rubric_evidence.md#12-recommendation-and-depth) | [decision case](docs/decision_case.md), "Recommendation" |
+| 13 | Independent reproduction | [section 13](docs/rubric_evidence.md#13-independent-reproduction) | [docs/REPRODUCE.md](docs/REPRODUCE.md), `scripts/verify_results.py` |
 
 ---
 
@@ -18,8 +82,11 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
 At a Model UN conference, two to four chairs grade every position paper on a five-part
 rubric: **introduction, national position, international action, proposed resolutions
-and format**. That adds up to a lot of reading, and graders don't always agree. In 2026,
-one paper in ten had graders 28 or more points apart.
+and format**. That adds up to a lot of reading, and graders don't always agree. In the raw 2026
+grade export, one paper in ten had graders 28 or more points apart (`WORK_LOG.md`, 26 November 2026,
+"What was checked"); among the 602 development papers of 2026 the share is 7.5%, with a median gap of
+13 points between the highest and lowest grader
+([`eda.json`](docs/runs/2026-11-26-pooled-strategy/eda.json), `graders_2026`).
 
 PaperGrader asks a narrow, testable question:
 
@@ -29,16 +96,41 @@ PaperGrader asks a narrow, testable question:
 It never assigns an absolute grade, and it never compares papers across committees. It
 ranks papers **within one committee** and raises flags for a human to check.
 
+The evidence so far answers a narrower question: does the model order an unseen committee's papers
+well enough to tell the chairs where to look first? Replacing a grader stays the question for the
+next conference ([decision case](docs/decision_case.md), section 1).
+
+### Definition of success
+
+The tool is worth the chairs' attention only if it orders a committee better than counting words
+([decision case](docs/decision_case.md), "Condition that would change the decision"). These are the
+acceptance conditions as they were written before each run, and what the recorded results show.
+Details and dates: [rubric evidence, section 2](docs/rubric_evidence.md#2-definition-of-success).
+
+| Condition, fixed before the run | Recorded result | Met? |
+| --- | --- | --- |
+| R1: the ridge (M1) minus length (B0) has an interval entirely above zero (26 Nov) | +0.145 [0.106, 0.192], development | Yes |
+| R3: a more complex arm replaces M1 only with an interval entirely above zero (26 Nov) | M2 −0.020 [-0.061, 0.025]; M3 +0.032 [0.007, 0.059] | M2 no, M3 yes |
+| R8: award list = smallest share of the committee whose hit rate has a lower bound of at least 0.80 (26 Nov) | Top 40%: 0.94 [0.84, 1.00], development | Yes, at 40% |
+| R9: the encoder (M4) beats M1 with an interval entirely above zero and is not easier to pad (27 Nov) | +0.067 [0.021, 0.109]; mean padding gain 5.4 against 31.2 percentile points | Yes |
+| One final-test check of M4: "confirmed" if M4 − M1 is above zero, "clearly confirmed" if its interval is (28 Nov) | +0.041 [-0.012, 0.070] | Confirmed, not clearly confirmed |
+| Under 10 seconds per paper on a CPU (the proposal) | 95th percentile 0.32 s (ridge), 0.75 s (encoder) | Yes |
+| At the next conference: the frozen model minus length has an interval entirely above zero, or the tool is withdrawn | Not measured yet | Not known |
+
+R2 (pool the two years) and R4 (z-score label) were design choices, not pass/fail conditions; see
+[Results](#results). The rules R1 to R4 were committed together with their results; the work log is
+the only record that they came first.
+
 ## What it does
 
 | Feature | What it does |
 | --- | --- |
-| 🧾 **Extracts and splits papers** | Reads Word and PDF files (Word first, the PDF as a fallback), then splits each paper into the four rubric sections plus sources. A damaged file is reported, and the paper is graded from its other file. |
+| 🧾 **Extracts and splits papers** | Reads Word and PDF files (Word first, the PDF as a fallback), then splits each paper into the four rubric sections plus sources. A damaged file, or a PDF with no text layer (such as a scan), is reported, and the paper is graded from its other file or, if it has none, listed as not graded with a request to resubmit. |
 | 🗂️ **Builds one table for two years** | Joins the 2025 and 2026 grades to their files, logs a reason for every excluded paper, and sets the final test aside before any text is read (`pooled_data.py`). |
 | 📊 **Compares models fairly** | Length-only baseline, ridge on 15 surface features, and MiniLM embeddings, all scored inside unseen committee families with 95% intervals (`pooled_eval.py`). |
 | 📐 **Checks format with fixed rules** | Checks fonts, margins, spacing, header fields, section placement on page 1 and the reference list against the conference guide. |
 | 🏅 **Ranks a committee** | Ranks every paper with the fine-tuned text encoder (M4) when its weights are present, and with the ridge (M1) otherwise, and says which one ranked. Gives a likely rank range, lists failed format checks, and flags strict graders, graders who disagree, and model–dais disagreement. |
-| 🔌 **Serves the ranking as an API** | `api.py` (FastAPI) takes one committee's files and returns the ranking as JSON. A `Dockerfile` packages it. |
+| 🔌 **Serves the ranking as an API** | `api.py` (FastAPI) takes one committee's files and returns the ranking as JSON. A missing or damaged model file stops it with one plain line naming the file; upload folders left by a server killed mid-request are removed at the next start (Linux and macOS). A `Dockerfile` packages it (not built yet). |
 | 👀 **Lets people review splits** | A local web app shows the original PDF beside the extracted sections (used for the earlier 2026-only dataset). |
 | 🛡️ **Matches emblems to countries** | A local CLIP model checks that the coat of arms on a paper belongs to the country in its header (needs a reference bank that is not in the repository). |
 
@@ -93,14 +185,25 @@ its 95% interval from a bootstrap over committee families. Quote the interval wi
 | | Development (960 papers, 31 committee-years, 23 families) | Final test (271 papers, 9 committee-years, 6 families) |
 | --- | --- | --- |
 | B0, paper length only | 0.440 [0.377, 0.499] | 0.491 [0.383, 0.582] |
-| M1, ridge on 15 surface features | 0.585 [0.530, 0.636] | 0.607 [0.487, 0.704] |
+| M1, ridge on 15 surface features | 0.585 [0.530, 0.637] | 0.607 [0.487, 0.704] |
 | M2, ridge on MiniLM embeddings and features | 0.565 [0.509, 0.622] | not run |
 | M3, M1 and MiniLM averaged by rank | 0.617 [0.565, 0.668] | 0.638 [0.537, 0.727] |
 | Model minus length | M1: +0.145 [0.106, 0.192] | M3: +0.147 [0.086, 0.209] |
 | M3 minus M1 | +0.032 [0.007, 0.059] | +0.031 [0.003, 0.066] |
+| M1 minus length, derived* | (the row above) | +0.116 [0.021, 0.199] |
+| M4 (encoder) minus length, derived* | not recorded | +0.157 [0.064, 0.224] |
 
 The final test was run once, with M3 trained on all 960 development papers. The script refuses a
 second run.
+
+\* Derived on 2 December 2026 by `python scripts/verify_results.py` from the per-committee-year values
+already recorded (`final_test_results.json` for B0 and M1, `final_test_confirmation.json` for M4), with
+the same paired family bootstrap and seed as the recorded differences. No model was run and no test
+paper was read: this is a summary of the records, not a new opening of the final test. By year, M1
+minus length is +0.156 [0.037, 0.235] in 2025 and +0.066 [-0.066, 0.209] in 2026 (an interval that
+includes zero); M4 minus length is +0.180 [0.026, 0.264] in 2025 and +0.128 [0.002, 0.210] in 2026.
+No M4 minus length interval exists for development: the encoder's development record holds no
+per-committee values.
 
 **Decision rules, applied on development:**
 
@@ -127,7 +230,14 @@ the M1 row above; the refitted model has no test set of its own.
 of 0.15 s per paper, 0.32 s at the 95th percentile and 3.5 s at most, against a limit of 10 s on a CPU
 (without the emblem check). Through the API it is about 0.24 s per paper, upload included; see
 [The API](#the-api). With the encoder ranking, the median is 0.47 s, 0.75 s at the 95th percentile
-and 3.9 s at most, plus 5.9 s to load the model once (see the encoder section below).
+and 3.9 s at most, plus 5.9 s to load the model once (see the encoder section below). A stress test
+of the ridge path on synthetic papers grown far beyond real length (another machine,
+[stress_timing.md](docs/runs/2026-12-02-reliability/stress_timing.md)) found the operating limit: Word
+papers of 100,000 body words took 4.30 s per paper at the 95th percentile, and committees of up to
+400 ordinary papers 0.01 s, so the limit was never crossed on those axes; PDF papers crossed it only at
+100,000 body words (13.04 s), with 3.88 s at 50,000. Most of that time is the padding guard, which
+compares every pair of sentences. Real papers have at most 949 body words. The encoder was not
+stress-tested.
 
 **Honest limits of these results:**
 
@@ -192,11 +302,22 @@ the 9 committee-years. These committees had already been opened for the ridge, s
 pristine test.
 
 **Decision (28 November 2026, reversed the same day).** The tool first kept the ridge and recorded M4
-as the next model to confirm. The team then asked "if we can make a better one why dont we?", and the
-tool was switched. **It now ranks with M4 when its weights are present and falls back to the ridge
-otherwise.** The honest label: M4 is *better on the evidence so far*: ahead in development and on the
-one final-test confirmation, +0.041 [-0.012, 0.070], with an interval that includes zero; one training
-run. The reasons for and against, and the fallback design, are in the run folder's
+as the next model to confirm. The team then asked for the tool to use the more accurate model, and the
+tool was switched (the work log keeps the team's own words). **It now ranks with M4 when its weights
+are present and falls back to the ridge otherwise.** The honest label: M4 is *better on the evidence so
+far*: ahead in development and on the one final-test confirmation, +0.041 [-0.012, 0.070], with an
+interval that includes zero; one training run.
+
+- **For the switch:** M4 is ahead wherever it was measured (+0.067 [0.021, 0.109] in development,
+  ahead in 5 of 9 final-test committee-years); filler lowers a paper's rank under M4 instead of raising
+  it (mean padding gain 5.4 against 31.2 percentile points); it leans on length about half as much;
+  it is fast enough on a CPU, and the fallback keeps the tool working where M4 cannot run.
+- **Against it (the reasons for the first decision, which still hold):** the final-test interval
+  includes zero; one training run with one seed; keywords in fresh sentences still lift a paper about
+  35 percentile points, measured on development papers with the team's own attacks; the weights
+  cannot be read and live outside git (568 MB), so a machine without them ranks differently.
+
+The fallback design is in the run folder's
 ["Decision reversed"](docs/runs/2026-11-27-finetuned-encoder/README.md#decision-reversed-28-november-2026)
 section.
 
@@ -257,6 +378,24 @@ grader with the model changed panel agreement by between −0.026 and +0.017.
   written for that study. It now rests on the two-year results; the numbers it still quotes from this
   earlier study are labelled there as not comparable.
 
+## Responsible ML
+
+Six risks were examined with evidence. The full table, with who could be harmed and the record behind
+each line, is in [rubric evidence, section 9](docs/rubric_evidence.md#9-responsible-ml).
+
+| Risk | Evidence | Protection | What remains |
+| --- | --- | --- | --- |
+| **Misuse by padding** (the most consequential) | Ridge: 100 words of filler +25.5, keyword stuffing +47.3 percentile points. Encoder: filler lowers the rank; keywords in fresh sentences +35.0 | Padding guard flags for review and never changes a rank; encoder as ranking model; no use where delegates know what the tool rewards | Guard misses 68% of non-repeating filler and 43% of fake reference lists; only the team's own attacks were tested |
+| **Fairness** | Ridge: long papers ranked 11.1 points too high, short ones 8.3 too low; permanent Security Council members 7.1 too low; PDF-text papers missed by 35 (10 papers) | Read both papers before comparing long and short; a person checks PDF-text and permanent-member papers | Second-language writers and school type not examined; encoder not re-measured on subgroups |
+| **Privacy** | Tool and API local, no outbound calls, uploads deleted; earlier research sent text to outside AI services | Data git-ignored; only aggregates committed; team statement on anonymisation and consent | The grading tool does not redact text itself; the API has no login |
+| **Human oversight** | No grade shown by default; flags never change a rank; ungraded papers listed; each output names its model | Chairs read and grade every paper; awards stay theirs | Flag precision not measured; the likely rank range covers 60% of a committee |
+| **Interpretability** | Ridge weights readable but not importances; encoder weights unreadable | Criterion ranks still from the ridge; the paper is the explanation | The encoder's overall rank has no explanation |
+| **Shift across years** | Other-year ridge beats length by +0.134 [0.098, 0.176] | Centring within the committee; whole committees only; freeze before the next conference | No untouched test until the next conference |
+
+The padding risk was tested four ways: measured on all 1,231 papers, a guard checked on held-out
+families against rules fixed in advance, a post-hoc test with non-repeating text, and a second model
+(the encoder). See [Privacy and limits](#privacy-and-limits) for the data handling.
+
 ## When not to use it
 
 Mostly from the [error analysis](docs/runs/2026-11-26-pooled-strategy/error_analysis.md) of the ridge
@@ -296,6 +435,13 @@ re-measured for the encoder.
   Security Council members, which are ranked about 7 points too low on average.
 - **Never on a single paper, or on papers from different committees together.** The model only
   ranks papers against the others sent with them.
+- **Not within 10 seconds per paper for extremely long PDFs.** On synthetic papers, a PDF of about
+  100,000 body words took 13.04 s per paper at the 95th percentile on the test machine (the padding
+  guard compares every pair of sentences); 50,000 words took 3.88 s. Real papers have at most 949 body
+  words ([stress_timing.md](docs/runs/2026-12-02-reliability/stress_timing.md); ridge path only).
+- **Watch for the same paper sent twice under two names.** The tool has no duplicate check: both
+  copies get the same rank and nothing says they match
+  ([reliability.md](docs/runs/2026-12-02-reliability/reliability.md)).
 
 The dais remains the final grader.
 
@@ -303,7 +449,22 @@ The dais remains the final grader.
 
 Python 3.12 (the version tested). Create a virtual environment first.
 
-**Run the tests.** The whole suite needs the analysis, text and API requirements, plus `httpx`
+**Fastest: the light install** (the API's pinned requirements, no PyTorch, plus `httpx` for the test
+client). It is enough to run the tool with the ridge, check the sample against its expected result,
+re-derive the recorded results, and run the test modules listed in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+
+```bash
+python -m pip install --no-deps -r requirements-api.txt
+python -m pip install httpx==0.29.0
+python scripts/check_sample.py      # ranks sample/2026/nine-seas-assembly, compares with docs/expected/
+python scripts/verify_results.py    # recomputes the recorded means and intervals from docs/runs/
+python -m unittest test_api test_grade test_sample test_verify_results test_check_sample test_dockerfile
+```
+
+The last line is a subset; the workflow file lists every test module that passes with this install.
+
+**Run the whole test suite.** It needs the analysis, text and API requirements, plus `httpx`
 for the API tests:
 
 ```bash
@@ -341,8 +502,10 @@ artifacts/finetune/final"). `--ridge` (or `PAPERGRADER_RIDGE_ONLY=1`) forces the
    revision `a59be8a`, in `artifacts/models/models--microsoft--deberta-v3-small/snapshots/<revision>/`
    (`pooled_finetune.py download` fetches it once) or next to the weights. Their hashes are checked too.
 3. **PyTorch, transformers and sentencepiece** (tested: torch 2.15.0 CPU build, transformers 5.24.1,
-   sentencepiece 0.2.3). They are not in the requirements files; install them separately. The encoder
-   runs on the CPU; it is loaded once per run or per server, on the first committee.
+   sentencepiece 0.2.3). `requirements-nlp.txt` lists sentencepiece, and brings in PyTorch and
+   transformers as dependencies of sentence-transformers, without pinning their versions or the CPU
+   build; `requirements-api.txt` (and so the Docker image) has none of the three. The encoder runs on
+   the CPU; it is loaded once per run or per server, on the first committee.
 
 Without the fitted format penalties (`artifacts/format/run.json`, not in the repository), format
 points are left out and the failed checks are still listed. Without the emblem bank, the emblem
@@ -382,7 +545,8 @@ folder, calls `grade.assess` and returns its answer. The docs page at `/docs` li
   points), its likely rank range, criterion ranks, failed and unchecked format checks, and review
   flags (including a "Possible padding" line from `models/padding_guard.json`; `padding_check` says
   whether the check ran, which needs at least five papers); then the papers that could not be
-  graded, with the reason. Fewer than two gradable papers
+  graded, with the reason (a damaged file, or a PDF with no text layer, such as a scan, is listed
+  there with a request to resubmit instead of being ranked as an empty paper). Fewer than two gradable papers
   gives a 422 with the reason. Other file types give 415; a file over 20 MB gives 413. Every answer
   has `ranked_by`, `fallback_reason` and the award reading list's `award_reading_hit_rate` for the
   model that ranked.
@@ -408,8 +572,13 @@ docker run --rm -p 127.0.0.1:8000:8000 papergrader-api
 
 > The Docker image has **not been built yet**: Docker was not available on the machine where the
 > `Dockerfile` was written. The same files and pinned requirements were run outside Docker, in a
-> fresh environment, and both endpoints answered correctly. Building and running the image is still
-> to do.
+> fresh environment, and both endpoints answered correctly. [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+> builds the image and runs `scripts/docker_smoke.py` (rank the synthetic committee through the
+> container and compare with `docs/expected/`) on each push; it has not run yet, so nothing about the
+> image is known to work.
+
+If the model file is missing or damaged, the server and `grade.py` stop with one plain line that names
+the file and how to restore it, not a traceback.
 
 **Call it:**
 
@@ -432,8 +601,12 @@ papers in 13.9 s from sending to answer, about 0.24 s per paper, upload included
 deviations were identical to calling `grade.assess` directly. One machine (12-thread desktop CPU),
 two committees, no emblem check.
 
-Uploaded files are deleted when the request ends, the service logs only counts and timings, and
-it makes no outbound calls. It has no login: keep it on `127.0.0.1` or behind your own access
+Uploaded files are deleted when the request ends, including when the client disconnects or the server
+is stopped normally. If the server process is killed during a request, that request's files stay on
+disk until the service next starts, which deletes upload folders left by stopped server processes;
+this clean-up runs on Linux and macOS only, not on Windows
+([reliability.md](docs/runs/2026-12-02-reliability/reliability.md)). The service logs only counts and
+timings, and it makes no outbound calls. It has no login: keep it on `127.0.0.1` or behind your own access
 control.
 
 ## Try it without the private data
@@ -544,17 +717,25 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
 | `reliability.py`, `benchmark.py`, `error_analysis.py`, `awards.py`, `blend.py` | Analyses of the earlier 2026-only study |
 | `scripts/` | Timing, padding test, the synthetic sample (`make_sample.py`, `prepare_sample.py`) and one-off checks |
 | `sample/` | Synthetic papers and invented scores, so the tool, the API and the study code can be run without the private data |
+| `scripts/verify_results.py` | Recomputes the recorded means and intervals from the committed per-committee-year values, checks the split, the model hashes and the numbers quoted in this README ([docs/REPRODUCE.md](docs/REPRODUCE.md)) |
+| `scripts/check_sample.py`, [`docs/expected/`](docs/expected/README.md) | Ranks the synthetic committee `sample/2026/nine-seas-assembly` through `grade.py` and the API and compares with the committed expected result |
+| `scripts/reliability_check.py`, `scripts/stress_timing.py`, `scripts/synthetic_docs.py` | End-to-end reliability cases through the real server and `grade.py`; the stress test of the 10-second limit; the synthetic documents both use |
+| `scripts/docker_smoke.py` | Builds and starts the Docker image, ranks the synthetic committee through it and compares with `docs/expected/` (not run yet) |
+| [`docs/runs/2026-12-02-reliability/`](docs/runs/2026-12-02-reliability/reliability.md) | Reliability run (with the first run before its fixes) and stress test, 2 December 2026 |
+| [`docs/REPRODUCE.md`](docs/REPRODUCE.md) | What can be checked from the repository alone, the full rerun, and where each headline number comes from |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Tests, result verification, sample check and Docker smoke test on each push (written, not run yet) |
 | `test_*.py` | Unit tests on synthetic data (`test_api.py` for the API) |
 | Automated outside checks | One-off checks of section splits and grades by outside AI services, **not part of the tool** (see [Privacy](#privacy-and-limits)) |
-| `notebooks/` | Grade analytics notebook (runs in Colab) |
-| `docs/` | Technical guide, run records, decision case, images |
+| [Coursework notebook](notebooks/PaperGrader_coursework.ipynb) | Colab walkthrough from document extraction and the 15 features through ridge training, held-out evaluation and ranking |
+| [Grade analytics notebook](notebooks/PaperGrader_grade_analytics.ipynb) | Colab analysis of grade distributions and grader agreement |
+| `docs/` | Technical guide, run records, decision case, [rubric evidence](docs/rubric_evidence.md), images |
 | `WORK_LOG.md` | Every decision, result and critique, in order |
 | `CONTRIBUTIONS.md` | Who did what, and the use of AI assistants |
 
 ## Privacy and limits
 
 - **The deployed tool and the API run locally and send nothing out.** `api.py` makes no network
-  calls, and uploaded files are deleted after grading. `grade.py` and `grade_app.py` send no paper
+  calls, and uploaded files are deleted after grading (after a server is killed mid-request, at its next start, on Linux and macOS only; see [The API](#the-api)). `grade.py` and `grade_app.py` send no paper
   text anywhere. One exception to "no network at all": when the optional emblem bank is present,
   `grade.py` run from the command line may download the CLIP model weights once from Hugging Face
   if they are not cached; `grade_app.py` forbids that download.
@@ -565,9 +746,11 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
   wrote and ran much of the code are cloud services too, so file content they opened during
   development went to their providers. `WORK_LOG.md` and [docs/TECHNICAL.md](docs/TECHNICAL.md)
   record each case. None of these checks is part of the tool.
-- The pipeline also removes emails, ID numbers and header lines from the text automatically before
-  any model sees it. That step alone is **not a guarantee of complete anonymisation**; it is in
-  addition to the anonymisation the team states above.
+- The study's data pipeline (`pooled_data.py`) also removes emails, ID numbers and header lines from
+  the text automatically before any model is trained. That step alone is **not a guarantee of
+  complete anonymisation**; it is in addition to the anonymisation the team states above. The grading
+  tool (`grade.py`) does not run this step on the papers it ranks; how much that shifts the features
+  was not measured (`WORK_LOG.md`, 26 November 2026, "Tool retrained on both years", "Still open").
 - The model ranks papers within a committee. It is a review aid for chairs, not a replacement for
   them, and it must not choose awards: its award reading list only tells the chairs what to read first.
 - Both models can be gamed by padding (the encoder by keywords in fresh sentences, the ridge also by

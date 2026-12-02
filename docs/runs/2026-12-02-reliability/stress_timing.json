@@ -1,0 +1,1349 @@
+{
+  "date": "2026-12-02",
+  "command": "python scripts/stress_timing.py",
+  "synthetic_documents": true,
+  "limit_seconds_p95": 10.0,
+  "machine": {
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "memory_gb": 16.0,
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "python": "3.12.15",
+    "numpy": "2.5.5",
+    "git_head": "46f07fa0ae1b55b8b49135b78e11141ac9b3c484",
+    "working_tree_had_uncommitted_changes": true
+  },
+  "thread_variables_for_one_thread": [
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS"
+  ],
+  "seconds": 554.5,
+  "conditions": [
+    {
+      "name": "length-docx-500",
+      "vary": "length",
+      "kind": "docx",
+      "words": 500,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 502.5,
+        "max": 510
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0004,
+          "max": 0.0004
+        },
+        "split": {
+          "median": 0.0013,
+          "p95": 0.0021,
+          "max": 0.0021
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0004,
+          "max": 0.0004
+        },
+        "score": {
+          "median": 0.0134,
+          "p95": 0.0134,
+          "max": 0.0134
+        },
+        "guard": {
+          "median": 0.0008,
+          "p95": 0.0008,
+          "max": 0.0008
+        },
+        "deployed": {
+          "median": 0.0163,
+          "p95": 0.017,
+          "max": 0.017
+        }
+      },
+      "assess_total_seconds": 0.036,
+      "assess_seconds_per_paper": 0.0036,
+      "peak_memory_mb": 157.3,
+      "committee_megabytes": 0.04,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "length-docx-1000",
+      "vary": "length",
+      "kind": "docx",
+      "words": 1000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 1006.0,
+        "max": 1015
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0005,
+          "p95": 0.0006,
+          "max": 0.0006
+        },
+        "split": {
+          "median": 0.0026,
+          "p95": 0.0041,
+          "max": 0.0041
+        },
+        "format": {
+          "median": 0.0005,
+          "p95": 0.0005,
+          "max": 0.0005
+        },
+        "score": {
+          "median": 0.0137,
+          "p95": 0.0137,
+          "max": 0.0137
+        },
+        "guard": {
+          "median": 0.0016,
+          "p95": 0.0016,
+          "max": 0.0016
+        },
+        "deployed": {
+          "median": 0.019,
+          "p95": 0.0205,
+          "max": 0.0205
+        }
+      },
+      "assess_total_seconds": 0.067,
+      "assess_seconds_per_paper": 0.0067,
+      "peak_memory_mb": 158.2,
+      "committee_megabytes": 0.05,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "length-docx-2000",
+      "vary": "length",
+      "kind": "docx",
+      "words": 2000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 2003.5,
+        "max": 2019
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0009,
+          "p95": 0.0009,
+          "max": 0.001
+        },
+        "split": {
+          "median": 0.0048,
+          "p95": 0.008,
+          "max": 0.0081
+        },
+        "format": {
+          "median": 0.0007,
+          "p95": 0.0008,
+          "max": 0.0008
+        },
+        "score": {
+          "median": 0.0149,
+          "p95": 0.0149,
+          "max": 0.0149
+        },
+        "guard": {
+          "median": 0.0039,
+          "p95": 0.0039,
+          "max": 0.0039
+        },
+        "deployed": {
+          "median": 0.0252,
+          "p95": 0.0284,
+          "max": 0.0285
+        }
+      },
+      "assess_total_seconds": 0.129,
+      "assess_seconds_per_paper": 0.0129,
+      "peak_memory_mb": 159.2,
+      "committee_megabytes": 0.07,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "length-docx-5000",
+      "vary": "length",
+      "kind": "docx",
+      "words": 5000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 5005.0,
+        "max": 5016
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0019,
+          "p95": 0.002,
+          "max": 0.002
+        },
+        "split": {
+          "median": 0.0114,
+          "p95": 0.0194,
+          "max": 0.0196
+        },
+        "format": {
+          "median": 0.0014,
+          "p95": 0.0017,
+          "max": 0.0019
+        },
+        "score": {
+          "median": 0.0167,
+          "p95": 0.0167,
+          "max": 0.0167
+        },
+        "guard": {
+          "median": 0.0149,
+          "p95": 0.0149,
+          "max": 0.0149
+        },
+        "deployed": {
+          "median": 0.0464,
+          "p95": 0.0547,
+          "max": 0.055
+        }
+      },
+      "assess_total_seconds": 0.358,
+      "assess_seconds_per_paper": 0.0358,
+      "peak_memory_mb": 161.5,
+      "committee_megabytes": 0.14,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "length-docx-10000",
+      "vary": "length",
+      "kind": "docx",
+      "words": 10000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 10003.5,
+        "max": 10010
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0038,
+          "p95": 0.0038,
+          "max": 0.0038
+        },
+        "split": {
+          "median": 0.0227,
+          "p95": 0.0389,
+          "max": 0.039
+        },
+        "format": {
+          "median": 0.0023,
+          "p95": 0.0024,
+          "max": 0.0024
+        },
+        "score": {
+          "median": 0.02,
+          "p95": 0.02,
+          "max": 0.02
+        },
+        "guard": {
+          "median": 0.0486,
+          "p95": 0.0486,
+          "max": 0.0486
+        },
+        "deployed": {
+          "median": 0.0974,
+          "p95": 0.1136,
+          "max": 0.1138
+        }
+      },
+      "assess_total_seconds": 0.905,
+      "assess_seconds_per_paper": 0.0905,
+      "peak_memory_mb": 168.5,
+      "committee_megabytes": 0.24,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "length-docx-20000",
+      "vary": "length",
+      "kind": "docx",
+      "words": 20000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 20004.5,
+        "max": 20020
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0071,
+          "p95": 0.0072,
+          "max": 0.0072
+        },
+        "split": {
+          "median": 0.0444,
+          "p95": 0.0771,
+          "max": 0.0778
+        },
+        "format": {
+          "median": 0.0043,
+          "p95": 0.0044,
+          "max": 0.0044
+        },
+        "score": {
+          "median": 0.0266,
+          "p95": 0.0266,
+          "max": 0.0266
+        },
+        "guard": {
+          "median": 0.1682,
+          "p95": 0.1682,
+          "max": 0.1682
+        },
+        "deployed": {
+          "median": 0.2507,
+          "p95": 0.2833,
+          "max": 0.284
+        }
+      },
+      "assess_total_seconds": 2.471,
+      "assess_seconds_per_paper": 0.2471,
+      "peak_memory_mb": 181.3,
+      "committee_megabytes": 0.46,
+      "build_seconds": 0.1
+    },
+    {
+      "name": "length-docx-50000",
+      "vary": "length",
+      "kind": "docx",
+      "words": 50000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 50006.5,
+        "max": 50016
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0178,
+          "p95": 0.0217,
+          "max": 0.0244
+        },
+        "split": {
+          "median": 0.1154,
+          "p95": 0.1903,
+          "max": 0.1914
+        },
+        "format": {
+          "median": 0.0101,
+          "p95": 0.0114,
+          "max": 0.0117
+        },
+        "score": {
+          "median": 0.0465,
+          "p95": 0.0465,
+          "max": 0.0465
+        },
+        "guard": {
+          "median": 0.9788,
+          "p95": 0.9788,
+          "max": 0.9788
+        },
+        "deployed": {
+          "median": 1.1699,
+          "p95": 1.2436,
+          "max": 1.2449
+        }
+      },
+      "assess_total_seconds": 11.636,
+      "assess_seconds_per_paper": 1.1636,
+      "peak_memory_mb": 219.8,
+      "committee_megabytes": 1.08,
+      "build_seconds": 0.2
+    },
+    {
+      "name": "length-docx-100000",
+      "vary": "length",
+      "kind": "docx",
+      "words": 100000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 100009.5,
+        "max": 100020
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.035,
+          "p95": 0.0354,
+          "max": 0.0356
+        },
+        "split": {
+          "median": 0.2208,
+          "p95": 0.3765,
+          "max": 0.3774
+        },
+        "format": {
+          "median": 0.0197,
+          "p95": 0.0203,
+          "max": 0.0207
+        },
+        "score": {
+          "median": 0.0805,
+          "p95": 0.0805,
+          "max": 0.0805
+        },
+        "guard": {
+          "median": 3.7866,
+          "p95": 3.7866,
+          "max": 3.7866
+        },
+        "deployed": {
+          "median": 4.1434,
+          "p95": 4.2981,
+          "max": 4.2992
+        }
+      },
+      "assess_total_seconds": 40.547,
+      "assess_seconds_per_paper": 4.0547,
+      "peak_memory_mb": 280.7,
+      "committee_megabytes": 2.11,
+      "build_seconds": 0.5
+    },
+    {
+      "name": "length-pdf-500",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 500,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 503.0,
+        "max": 510
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0036,
+          "p95": 0.0039,
+          "max": 0.004
+        },
+        "split": {
+          "median": 0.0016,
+          "p95": 0.0022,
+          "max": 0.0022
+        },
+        "format": {
+          "median": 0.017,
+          "p95": 0.0176,
+          "max": 0.0178
+        },
+        "score": {
+          "median": 0.0189,
+          "p95": 0.0189,
+          "max": 0.0189
+        },
+        "guard": {
+          "median": 0.0008,
+          "p95": 0.0008,
+          "max": 0.0008
+        },
+        "deployed": {
+          "median": 0.042,
+          "p95": 0.0429,
+          "max": 0.0431
+        }
+      },
+      "assess_total_seconds": 0.238,
+      "assess_seconds_per_paper": 0.0238,
+      "peak_memory_mb": 161.1,
+      "committee_megabytes": 0.03,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "length-pdf-1000",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 1000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 1006.0,
+        "max": 1015
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0064,
+          "p95": 0.007,
+          "max": 0.0071
+        },
+        "split": {
+          "median": 0.003,
+          "p95": 0.004,
+          "max": 0.0041
+        },
+        "format": {
+          "median": 0.0231,
+          "p95": 0.0243,
+          "max": 0.0244
+        },
+        "score": {
+          "median": 0.0141,
+          "p95": 0.0141,
+          "max": 0.0141
+        },
+        "guard": {
+          "median": 0.002,
+          "p95": 0.002,
+          "max": 0.002
+        },
+        "deployed": {
+          "median": 0.0489,
+          "p95": 0.0503,
+          "max": 0.0507
+        }
+      },
+      "assess_total_seconds": 0.369,
+      "assess_seconds_per_paper": 0.0369,
+      "peak_memory_mb": 161.6,
+      "committee_megabytes": 0.06,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "length-pdf-2000",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 2000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 2006.0,
+        "max": 2021
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0117,
+          "p95": 0.0126,
+          "max": 0.0129
+        },
+        "split": {
+          "median": 0.006,
+          "p95": 0.0082,
+          "max": 0.0082
+        },
+        "format": {
+          "median": 0.0333,
+          "p95": 0.0339,
+          "max": 0.0339
+        },
+        "score": {
+          "median": 0.0144,
+          "p95": 0.0144,
+          "max": 0.0144
+        },
+        "guard": {
+          "median": 0.0054,
+          "p95": 0.0054,
+          "max": 0.0054
+        },
+        "deployed": {
+          "median": 0.0713,
+          "p95": 0.0723,
+          "max": 0.0725
+        }
+      },
+      "assess_total_seconds": 0.585,
+      "assess_seconds_per_paper": 0.0585,
+      "peak_memory_mb": 163.0,
+      "committee_megabytes": 0.1,
+      "build_seconds": 0.1
+    },
+    {
+      "name": "length-pdf-5000",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 5000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 5008.5,
+        "max": 5019
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0279,
+          "p95": 0.0283,
+          "max": 0.0284
+        },
+        "split": {
+          "median": 0.0144,
+          "p95": 0.0248,
+          "max": 0.0248
+        },
+        "format": {
+          "median": 0.0653,
+          "p95": 0.0661,
+          "max": 0.0661
+        },
+        "score": {
+          "median": 0.0167,
+          "p95": 0.0167,
+          "max": 0.0167
+        },
+        "guard": {
+          "median": 0.0252,
+          "p95": 0.0252,
+          "max": 0.0252
+        },
+        "deployed": {
+          "median": 0.1502,
+          "p95": 0.1587,
+          "max": 0.1587
+        }
+      },
+      "assess_total_seconds": 1.395,
+      "assess_seconds_per_paper": 0.1395,
+      "peak_memory_mb": 166.4,
+      "committee_megabytes": 0.24,
+      "build_seconds": 0.1
+    },
+    {
+      "name": "length-pdf-10000",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 10000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 10011.0,
+        "max": 10016
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0544,
+          "p95": 0.0551,
+          "max": 0.0552
+        },
+        "split": {
+          "median": 0.0287,
+          "p95": 0.0649,
+          "max": 0.0649
+        },
+        "format": {
+          "median": 0.1173,
+          "p95": 0.1185,
+          "max": 0.1188
+        },
+        "score": {
+          "median": 0.02,
+          "p95": 0.02,
+          "max": 0.02
+        },
+        "guard": {
+          "median": 0.0888,
+          "p95": 0.0888,
+          "max": 0.0888
+        },
+        "deployed": {
+          "median": 0.31,
+          "p95": 0.3447,
+          "max": 0.3448
+        }
+      },
+      "assess_total_seconds": 3.073,
+      "assess_seconds_per_paper": 0.3073,
+      "peak_memory_mb": 173.7,
+      "committee_megabytes": 0.47,
+      "build_seconds": 0.3
+    },
+    {
+      "name": "length-pdf-20000",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 20000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 20022.5,
+        "max": 20034
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.1105,
+          "p95": 0.1112,
+          "max": 0.1112
+        },
+        "split": {
+          "median": 0.059,
+          "p95": 0.1918,
+          "max": 0.1925
+        },
+        "format": {
+          "median": 0.2237,
+          "p95": 0.2242,
+          "max": 0.2242
+        },
+        "score": {
+          "median": 0.0265,
+          "p95": 0.0265,
+          "max": 0.0265
+        },
+        "guard": {
+          "median": 0.339,
+          "p95": 0.339,
+          "max": 0.339
+        },
+        "deployed": {
+          "median": 0.7583,
+          "p95": 0.8912,
+          "max": 0.8924
+        }
+      },
+      "assess_total_seconds": 7.799,
+      "assess_seconds_per_paper": 0.7799,
+      "peak_memory_mb": 188.0,
+      "committee_megabytes": 0.93,
+      "build_seconds": 0.5
+    },
+    {
+      "name": "length-pdf-50000",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 50000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 50051.0,
+        "max": 50059
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.2699,
+          "p95": 0.278,
+          "max": 0.2816
+        },
+        "split": {
+          "median": 0.1517,
+          "p95": 1.0023,
+          "max": 1.0401
+        },
+        "format": {
+          "median": 0.5432,
+          "p95": 0.5569,
+          "max": 0.5609
+        },
+        "score": {
+          "median": 0.0554,
+          "p95": 0.0554,
+          "max": 0.0554
+        },
+        "guard": {
+          "median": 2.0065,
+          "p95": 2.0065,
+          "max": 2.0065
+        },
+        "deployed": {
+          "median": 3.0295,
+          "p95": 3.8792,
+          "max": 3.921
+        }
+      },
+      "assess_total_seconds": 32.21,
+      "assess_seconds_per_paper": 3.221,
+      "peak_memory_mb": 231.4,
+      "committee_megabytes": 2.31,
+      "build_seconds": 1.3
+    },
+    {
+      "name": "length-pdf-100000",
+      "vary": "length",
+      "kind": "pdf",
+      "words": 100000,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 100096.5,
+        "max": 100121
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.54,
+          "p95": 0.5539,
+          "max": 0.5545
+        },
+        "split": {
+          "median": 0.3147,
+          "p95": 3.4859,
+          "max": 3.506
+        },
+        "format": {
+          "median": 1.0687,
+          "p95": 1.0716,
+          "max": 1.0723
+        },
+        "score": {
+          "median": 0.0841,
+          "p95": 0.0841,
+          "max": 0.0841
+        },
+        "guard": {
+          "median": 7.8528,
+          "p95": 7.8528,
+          "max": 7.8528
+        },
+        "deployed": {
+          "median": 9.8674,
+          "p95": 13.035,
+          "max": 13.0636
+        }
+      },
+      "assess_total_seconds": 107.046,
+      "assess_seconds_per_paper": 10.7046,
+      "peak_memory_mb": 276.3,
+      "committee_megabytes": 4.6,
+      "build_seconds": 2.6
+    },
+    {
+      "name": "committee-docx-10",
+      "vary": "committee size",
+      "kind": "docx",
+      "words": null,
+      "papers": 10,
+      "threads": null,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 553.0,
+        "max": 884
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0005
+        },
+        "split": {
+          "median": 0.002,
+          "p95": 0.0025,
+          "max": 0.0026
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0005
+        },
+        "score": {
+          "median": 0.0181,
+          "p95": 0.0181,
+          "max": 0.0181
+        },
+        "guard": {
+          "median": 0.0009,
+          "p95": 0.0009,
+          "max": 0.0009
+        },
+        "deployed": {
+          "median": 0.0219,
+          "p95": 0.0223,
+          "max": 0.0224
+        }
+      },
+      "assess_total_seconds": 0.042,
+      "assess_seconds_per_paper": 0.0042,
+      "peak_memory_mb": 157.1,
+      "committee_megabytes": 0.04,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "committee-docx-50",
+      "vary": "committee size",
+      "kind": "docx",
+      "words": null,
+      "papers": 50,
+      "threads": null,
+      "timed_papers": 50,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 657.0,
+        "max": 954
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0007
+        },
+        "split": {
+          "median": 0.0019,
+          "p95": 0.0035,
+          "max": 0.0038
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0006
+        },
+        "score": {
+          "median": 0.0031,
+          "p95": 0.0031,
+          "max": 0.0031
+        },
+        "guard": {
+          "median": 0.001,
+          "p95": 0.001,
+          "max": 0.001
+        },
+        "deployed": {
+          "median": 0.007,
+          "p95": 0.0085,
+          "max": 0.0088
+        }
+      },
+      "assess_total_seconds": 0.222,
+      "assess_seconds_per_paper": 0.0044,
+      "peak_memory_mb": 161.3,
+      "committee_megabytes": 0.21,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "committee-docx-100",
+      "vary": "committee size",
+      "kind": "docx",
+      "words": null,
+      "papers": 100,
+      "threads": null,
+      "timed_papers": 100,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 657.0,
+        "max": 958
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0006,
+          "max": 0.0008
+        },
+        "split": {
+          "median": 0.0019,
+          "p95": 0.0034,
+          "max": 0.0037
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0006
+        },
+        "score": {
+          "median": 0.0018,
+          "p95": 0.0018,
+          "max": 0.0018
+        },
+        "guard": {
+          "median": 0.001,
+          "p95": 0.001,
+          "max": 0.001
+        },
+        "deployed": {
+          "median": 0.0056,
+          "p95": 0.0071,
+          "max": 0.0075
+        }
+      },
+      "assess_total_seconds": 0.447,
+      "assess_seconds_per_paper": 0.0045,
+      "peak_memory_mb": 166.2,
+      "committee_megabytes": 0.41,
+      "build_seconds": 0.1
+    },
+    {
+      "name": "committee-docx-200",
+      "vary": "committee size",
+      "kind": "docx",
+      "words": null,
+      "papers": 200,
+      "threads": null,
+      "timed_papers": 200,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 661.5,
+        "max": 958
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0006,
+          "max": 0.0006
+        },
+        "split": {
+          "median": 0.0018,
+          "p95": 0.0034,
+          "max": 0.0038
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0007
+        },
+        "score": {
+          "median": 0.0011,
+          "p95": 0.0011,
+          "max": 0.0011
+        },
+        "guard": {
+          "median": 0.001,
+          "p95": 0.001,
+          "max": 0.001
+        },
+        "deployed": {
+          "median": 0.0049,
+          "p95": 0.0064,
+          "max": 0.0068
+        }
+      },
+      "assess_total_seconds": 0.886,
+      "assess_seconds_per_paper": 0.0044,
+      "peak_memory_mb": 175.3,
+      "committee_megabytes": 0.82,
+      "build_seconds": 0.1
+    },
+    {
+      "name": "committee-docx-400",
+      "vary": "committee size",
+      "kind": "docx",
+      "words": null,
+      "papers": 400,
+      "threads": null,
+      "timed_papers": 400,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 652.0,
+        "max": 961
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0101
+        },
+        "split": {
+          "median": 0.0018,
+          "p95": 0.0034,
+          "max": 0.0039
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0006
+        },
+        "score": {
+          "median": 0.0008,
+          "p95": 0.0008,
+          "max": 0.0008
+        },
+        "guard": {
+          "median": 0.001,
+          "p95": 0.001,
+          "max": 0.001
+        },
+        "deployed": {
+          "median": 0.0045,
+          "p95": 0.0061,
+          "max": 0.0142
+        }
+      },
+      "assess_total_seconds": 1.797,
+      "assess_seconds_per_paper": 0.0045,
+      "peak_memory_mb": 194.3,
+      "committee_megabytes": 1.63,
+      "build_seconds": 0.3
+    },
+    {
+      "name": "length-docx-50000-1-thread",
+      "vary": "threads",
+      "kind": "docx",
+      "words": 50000,
+      "papers": 10,
+      "threads": 1,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 50006.5,
+        "max": 50016
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0176,
+          "p95": 0.0179,
+          "max": 0.0181
+        },
+        "split": {
+          "median": 0.1112,
+          "p95": 0.1886,
+          "max": 0.1887
+        },
+        "format": {
+          "median": 0.0101,
+          "p95": 0.0103,
+          "max": 0.0103
+        },
+        "score": {
+          "median": 0.0461,
+          "p95": 0.0461,
+          "max": 0.0461
+        },
+        "guard": {
+          "median": 0.9677,
+          "p95": 0.9677,
+          "max": 0.9677
+        },
+        "deployed": {
+          "median": 1.1527,
+          "p95": 1.23,
+          "max": 1.23
+        }
+      },
+      "assess_total_seconds": 11.534,
+      "assess_seconds_per_paper": 1.1534,
+      "peak_memory_mb": 218.2,
+      "committee_megabytes": 1.08,
+      "build_seconds": 0.2
+    },
+    {
+      "name": "length-pdf-50000-1-thread",
+      "vary": "threads",
+      "kind": "pdf",
+      "words": 50000,
+      "papers": 10,
+      "threads": 1,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 50051.0,
+        "max": 50059
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.2685,
+          "p95": 0.2758,
+          "max": 0.2809
+        },
+        "split": {
+          "median": 0.1516,
+          "p95": 0.9631,
+          "max": 0.9648
+        },
+        "format": {
+          "median": 0.5402,
+          "p95": 0.542,
+          "max": 0.5422
+        },
+        "score": {
+          "median": 0.0506,
+          "p95": 0.0506,
+          "max": 0.0506
+        },
+        "guard": {
+          "median": 1.9948,
+          "p95": 1.9948,
+          "max": 1.9948
+        },
+        "deployed": {
+          "median": 3.0083,
+          "p95": 3.8165,
+          "max": 3.8189
+        }
+      },
+      "assess_total_seconds": 32.184,
+      "assess_seconds_per_paper": 3.2184,
+      "peak_memory_mb": 230.9,
+      "committee_megabytes": 2.31,
+      "build_seconds": 1.3
+    },
+    {
+      "name": "committee-docx-10-1-thread",
+      "vary": "threads",
+      "kind": "docx",
+      "words": null,
+      "papers": 10,
+      "threads": 1,
+      "timed_papers": 10,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 553.0,
+        "max": 884
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0005
+        },
+        "split": {
+          "median": 0.002,
+          "p95": 0.0024,
+          "max": 0.0026
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0005
+        },
+        "score": {
+          "median": 0.0181,
+          "p95": 0.0181,
+          "max": 0.0181
+        },
+        "guard": {
+          "median": 0.0009,
+          "p95": 0.0009,
+          "max": 0.0009
+        },
+        "deployed": {
+          "median": 0.0219,
+          "p95": 0.0223,
+          "max": 0.0224
+        }
+      },
+      "assess_total_seconds": 0.042,
+      "assess_seconds_per_paper": 0.0042,
+      "peak_memory_mb": 157.2,
+      "committee_megabytes": 0.04,
+      "build_seconds": 0.0
+    },
+    {
+      "name": "committee-docx-400-1-thread",
+      "vary": "threads",
+      "kind": "docx",
+      "words": null,
+      "papers": 400,
+      "threads": 1,
+      "timed_papers": 400,
+      "failures": [],
+      "not_graded_by_assess": 0,
+      "body_words": {
+        "median": 652.0,
+        "max": 961
+      },
+      "seconds_per_paper": {
+        "read": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0102
+        },
+        "split": {
+          "median": 0.0018,
+          "p95": 0.0034,
+          "max": 0.0039
+        },
+        "format": {
+          "median": 0.0004,
+          "p95": 0.0005,
+          "max": 0.0006
+        },
+        "score": {
+          "median": 0.0007,
+          "p95": 0.0007,
+          "max": 0.0007
+        },
+        "guard": {
+          "median": 0.001,
+          "p95": 0.001,
+          "max": 0.001
+        },
+        "deployed": {
+          "median": 0.0044,
+          "p95": 0.006,
+          "max": 0.0143
+        }
+      },
+      "assess_total_seconds": 1.784,
+      "assess_seconds_per_paper": 0.0045,
+      "peak_memory_mb": 194.1,
+      "committee_megabytes": 1.63,
+      "build_seconds": 0.3
+    }
+  ],
+  "findings": [
+    "Paper length, Word: never crossed in the tested range. Largest condition `length-docx-100000` (100020 body words at most, 10 papers): p95 4.30 s per paper, 2.3 times under the limit (5.70 s margin). Slowest p95 on this axis: `length-docx-100000`, 4.30 s. Committee wait for `length-docx-100000`: 40.5 s.",
+    "Paper length, PDF: the limit is crossed at `length-pdf-100000` (p95 13.04 s per paper); the largest condition under it is `length-pdf-50000` (p95 3.88 s).",
+    "Committee size (ordinary Word papers): never crossed in the tested range. Largest condition `committee-docx-400` (961 body words at most, 400 papers): p95 0.01 s per paper, 1639.3 times under the limit (9.99 s margin). Slowest p95 on this axis: `committee-docx-10`, 0.02 s. Committee wait for `committee-docx-400`: 1.8 s.",
+    "Where the time goes at `length-docx-100000` (p95 per paper): read 0.04 s, split 0.38 s, format 0.02 s, score 0.08 s, guard 3.79 s. The largest stage is guard (the padding guard compares every pair of body sentences, so its cost grows with the square of the paper's length).",
+    "Where the time goes at `length-pdf-100000` (p95 per paper): read 0.55 s, split 3.49 s, format 1.07 s, score 0.08 s, guard 7.85 s. The largest stage is guard (the padding guard compares every pair of body sentences, so its cost grows with the square of the paper's length).",
+    "One thread, `length-docx-50000-1-thread`: p95 1.230 s per paper against 1.244 s with the default threads; committee wait 11.53 s against 11.64 s.",
+    "One thread, `length-pdf-50000-1-thread`: p95 3.817 s per paper against 3.879 s with the default threads; committee wait 32.18 s against 32.21 s.",
+    "One thread, `committee-docx-10-1-thread`: p95 0.022 s per paper against 0.022 s with the default threads; committee wait 0.04 s against 0.04 s.",
+    "One thread, `committee-docx-400-1-thread`: p95 0.006 s per paper against 0.006 s with the default threads; committee wait 1.78 s against 1.80 s."
+  ],
+  "encoder_record": {
+    "source": "docs/runs/2026-11-27-finetuned-encoder/timing_with_encoder.json",
+    "cpu": "Intel64 Family 6 Model 151 Stepping 5, GenuineIntel",
+    "papers": 819,
+    "max_words": 949,
+    "load_seconds": 5.888,
+    "encoder_median": 0.31,
+    "encoder_p95": 0.4678,
+    "encoder_max": 0.9809,
+    "deployed_p95": 0.7531,
+    "deployed_max": 3.9264
+  }
+}

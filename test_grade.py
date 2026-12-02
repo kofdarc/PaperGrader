@@ -1,4 +1,5 @@
 import csv
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -147,6 +148,24 @@ class UnreadablePaperTests(unittest.TestCase):
         self.assertIn("resubmit", csv_rows[-1]["not_graded"])
         self.assertEqual(csv_rows[0]["not_graded"], "")
 
+    def test_pdf_without_a_text_layer_is_not_ranked_as_an_empty_paper(self):
+        # Found by scripts/reliability_check.py: a scan was ranked last as a 0-word paper, with no line saying why.
+        scan = self.root / "bad" / "paper.pdf"
+        document = pymupdf.open()
+        document.new_page().draw_rect(pymupdf.Rect(72, 72, 300, 300), color=(0, 0, 0), fill=(0.5, 0.5, 0.5))
+        document.save(scan)
+        rows, _ = assess(dict(self.good, bad=dict(pdf=scan)), self.model, self.run, 70, 10, error=1)
+        self.assertEqual(sorted(r["rank"] for r in rows[:3]), [1, 2, 3])
+        self.assertEqual((rows[-1]["paper"], rows[-1]["rank"]), ("bad", None))
+        self.assertIn("no readable text (probably a scan without a text layer)", rows[-1]["not_graded"])
+        # With a readable Word file the paper is graded from it, and the review line names the PDF.
+        word = docx(self.root / "bad", compliant_body())
+        rows, _ = assess(dict(self.good, bad=dict(word=word, pdf=scan)), self.model, self.run, 70, 10, error=1)
+        bad = next(r for r in rows if r["paper"] == "bad")
+        self.assertIsNotNone(bad["rank"])
+        self.assertIn("The PDF file contains no readable text", bad["review"][0])
+        self.assertIn("graded from the Word file only", bad["review"][0])
+
     def test_too_few_readable_papers_and_unforeseen_check_failures(self):
         bad = dict(word=damaged(self.root / "bad", "paper.docx"))
         with self.assertRaisesRegex(SystemExit, "Only 1 of 2 papers could be graded"):
@@ -226,6 +245,17 @@ class UnreadablePaperTests(unittest.TestCase):
         # Ranks, likely ranges, flags and the reading list do not depend on the option.
         self.assertEqual(report(rows, [], 70, 10, None).count("[award reading list]"),
                          report(rows, [], 70, 10, None, scale_position=True).count("[award reading list]"))
+
+
+class LoadInputsTests(unittest.TestCase):
+    def test_a_missing_or_damaged_model_file_stops_with_a_plain_message(self):
+        # Found by scripts/reliability_check.py: both gave a Python traceback, and the damaged one did not name the file.
+        with tempfile.TemporaryDirectory() as folder:
+            missing, damaged = Path(folder) / "missing.json", Path(folder) / "damaged.json"
+            damaged.write_text('{"label_mean": {', encoding="utf-8")
+            for path in (missing, damaged):
+                with self.assertRaisesRegex(SystemExit, f"The model file {re.escape(str(path))} is missing or unreadable"):
+                    grade.load_inputs(str(path), "no-such-file.json", "no-such-file.csv")
 
 
 class AwardReadingSizeTests(unittest.TestCase):
