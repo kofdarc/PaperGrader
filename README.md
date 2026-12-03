@@ -215,6 +215,35 @@ of the four committees where it trails the ridge. A reading order there still ne
   the one-time confirmation, writes nothing in `docs/` or `models/`, refuses to overwrite, and stores
   aggregates only.
 
+### Check it in Google Colab
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kofdarc/PaperGrader/blob/main/notebooks/PaperGrader_instructor_colab.ipynb)
+
+For the course instructor, with no local install: one notebook,
+[`notebooks/PaperGrader_instructor_colab.ipynb`](notebooks/PaperGrader_instructor_colab.ipynb), runs every
+check above in Colab on the default CPU runtime (**Runtime → Run all**, 30 to 60 minutes). It clones the
+repository at a pinned commit, builds a Python 3.12 environment with the tested versions, runs the three
+public checks, unzips the two private archives, reruns the development part of the two-year study and
+compares it with the committed records, rechecks M4 on the final test with
+`scripts/recheck_final_comparison.py`, ranks one real committee with `grade.py`, and ends with a table of
+every check. It never runs `pooled_eval.py final` or `pooled_finetune.py confirm`.
+
+The private archives come from a Google Drive folder shared with the instructor, added to *My Drive*
+(right-click → Organize → Add shortcut) so that it reads:
+
+```text
+MyDrive/PaperGrader-instructor/
+    PaperGrader-data.zip               papers and grades, unzipped into data/
+    PaperGrader-encoder-weights.zip    the tested M4 weights and tokenizer, unzipped in the repository root
+    DATA_ACCESS.md                     what is inside (optional)
+```
+
+The repository is private: the instructor's GitHub account needs read access, Colab needs GitHub
+authorization with private repositories to open the badge link, and the notebook's clone reads a token from
+Colab's Secrets panel (`GITHUB_TOKEN`). In Colab the papers are processed on a Google virtual machine under
+the instructor's account, not locally; the notebook's last section deletes the copies. The notebook is
+built by `scripts/build_instructor_colab_notebook.py` and committed without outputs.
+
 ## The problem
 
 At a Model UN conference, two to four chairs grade every position paper on a five-part
