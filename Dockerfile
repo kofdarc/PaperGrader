@@ -1,8 +1,8 @@
 # PaperGrader API: ranks one committee's position papers (api.py).
 # Build:  docker build -t papergrader-api .
 # Run:    docker run --rm -p 127.0.0.1:8000:8000 papergrader-api
-# Not yet built or tested as an image: Docker was not available where this file was written.
-# The same files and requirements were run outside Docker (see WORK_LOG.md, 26 November 2026).
+# Built and tested on 3 December 2026 (Docker Engine 29.1.3 in WSL2 Ubuntu 24.04): image 757 MB,
+# scripts/docker_smoke.py --build matched docs/expected/nine-seas-assembly_ridge.csv (WORK_LOG.md).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
