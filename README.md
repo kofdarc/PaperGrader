@@ -130,7 +130,7 @@ the only record that they came first.
 | 📊 **Compares models fairly** | Length-only baseline, ridge on 15 surface features, and MiniLM embeddings, all scored inside unseen committee families with 95% intervals (`pooled_eval.py`). |
 | 📐 **Checks format with fixed rules** | Checks fonts, margins, spacing, header fields, section placement on page 1 and the reference list against the conference guide. |
 | 🏅 **Ranks a committee** | Ranks every paper with the fine-tuned text encoder (M4) when its weights are present, and with the ridge (M1) otherwise, and says which one ranked. Gives a likely rank range, lists failed format checks, and flags strict graders, graders who disagree, and model–dais disagreement. |
-| 🔌 **Serves the ranking as an API** | `api.py` (FastAPI) takes one committee's files and returns the ranking as JSON. A missing or damaged model file stops it with one plain line naming the file; upload folders left by a server killed mid-request are removed at the next start (Linux and macOS). A `Dockerfile` packages it (not built yet). |
+| 🔌 **Serves the ranking as an API** | `api.py` (FastAPI) takes one committee's files and returns the ranking as JSON. A missing or damaged model file stops it with one plain line naming the file; upload folders left by a server killed mid-request are removed at the next start (Linux and macOS). A `Dockerfile` packages it (built and smoke-tested 3 December 2026). |
 | 👀 **Lets people review splits** | A local web app shows the original PDF beside the extracted sections (used for the earlier 2026-only dataset). |
 | 🛡️ **Matches emblems to countries** | A local CLIP model checks that the coat of arms on a paper belongs to the country in its header (needs a reference bank that is not in the repository). |
 
@@ -570,12 +570,16 @@ docker build -t papergrader-api .
 docker run --rm -p 127.0.0.1:8000:8000 papergrader-api
 ```
 
-> The Docker image has **not been built yet**: Docker was not available on the machine where the
-> `Dockerfile` was written. The same files and pinned requirements were run outside Docker, in a
-> fresh environment, and both endpoints answered correctly. [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
-> builds the image and runs `scripts/docker_smoke.py` (rank the synthetic committee through the
-> container and compare with `docs/expected/`) on each push; it has not run yet, so nothing about the
-> image is known to work.
+> The image was **built and tested on 3 December 2026** (Docker Engine 29.1.3, WSL2 Ubuntu 24.04):
+> 757 MB, and `python scripts/docker_smoke.py --build` ranked the synthetic committee through the
+> container exactly as `docs/expected/nine-seas-assembly_ridge.csv` says (10 papers, 0.31 s).
+> [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the same check on each push.
+>
+> **After a model change:** retrain (which rewrites `models/pooled_surface.json`), regenerate
+> `docs/expected/` if the ranking is meant to change, then run `python scripts/docker_smoke.py --build`.
+> Only the copy steps rebuild, so this takes seconds. A new Python package means adding it, pinned, to
+> `requirements-api.txt`; a new model file or module means adding it to the `COPY` lines
+> (`test_dockerfile.py` fails if a module that `api.py` imports is missing).
 
 If the model file is missing or damaged, the server and `grade.py` stop with one plain line that names
 the file and how to restore it, not a traceback.
