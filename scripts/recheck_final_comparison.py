@@ -11,7 +11,8 @@ It needs, on the reviewer's machine (none of it is in git):
   - the pinned tokenizer (spm.model, tokenizer_config.json) beside the weights or where
     `pooled_finetune.py download` puts it; a hand-copied snapshot folder also needs the base
     model's config.json, or transformers cannot build the tokenizer;
-  - PyTorch, transformers and sentencepiece (CPU builds are enough; about two minutes for 271 papers).
+  - PyTorch, transformers, sentencepiece and protobuf (transformers needs protobuf to read the
+    DeBERTa-v3 tokenizer; CPU builds are enough; about two minutes for 271 papers).
 
 What it does:
   - encoder_rank.choose() must accept the weights: their SHA-256 must be the one scored on 28 November

@@ -258,7 +258,7 @@ print(f"Project environment's Python: {version}")
 ENCODER_STACK = ["transformers==5.24.1", "sentencepiece==0.2.3", "sentence-transformers==5.7.0",
                  "huggingface_hub==2.4.0", "tokenizers==0.23.3", "safetensors==0.8.0",
                  # transformers needs protobuf to read the DeBERTa tokenizer's spm.model; without it the
-                 # tool falls back to the ridge. The README's list (torch, transformers, sentencepiece) omits it.
+                 # tool falls back to the ridge (README "Rank with the fine-tuned encoder (M4)", item 3).
                  "protobuf==7.36.2"]
 ANALYSIS = ["pandas==3.1.1", "matplotlib==3.11.2", "httpx==0.29.0"]
 # Pinned again so the resolver cannot move them while adding the packages above.

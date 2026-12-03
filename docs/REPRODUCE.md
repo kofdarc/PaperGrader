@@ -106,8 +106,8 @@ python pooled_model.py train     # models/pooled_surface.json
 
 `pooled_eval.py final` and `pooled_finetune.py confirm` refuse to run a second time (their output files
 exist) and must not be rerun: the final test was opened once. The encoder (`pooled_finetune.py download`,
-`train`, `pad`, `cputime`, `evaluate`, `train-final`) needs a CUDA GPU, PyTorch, transformers and
-sentencepiece (versions in the encoder run README); GPU training is not bit-for-bit reproducible.
+`train`, `pad`, `cputime`, `evaluate`, `train-final`) needs a CUDA GPU, PyTorch, transformers,
+sentencepiece and protobuf (versions in the encoder run README; protobuf 7.36.2 was tested); GPU training is not bit-for-bit reproducible.
 
 Settings, from the code:
 

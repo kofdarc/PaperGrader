@@ -129,8 +129,8 @@ Then come ten entries, each with its rank, likely rank range, criterion ranks an
 unavailable", four of them marked `[award reading list]`. The report ends `Padding check ran on 10
 papers ...; 8 flagged.`: the synthetic papers are written from templates that repeat sentences, so the
 padding flag fires on most of them. (On a machine that has the weights but only these requirements, the
-reason reads "torch, transformers, sentencepiece are not installed"; with the tested weights and those
-packages, the first line names M4.) The sample papers and scores are invented: the run shows that the
+reason reads "torch, transformers, sentencepiece are not installed"; with the tested weights, those
+packages and protobuf, the first line names M4.) The sample papers and scores are invented: the run shows that the
 tool works, not how well it ranks.
 
 **4. Hand a damaged file to the tool.** Copy the committee into the git-ignored `artifacts/` folder,
@@ -716,11 +716,15 @@ artifacts/finetune/final"). `--ridge` (or `PAPERGRADER_RIDGE_ONLY=1`) forces the
    build. Next to the weights, the weights' own `config.json` serves. If you copy the two files into the
    snapshot folder by hand, copy the base model's `config.json` there too (`download` fetches it);
    without it the tool falls back to the ridge with "Couldn't instantiate the backend tokenizer".
-3. **PyTorch, transformers and sentencepiece** (tested: torch 2.15.0 CPU build, transformers 5.24.1,
-   sentencepiece 0.2.3). `requirements-nlp.txt` lists sentencepiece, and brings in PyTorch and
-   transformers as dependencies of sentence-transformers, without pinning their versions or the CPU
-   build; `requirements-api.txt` (and so the Docker image) has none of the three. The encoder runs on
-   the CPU; it is loaded once per run or per server, on the first committee.
+3. **PyTorch, transformers, sentencepiece and protobuf** (tested: torch 2.15.0 CPU build, transformers
+   5.24.1, sentencepiece 0.2.3, protobuf 7.36.2). transformers needs protobuf to read the DeBERTa-v3
+   tokenizer file; the tool's start-up check looks only for the first three, so without protobuf it
+   falls back to the ridge when the tokenizer fails to load, and its first line says so. (Found on
+   3 December 2026 by a run in a fresh environment; the team's `.venv` had protobuf already.)
+   `requirements-nlp.txt` lists sentencepiece and protobuf, and brings in PyTorch and transformers as
+   dependencies of sentence-transformers, without pinning their versions or the CPU build;
+   `requirements-api.txt` (and so the Docker image) has none of them. The encoder runs on the CPU; it
+   is loaded once per run or per server, on the first committee.
 
 Without the fitted format penalties (`artifacts/format/run.json`, not in the repository), format
 points are left out and the failed checks are still listed. Without the emblem bank, the emblem
