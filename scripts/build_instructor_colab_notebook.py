@@ -83,7 +83,7 @@ from pathlib import Path
 
 DRIVE_FOLDER = "/content/drive/MyDrive/PaperGrader-instructor"
 REPO_URL = "https://github.com/kofdarc/PaperGrader"
-COMMIT = "ca9852833959a14f26a4a5326f2ff5a8b74a45c5"   # main on 3 December 2026, the code behind the results
+COMMIT = "7ed28df9c98169d516d96fe8864385ec442ad1a7"   # main on 3 December 2026 (ID after the 4 December history rewrite)
 GITHUB_TOKEN_SECRET = "GITHUB_TOKEN"                  # Colab secret name; used only if the public clone fails
 COMMITTEE = "Council of the European Union"           # the 2026 committee ranked in section 8 (a final-test committee)
 DELETE_COPIES_AT_END = False                          # True: section 10 deletes the unzipped papers and weights
