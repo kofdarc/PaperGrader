@@ -1,0 +1,38 @@
+{
+  "description": "Warm CPU model inference only; 12 synthetic texts of 1500 whitespace words, built by cycling generated sample paragraphs. Includes tokenizer, truncation and forward pass. Machine-specific; this measures latency only.",
+  "model": "M4 fine-tuned encoder",
+  "weights": "86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6",
+  "threads": 6,
+  "model_load_seconds": 9.6909777999972,
+  "median_seconds": 1.1200573999958578,
+  "max_seconds": 1.3108693000103813,
+  "seconds": [
+    1.1811611999874003,
+    1.1479783999966457,
+    0.9857001999916974,
+    1.1285381999914534,
+    1.1234587999933865,
+    1.0842440999986138,
+    1.3108693000103813,
+    1.1106851999938954,
+    1.0495957999955863,
+    1.1166559999983292,
+    1.1084651999990456,
+    1.1322821999783628
+  ],
+  "full_tokens": [
+    1678,
+    1701,
+    1692,
+    1681,
+    1695,
+    1700,
+    1675,
+    1685,
+    1706,
+    1716,
+    1715,
+    1707
+  ],
+  "model_token_limit": 1024
+}

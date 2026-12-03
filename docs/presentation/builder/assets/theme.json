@@ -1,0 +1,53 @@
+{
+  "page": {"width": 960, "height": 540},
+  "margins": {"left": 64, "right": 64, "top": 52, "bottom": 40},
+
+  "colors": {
+    "background": "#FFFFFF",
+    "text": "#1F2A25",
+    "gray": "#6E7571",
+    "gray_light": "#C9CDCA",
+    "rule": "#DDE0DE",
+    "accent": "#C55347",
+    "support_1": "#648F7B",
+    "support_2": "#FDC57E"
+  },
+
+  "color_roles": {
+    "accent": "Etruscan Red. The one highlight: the key number, the bar/slice/line that proves the title, one emphasized phrase.",
+    "support_1": "Pistachio Green. Charts only, when a second category or series must be told apart from the highlight.",
+    "support_2": "Cinnamon Buff. Charts only, third category or series. Never for text: too light on white.",
+    "gray / gray_light": "Context data, secondary text, axis labels. gray_light is the same gray, tinted, for context bars and wedges.",
+    "rule": "Gridlines and thin separators only."
+  },
+
+  "fonts": {
+    "title": "PlusJakartaSans-Bold.ttf",
+    "body": "Urbanist-Regular.ttf",
+    "body_bold": "Urbanist-Bold.ttf"
+  },
+  "font_families_for_charts": {
+    "body": "Urbanist",
+    "title": "Plus Jakarta Sans"
+  },
+
+  "sizes": {
+    "display": 64,
+    "title": 28,
+    "body": 18,
+    "small": 12
+  },
+  "leading": {
+    "display": 70,
+    "title": 34,
+    "body": 25,
+    "small": 16
+  },
+  "limits": {
+    "title_max_lines": 2,
+    "display_max_lines": 4,
+    "subtitle_max_words": 8,
+    "max_bullets": 6,
+    "max_pie_slices": 5
+  }
+}
