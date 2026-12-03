@@ -3325,3 +3325,19 @@ script.
 - The policy baseline (a third chair only on disagreement).
 - A development-set M4 − B0 interval.
 - Repeated seeds for M4.
+
+## 3 December 2026
+
+### Docker image built and smoke-tested for the first time
+- Installed Docker Engine 29.1.3 (`docker.io` from Ubuntu's archive) inside the existing WSL2 Ubuntu 24.04,
+  as its root user: no Windows admin prompt and no Docker Desktop licence. Chosen over Docker Desktop
+  because WSL already existed and the project needs only the engine.
+- `python3 scripts/docker_smoke.py --build` (run inside WSL on the Windows checkout): built with the
+  committed `Dockerfile` and pinned `requirements-api.txt` unchanged, image 757 MB. `/health` reported the
+  M1 ridge with the expected fallback reason (no encoder weights in the image). Ranked the synthetic
+  committee (10 papers, 0 not graded) in 0.31 s; MATCH with `docs/expected/nine-seas-assembly_ridge.csv`.
+- A rebuild with no changes took 1.6 s (every layer cached). Because the pinned requirements are copied
+  and installed before the code and model files, changing a model JSON or a module rebuilds only the
+  copy layers; only a change to `requirements-api.txt` reinstalls packages.
+- Removes "The Docker build" from the open list of 2 December. Not covered: the encoder (M4) is still
+  not in the image, and OCR (`rapidocr_onnxruntime`) is not installed, so scanned PDFs are reported, not read.
