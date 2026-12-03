@@ -8,11 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parent / "scripts"))
+sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
 import check_public_comparison as checker  # noqa: E402
 import recheck_final_comparison as recheck  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class PublicComparisonTests(unittest.TestCase):

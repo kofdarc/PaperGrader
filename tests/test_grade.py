@@ -12,8 +12,8 @@ import grade
 from final_model import train
 from format_rules import CHECKS
 from grade import assess, collect, human_flags, likely_ranks, place, report, write_rows
-from test_final_model import fixture
-from test_format_rules import BODY, compliant_body, docx, paragraph
+from tests.test_final_model import fixture
+from tests.test_format_rules import BODY, compliant_body, docx, paragraph
 
 
 def grade_row(pid, gid, total):

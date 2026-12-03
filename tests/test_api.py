@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 import api
 from format_rules import CHECKS
-from test_format_rules import BODY, compliant_body, docx, paragraph
+from tests.test_format_rules import BODY, compliant_body, docx, paragraph
 
 BODIES = {"long": paragraph(BODY * 4) * 4 + compliant_body(), "mid": paragraph(BODY * 2) * 2 + compliant_body(),
           "short": compliant_body()}

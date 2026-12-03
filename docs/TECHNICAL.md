@@ -9,7 +9,7 @@ extraction and sectioning, and committee-held-out baseline evaluation.
 ## Review papers visually
 
 Gemini is not part of PaperGrader. It was tried twice as an outside check (the split review in
-[Gemini review instructions](../GEMINI_REVIEW.md) and the comparison below). No label, feature, model
+[Gemini review instructions](GEMINI_REVIEW.md) and the comparison below). No label, feature, model
 or result the project relies on comes from it, and the proposal keeps papers local. The review app
 no longer shows the saved Gemini suggestions.
 
@@ -19,7 +19,7 @@ no longer shows the saved Gemini suggestions.
 
 Open http://127.0.0.1:8766. The local viewer shows original PDF pages alongside
 the extracted sections, with issue filters and instructions for each paper.
-Nothing is uploaded. See [the review checklist](../REVIEW_GUIDE.md).
+Nothing is uploaded. See [the review checklist](REVIEW_GUIDE.md).
 
 Review decisions are saved in `artifacts/dataset/review_decisions.csv`. Saving
 refreshes the dataset and training-ready subset. Use **Edit section text** to fix

@@ -641,7 +641,7 @@ python -m pip install --no-deps -r requirements-api.txt
 python -m pip install httpx==0.29.0
 python scripts/check_sample.py      # ranks sample/2026/nine-seas-assembly, compares with docs/expected/
 python scripts/verify_results.py    # recomputes the recorded means and intervals from docs/runs/
-python -m unittest test_api test_grade test_sample test_verify_results test_check_sample test_dockerfile
+python -m unittest tests.test_api tests.test_grade tests.test_sample tests.test_verify_results tests.test_check_sample tests.test_dockerfile
 ```
 
 The last line is a subset; the workflow file lists every test module that passes with this install.
@@ -851,7 +851,7 @@ The results land in `artifacts/sample/run/` (git-ignored) in the same format as
 `docs/runs/2026-11-26-pooled-strategy/development_results.json`. Never point `--output` at
 `docs/runs/`, and do not run `pooled_eval.py final` on the sample. It takes about ten seconds.
 
-`python -m unittest test_sample` checks that the generator is deterministic, that the committed
+`python -m unittest tests.test_sample` checks that the generator is deterministic, that the committed
 sample matches it, and that a sample committee is graded, ranked by the API and loaded by the study code.
 
 ## Data provenance and visibility
@@ -885,6 +885,20 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
 
 ## Repository map
 
+**At a glance, by stage.** The code files stay at the top level so that `import grade` works from
+the root, inside the Docker image and in the notebooks; this grouping is the separation between
+data processing, model logic, evaluation and serving.
+
+| Stage | Files |
+| --- | --- |
+| Data processing | `pooled_data.py`, `text_pipeline.py`, `sectioning.py`, `papergrader.py`, `download_papers.py` |
+| Model logic | `pooled_eval.py` (features, ridge), `pooled_model.py`, `pooled_finetune.py`, `encoder_rank.py`, `final_model.py`, `padding_guard.py`, `format_rules.py`, `coat_of_arms.py` |
+| Evaluation | `pooled_eda.py`, `pooled_errors.py`, `pooled_awards.py`, `pooled_chair_comparison.py`, `workload_cadence.py`, `scripts/verify_results.py`, `docs/runs/` |
+| Serving | `grade.py`, `api.py`, `Dockerfile`, `grade_app.py`, `grade_ui/`, `models/` |
+| Earlier 2026-only study and side experiments | `baselines.py`, `embeddings.py`, `blend.py`, `benchmark.py`, `reliability.py`, `error_analysis.py`, `awards.py`, `citations.py`, `slm_*.py`, `gemini_*.py`, `review_app.py`, `review_ui/` |
+| Tests | `tests/` (run `python -m unittest` from the repository root) |
+| Documents | `docs/` (technical guide, decision case, rubric evidence, run records, presentation, outside-review instructions `docs/GEMINI_REVIEW.md` and `docs/REVIEW_GUIDE.md`), `WORK_LOG.md`, `CONTRIBUTIONS.md` |
+
 | Path | Purpose |
 | --- | --- |
 | `pooled_data.py` | Joins both years' grades to their files, logs exclusions, sets the final test aside, extracts text |
@@ -915,7 +929,7 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
 | [`docs/runs/2026-12-02-reliability/`](docs/runs/2026-12-02-reliability/reliability.md) | Reliability run (with the first run before its fixes) and stress test, 2 December 2026 |
 | [`docs/REPRODUCE.md`](docs/REPRODUCE.md) | What can be checked from the repository alone, the full rerun, and where each headline number comes from |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Tests, result verification, sample check and Docker smoke test on each push (written, not run yet) |
-| `test_*.py` | Unit tests on synthetic data (`test_api.py` for the API) |
+| [`tests/`](tests/) | Unit tests on synthetic data (`tests/test_api.py` for the API); run `python -m unittest` from the repository root |
 | Automated outside checks | One-off checks of section splits and grades by outside AI services, **not part of the tool** (see [Privacy](#privacy-and-limits)) |
 | [Coursework notebook](notebooks/PaperGrader_coursework.ipynb) | Colab walkthrough from document extraction and the 15 features through ridge training, held-out evaluation and ranking |
 | [Grade analytics notebook](notebooks/PaperGrader_grade_analytics.ipynb) | Colab analysis of grade distributions and grader agreement |
