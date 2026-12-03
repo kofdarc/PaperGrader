@@ -10,8 +10,9 @@
 
 Revised 26 November 2026 (first draft 29 October 2026); the fine-tuned encoder (M4) added 28 November
 2026 as a candidate, and later that day made the tool's ranking model, with the ridge (M1) as the
-fallback. The verdict is unchanged. This document links the model results to the
-decision the AUBMUNC secretariat would actually make.
+fallback. On 1 December 2026 a matched comparison with the chairs themselves was added (section
+2.4), a retrospective proxy on 2026 panels. The verdict is unchanged. This document links the model
+results to the decision the AUBMUNC secretariat would actually make.
 
 **Where the numbers come from.** The first draft rested on an earlier study: 692 papers from 2026
 only, on a prepared dataset (reviewed section splits, grader-corrected labels) that is not in this
@@ -121,8 +122,13 @@ are ranked to grade them and to choose awards. The first draft asked:
 
 **Today's evidence does not answer that question.** The two-year study compares the model with paper
 length, not with a single human grader, because 2025 has one published score per paper and no
-per-grader marks. The only model-versus-human comparison is from the earlier study (section 2.3) and
-cannot be combined with the new results. The question the evidence does support is narrower:
+per-grader marks. Since 1 December 2026 there is a matched model-versus-chair comparison on the 2026
+panels with three chairs (section 2.4): replacing one of two chairs by the model left agreement with a
+third, reserved chair unchanged (+0.006 [-0.017, 0.031]). It is a retrospective proxy on 16
+committee-years: no chair read in the model's order, no time was measured, and it uses the model
+scored on held-out folds, not the frozen model on an untouched conference. It points the same way as
+the earlier study (section 2.3) but does not answer the question either. The question the evidence
+does support is narrower:
 
 > Does the model order an unseen committee's papers well enough to tell the chairs where to look
 > first and which papers to read again?
@@ -146,10 +152,18 @@ Hours saved = *N*<sub>3</sub> · (1 − *f*) · *t* / 60, where:
 
 - *N*<sub>3</sub> = **papers that would get a third human grade at the conference — TO MEASURE** for
   the next conference. For scale: of the 602 development papers from 2026, 473 had three usable grades,
-  126 had two and 3 had one (`error_analysis.json`). The earlier study counted 549 papers with three or
-  more grades out of 692 and 1,961 grades in all **(earlier study, not comparable)**.
+  126 had two and 3 had one (`error_analysis.json`). Across all 703 retained 2026 papers (development
+  and final test), the grade log holds 1,980 grade events by 68 chairs: 538 papers with three chairs,
+  21 with four, 138 with two and 6 with one; a chair entered 9 to 45 grades, median 28
+  ([`workload_cadence.json`](runs/2026-12-01-chair-comparison/workload_cadence.json), measured). The
+  earlier study counted 549 papers with three or more grades out of 692 and 1,961 grades in all
+  **(earlier study, not comparable)**.
 - *t* = **minutes a chair spends grading one paper — TO MEASURE.** Ask chairs from the 2026
-  conference, or time a sample of papers during the next one.
+  conference, or time a sample of papers during the next one. The grade log does not give *t*:
+  consecutive grade events by one chair in one committee on one day are a median of 5.15 minutes apart
+  (10th to 90th percentile 1.23 to 33.17, 1,798 gaps), but those are the times marks were logged. A short
+  gap can be marks entered in a batch for papers read earlier, a long one can hold breaks or debate, so
+  the spacing is neither a lower nor an upper bound on reading time.
 - *f* = share of those papers sent back to a third human by the flags (section 3).
 
 The first draft gave an example: *t* = 20 min and *f* = 0.2 with 549 papers gives about 146
@@ -158,6 +172,10 @@ from the earlier study.
 
 The policy would not apply to papers with only two graders. There, the model would replace half of the
 human evidence, and no analysis covers that case.
+
+What can be counted without *t*: on the 473 development papers of 2026 with exactly three chairs,
+a two-chair decision takes 946 chair readings and one chair plus the model 473 (section 2.4). That is
+*N* times one reading, not hours, and it assumes the replacement this revision does not recommend.
 
 ### 2.2 What a wrong ranking costs
 
@@ -200,8 +218,12 @@ study, on 19 committees, top-*k* agreement with the other graders' mean was 0.18
 *k* = 1, 3 and 5, against 0.19, 0.36 and 0.45 for a single held-out human; replacing one grader of a
 panel with the model did not lower top-*k* agreement. One grader picked the same best paper as the
 other graders only 19% of the time. The two-year study's counterpart covers only the 2026
-committees with three graders per paper, because 2025 has no per-grader marks (`awards.md`, above). *k*, the number of awards per committee, is still **TO CONFIRM with the
-secretariat**.
+committees with three graders per paper, because 2025 has no per-grader marks (`awards.md`, above);
+section 2.4 runs it on matched panels, where M4's top 40% and one chair's each held the other chairs'
+best paper in 44 of 48 cases. *k*, the number of awards per committee, is still **TO CONFIRM with the
+secretariat**. The conference's grading-system document (not in this repository) sets the five rubric
+criteria and counts the position paper as 20% of the SG award; that award is a separate decision made
+later, and the reading list is only an order for the chairs' reading, not an input to it.
 
 ### 2.3 Evidence on ranking quality
 
@@ -210,7 +232,7 @@ secretariat**.
 | | Development (960 papers, 31 committee-years, 23 families) | Final test (271 papers, 9 committee-years, 6 families) |
 | --- | --- | --- |
 | B0, paper length only | 0.440 [0.377, 0.499] | 0.491 [0.383, 0.582] |
-| M1, ridge on 15 surface features (the tool) | 0.585 [0.530, 0.637] | 0.607 [0.487, 0.704] |
+| M1, ridge on 15 surface features (the tool's fallback) | 0.585 [0.530, 0.637] | 0.607 [0.487, 0.704] |
 | M3, M1 and MiniLM averaged by rank (the study's chosen model) | 0.617 [0.565, 0.668] | 0.638 [0.537, 0.727] |
 | Model − length | M1: +0.145 [0.106, 0.192] | M3: +0.147 [0.086, 0.209] |
 | M3 − M1 | +0.032 [0.007, 0.059] | +0.031 [0.003, 0.066] |
@@ -224,8 +246,9 @@ secretariat**.
 - What the model learns carries across years: M1 trained only on the other year beats length by
   +0.134 [0.098, 0.176], and scores 0.574 against 0.580 for a same-year model. Pooling both years does
   no harm and gives no clear gain (+0.005 [-0.012, 0.018]).
-- The tool uses M1, not M3: M3's gain is small and uncertain, came entirely from the 2026 committees
-  on the final test, and needs PyTorch and a 90 MB model.
+- The tool never used M3: M3's gain is small and uncertain, came entirely from the 2026 committees
+  on the final test, and needs PyTorch and a 90 MB model. The tool ranked with M1 until 28 November and
+  now ranks with M4, with M1 as the fallback (Recommendation).
 - The committee matters more than the paper: per committee-year, Spearman runs from 0.12 to 0.85. It is
   higher where human scores are more spread (rho 0.46 [0.14, 0.67]) and lower where many papers share a
   score (rho -0.43 [-0.65, -0.15]).
@@ -238,8 +261,53 @@ secretariat**.
 graders, one human against the other graders scored 0.607; the deployed model of that study against
 the same graders scored 0.626 (+0.018, −0.025 to +0.066); replacing one grader of a three-grader panel
 with the model changed panel agreement by −0.005 (−0.026 to +0.017). Human agreement per criterion was
-lowest for introduction (0.351) and format (0.300). These are the only model-versus-human results, and
-they come from a different model, dataset and label. The two-year study cannot repeat them.
+lowest for introduction (0.351) and format (0.300). Until the matched check of section 2.4 these were
+the only model-versus-human results, and they come from a different model, dataset and label. The two-year study cannot repeat them on 2025;
+the matched 2026 check in section 2.4 is the closest it comes.
+
+### 2.4 Matched comparison with the chairs (1 December 2026, retrospective proxy)
+
+Rules fixed before the first run (`WORK_LOG.md`, 1 December 2026); every number is in
+[`chair_comparison.json`](runs/2026-12-01-chair-comparison/chair_comparison.json), explained in the
+[run folder](runs/2026-12-01-chair-comparison/README.md). Only 2026 can be used (2025 has no per-grader
+marks). Matched cases: development papers graded by exactly three chairs, grouped by their panel of three
+(473 papers, 16 committee-years, 16 families); each chair in turn gives one case (48). Model scores are
+held out: M4's saved fold scores (one training run) and M1 refitted on the same folds.
+
+| Comparison, on the same papers | Target | Spearman | Best paper on the top-40% list |
+| --- | --- | --- | --- |
+| One chair | Other two chairs | 0.607 [0.559, 0.655] | 0.917 (44 of 48) |
+| M4 (the tool's model) | Other two chairs | 0.663 [0.618, 0.704] | 0.917 (44 of 48) |
+| A1: M4 − one chair, paired | | +0.055 [0.008, 0.109] | 0.000 [-0.104, 0.083]; 3 / 3 discordant |
+| Two chairs | Reserved third chair | 0.607 [0.559, 0.655] | 0.927 |
+| One chair + M4 (equal-weight rank average) | Reserved third chair | 0.613 [0.572, 0.657] | 0.927 |
+| B1: one chair + M4 − two chairs (primary, margin -0.05) | | +0.006 [-0.017, 0.031] | 0.000 [-0.042, 0.042]; 2 / 2 discordant |
+| B2: two chairs + M4 − two chairs | | +0.041 [0.022, 0.062] | -0.031 [-0.104, 0.021] |
+| B3: M4 alone − two chairs | | -0.028 [-0.067, 0.015] | -0.010 [-0.083, 0.063] |
+| Same primary contrast with M1 | | -0.014 [-0.047, 0.019] | -0.063 [-0.125, 0.000] |
+| Final test, B1 (2 committee-years, 6 cases) | | +0.033 [0.028, 0.038] | 0.000 (all 6 held) |
+
+Every comparison is paired on the same cases and judged by the same chair or chairs. "3 / 3
+discordant" means 3 cases where M4's list held the best paper and the chair's did not, and 3 the other
+way; the paired difference in hit rate is exactly their difference over 48. The final-test row rests on
+two families, so its narrow interval means nothing. The first run split some exact rank ties in the
+assisted arms; the corrected run, confirmed by an independent reimplementation, moved B1 from +0.005
+to +0.006 and changed no reading-list result or reading.
+
+- **Reading of the primary contrast, fixed in advance:** the lower bound (-0.017) is above -0.05, so
+  replacing one of two chairs by M4 is "non-inferior in this retrospective proxy". With M1 the lower
+  bound (-0.047) only just clears the margin, and its reading list loses 0.063.
+- **Reading list and reading order.** Each arm's top 40% holds an independent chair's best paper in
+  about 92% of cases; following M4's order, that paper is reached after about 5 papers of a median panel
+  of 28.5 (one chair's order 5 to 7, length 9, a random order 15). Positions in a list, not minutes.
+- **Workload counts.** 946 chair readings under two chairs against 473 under one chair plus the model,
+  for these papers; a 196-paper reading list. No hours: *t* is TO MEASURE, and the grade log's spacing
+  of logged entries (section 2.1) is not *t*.
+- **Why it does not change the recommendation.** It is retrospective: no chair read papers in the
+  model's order or saw a model score, so it says nothing about how chairs would behave with one. One
+  chair as the target is a noisy label. 16 committee-years give intervals about ±0.02 to ±0.05 wide. The
+  final test has only 2 such committee-years. Stage 1 (section 4) remains the test that can allow
+  replacing a grade; until then the tool replaces none.
 
 ## 3. Flag thresholds
 
@@ -306,7 +374,8 @@ Nothing may be tuned on it before it is scored.
 Done:
 
 - **Ranking against length** and **awards measures**: section 2.
-- **CPU time**, against the proposal's constraint of under 10 seconds per paper: over 819 papers in the
+- **CPU time**, against the team's proposal poster, which targets local CPU inference under 10 seconds
+  for papers of up to 1,500 words (a proposal, not a requirement anyone approved): over 819 papers in the
   24 committee folders of 2026, the deployed path takes a median of 0.15 s, 0.32 s at the 95th
   percentile and 3.5 s at most, with 0.46 GB peak memory (`timing.json`). The emblem check was not
   timed, because its reference bank is not on the machine used. The earlier figure, 0.50 s at the 95th
@@ -314,7 +383,12 @@ Done:
   and stages. With the encoder ranking, see
   `runs/2026-11-27-finetuned-encoder/timing_with_encoder.json`: over the same 819 papers, a median of
   0.47 s, 0.75 s at the 95th percentile and 3.9 s at most per paper, with the model loaded once (5.9 s)
-  and 1.52 GB peak memory.
+  and 1.52 GB peak memory. Those papers are at most 949 words. At the 1,500-word limit itself
+  ([`boundary-result.json`](runs/2026-12-01-chair-comparison/boundary-result.json): 12 synthetic texts,
+  M4 inference only, one machine): 1.12 s median and 1.31 s at worst once the model is loaded; loading
+  took 9.69 s, so a cold start for one paper is about 11 s, over the target; and every text, 1,675 to
+  1,716 tokens long, was cut at M4's 1,024, so about 60% of a 1,500-word paper is read. Fast is not the
+  same as read in full.
 - **Misuse (padding)**, on the ridge (M1) over 1,231 papers (`padding.json`): 100 words of filler
   +25.5 percentile points [24.3, 26.7]; 300 words of filler +40.7 [39.5, 41.8]; about 100 words of
   keyword stuffing +47.3 [46.7, 47.9]; the resolutions pasted twice +24.9 [23.5, 26.3]; ten fake
@@ -341,6 +415,14 @@ Done:
   rules (+0.004 [-0.0005, 0.009]), and repetition by meaning (MiniLM) lowered detection
   (-0.014 [-0.021, -0.008]), so the tool uses the rules with word-overlap repetition. CPU cost:
   0.002 s per paper (`timing_with_guard.json`).
+
+- **Matched comparison with the chairs** (section 2.4, 1 December 2026): on 16 development
+  committee-years of 2026, one chair plus M4 against two chairs, judged by a reserved third chair,
+  +0.006 [-0.017, 0.031]; M4 against one chair, judged by the other two, +0.055 [0.008, 0.109] in
+  Spearman and level on the reading list (3 against 3 discordant cases). A retrospective proxy: it does
+  not replace the Stage 1 rules.
+- **Grading workload and cadence** (section 2.1, measured from the 2026 grade log): 1,980 grade events
+  on 703 papers by 68 chairs; logged events a median of 5.15 minutes apart, which is not reading time.
 
 Not done:
 
@@ -460,7 +542,7 @@ used to replace graders. The failure, and which rule caused it, is reported as t
 
 | Parameter | Needed for | Source | Status |
 | --- | --- | --- | --- |
-| *t*, minutes per paper per grader | Hours saved | Chairs' estimate now; timed sample at the next conference | TO MEASURE |
+| *t*, minutes per paper per grader | Hours saved | Chairs' estimate now; timed sample at the next conference | TO MEASURE (the grade log's 5.15-minute median gap between logged entries is not *t*) |
 | *N*<sub>3</sub>, papers that would get a third grade | Hours saved | Next conference's grading plan | TO MEASURE |
 | *k*, awards per committee | Awards measures | Secretariat | TO MEASURE |
 | *B*, extra readings a dais can do | Flag thresholds | Secretariat and chairs | TO MEASURE |
@@ -468,3 +550,4 @@ used to replace graders. The failure, and which rule caused it, is reported as t
 | Whether the published 2025 scores include penalties | Meaning of the 2025 label | Secretariat | Open |
 | Use of the papers and grades | All stages | The team | The team states that the delegates' papers are anonymised and that the delegates signed consent to the use of their data |
 | Permission to run shadow mode and anchor papers at the next conference | Stages 1 and 2 | Secretariat | Open |
+| How chairs would use a model reading order, and whether they accept it | Any assisted use | Chairs and secretariat, at the next conference | Not collected: the repository records no chair or secretariat member being asked or observed |

@@ -8,7 +8,7 @@ Trained on 1,231 graded position papers from two conference years (2025 and 2026
 The grading tool and its API run locally and send nothing out. Earlier research checks did send
 paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
-[How it works](#how-it-works) · [Results](#results) · [Recommendation](docs/decision_case.md) · [Responsible ML](#responsible-ml) · [When not to use it](#when-not-to-use-it) · [Quick start](#quick-start) · [API](#the-api) · [Try it without the private data](#try-it-without-the-private-data) · [Technical guide](docs/TECHNICAL.md)
+[For reviewers](#for-reviewers) · [How it works](#how-it-works) · [Results](#results) · [Recommendation](docs/decision_case.md) · [Responsible ML](#responsible-ml) · [When not to use it](#when-not-to-use-it) · [Quick start](#quick-start) · [API](#the-api) · [Try it without the private data](#try-it-without-the-private-data) · [Technical guide](docs/TECHNICAL.md)
 
 </div>
 
@@ -78,6 +78,143 @@ it comes from, and what is not shown.
 
 ---
 
+## For reviewers
+
+**The decision it supports: which papers a chair reads first.** For one committee at a time, PaperGrader
+puts the papers in a reading order and marks the top 40% as an *award reading list*, the papers to read
+first for awards. It gives no grade and picks no winner: the chairs still read and grade every paper, and
+awards stay their decision ([decision case](docs/decision_case.md)).
+
+### First ten minutes, on a fresh clone with no private data
+
+**1. Check the headline numbers: no install, about a second.** Any recent Python 3 (tested with 3.12
+and 3.13), standard library only:
+
+```bash
+python scripts/check_public_comparison.py
+```
+
+Each line starts `ok` or `FAIL` and says whether the value was **recomputed** (derived again from
+lower-level committed records, for example a mean from per-committee values or a median from twelve
+timings) or **quoted** (a recorded result read as stored and found in this README, the decision case or a
+run README, which cannot catch an error inside the record itself). The last line should read
+`N checks: N passed, 0 failed.`; the list after it names what cannot be checked without private data.
+
+**2. Install the minimal pinned set: about 80 s.** Python 3.12, in a new virtual environment. The API
+requirements are a complete pinned list (no PyTorch), so they go in with `--no-deps`:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # Windows; on Linux or macOS: source .venv/bin/activate
+python -m pip install --no-deps -r requirements-api.txt
+```
+
+81 s on one Windows machine with the wheels already in pip's cache; a first download takes longer.
+
+**3. Rank the synthetic committee: 10 to 30 s.**
+
+```bash
+python grade.py sample/2026/nine-seas-assembly
+```
+
+A fresh clone has no encoder weights (568 MB, kept out of git), so the tool falls back to the ridge and
+says so. Expected start of the report:
+
+```text
+10 papers ranked within the committee by M1, the ridge on 15 surface features; the fine-tuned encoder was not used because there is no encoder weights folder at artifacts/finetune/final. The model ranks papers; it predicts no grade.
+Award reading list: 4 of 10 ranked papers (the top 40%, rounded up) are marked for the chairs to read first for awards. It is a reading list, not a choice of winner: it held the best paper in 94% [84, 100] of development committee-years.
+```
+
+Then come ten entries, each with its rank, likely rank range, criterion ranks and "Format points
+unavailable", four of them marked `[award reading list]`. The report ends `Padding check ran on 10
+papers ...; 8 flagged.`: the synthetic papers are written from templates that repeat sentences, so the
+padding flag fires on most of them. (On a machine that has the weights but only these requirements, the
+reason reads "torch, transformers, sentencepiece are not installed"; with the tested weights and those
+packages, the first line names M4.) The sample papers and scores are invented: the run shows that the
+tool works, not how well it ranks.
+
+**4. Hand a damaged file to the tool.** Copy the committee into the git-ignored `artifacts/` folder,
+add a Word file that is not a Word file, and grade again:
+
+```bash
+python -c "import shutil; shutil.copytree('sample/2026/nine-seas-assembly', 'artifacts/demo/committee', dirs_exist_ok=True); open('artifacts/demo/committee/damaged.docx', 'wb').write(b'not a real Word file')"
+python grade.py artifacts/demo/committee
+```
+
+The ten good papers are ranked and marked exactly as before; the first line adds "1 could not be graded
+and are listed at the end without a rank", the reading-list line adds that such a paper "has to be read
+by the chairs anyway", and the report ends with the hand-off:
+
+```text
+Not graded (no rank):
+  --  damaged  (word)
+      No file could be read: The Word file is damaged and cannot be opened (BadZipFile). Ask the delegate to resubmit the paper.
+```
+
+Nothing is guessed for the damaged paper: it gets no rank, is not on the reading list, and goes back to
+a person.
+
+**The evidence against a baseline, with its uncertainty.** Final test: 271 papers in 9 committee-years
+(6 families), set aside before any text was read. Spearman rank agreement inside each committee, averaged,
+with 95% intervals from a bootstrap over committee families:
+
+| Final test | Mean Spearman |
+| --- | --- |
+| Length only (baseline) | 0.491 [0.383, 0.582] |
+| M1, ridge (the fallback) | 0.607 [0.487, 0.704] |
+| M4, fine-tuned encoder (ranks when its tested weights are present) | 0.648 [0.507, 0.760] |
+| M4 minus M1, paired | +0.041 [-0.012, 0.070] |
+
+Both models beat length. M4 is ahead of M1 in 5 of the 9 committee-years, but the interval of the
+difference includes zero, so "M4 is better" rests on development (+0.067 [0.021, 0.109]) and on one
+training run. These committees had already been opened for M1, so the M4 check is not a pristine test.
+
+**The award reading list: what is known and what is not.**
+
+- *Development* (31 committee-years): M1's top 40% held the human best paper in 29 of 31 (94% [84, 100]),
+  length's top 40% in 23 of 31 (74%). M4's top 40%, on its own out-of-fold scores, also 94% [84, 100].
+- *Final test* (9 committee-years, M1 only): 7 of 9 held, the same as length (7 of 9); the recorded paired
+  difference is 0.000 [0.000, 0.000]. Too few committees to confirm or contradict development. M4's list
+  was never scored on the final test against the full-panel best paper (in the matched check below it
+  held the chairs' best paper in all 6 final-test cases, 2 committee-years, too few to read).
+- *Against the chairs* (16 committee-years of 2026, 473 papers, 48 matched cases): M4's top 40% held
+  the other chairs' best paper in 44 of 48 cases, the same as one chair's own top 40%. One chair plus
+  M4 against two chairs, judged by a third chair held in reserve: +0.006 [-0.017, 0.031], above the
+  -0.05 margin; a retrospective proxy, not a trial ([chair comparison](#against-the-chairs-themselves-1-december-2026-matched-2026-panels)).
+- *Chair workload, measured; chair time saved, not.* The 2026 grade log has 1,980 grade events on 703
+  papers by 68 chairs, and the matched check counts readings (946 under two chairs, 473 under one chair
+  plus the model). The log's timestamps are spaced a median of 5.15 minutes apart, but that is the
+  spacing of logged entries, not reading time, so no hours are claimed. The decision case keeps minutes
+  per reading as "TO MEASURE" at the next conference.
+- *Speed at the proposal's 1,500-word limit* (synthetic texts, M4): 1.12 s median and 1.31 s worst per
+  paper once the model is loaded, but loading takes 9.69 s, so a cold start is about 11 s, over the
+  10 s target; and M4 reads only the first 1,024 tokens, about 60% of a 1,500-word paper
+  ([details](docs/runs/2026-12-01-chair-comparison/README.md#speed-and-coverage-at-the-proposals-1500-word-limit)).
+
+**A difficult case.** The 2025 General Assembly Fourth Committee is the hardest final-test committee for
+length and for M4: length alone reaches 0.201, M1 0.444 and M4 0.374, the encoder's weakest result and one
+of the four committees where it trails the ridge. A reading order there still needs the chairs' own judgement.
+
+**Check the numbers yourself.**
+
+- *Anyone, from a clone:* `python scripts/check_public_comparison.py` (step 1 above). Standard library
+  only. **Recomputed:** the M4 and M1 means, their paired difference and the 5-of-9 count from the
+  committed per-committee-year values; the shortlist hit rates turned back into counts (29 of 31, 7 of
+  9; 44 of 48 cases against the chairs); the chair comparison's counts (473 papers, 946 and 473
+  readings); every paired reading-list difference from its discordant cases (A1: 3 against 3); the
+  readings of B1 under the -0.05 margin; the grade log's counts (1,980 events = 6×1 + 138×2 + 538×3 +
+  21×4 chairs, 1,798 gaps = 1,980 − 182); the 1,500-word timing's median and worst case from its twelve
+  timings, and that every text was cut at 1,024 tokens. **Quoted:** that this README, the decision case
+  and the chair-comparison README state those results as the records hold them. It lists what it cannot
+  check (the intervals, anything per paper, reading minutes). The last line ends in `0 failed` when the
+  records and the documents agree.
+- *Authorized reviewers holding the private files* (`artifacts/pooled/papers.jsonl`, the tested weights,
+  PyTorch): `python scripts/recheck_final_comparison.py --output artifacts/recheck/final_comparison.json`
+  rescores the final test on the CPU with the tool's own loader and compares every committee-year with the
+  committed record. It refuses any weight file but the tested one, trains and tunes nothing, never reruns
+  the one-time confirmation, writes nothing in `docs/` or `models/`, refuses to overwrite, and stores
+  aggregates only.
+
 ## The problem
 
 At a Model UN conference, two to four chairs grade every position paper on a five-part
@@ -92,6 +229,11 @@ PaperGrader asks a narrow, testable question:
 
 > **Can a model replace the *third* human grade on a paper, while sending the papers it
 > is unsure about, or that graders disagree on, back to a person?**
+
+That was the starting question, and it is still open. The evidence so far supports a narrower one,
+which papers the chairs should read first; the matched check against the chairs
+([below](#against-the-chairs-themselves-1-december-2026-matched-2026-panels)) is a retrospective proxy
+for replacing a grade, not an answer, and the tool replaces none.
 
 It never assigns an absolute grade, and it never compares papers across committees. It
 ranks papers **within one committee** and raises flags for a human to check.
@@ -230,13 +372,18 @@ the M1 row above; the refitted model has no test set of its own.
 of 0.15 s per paper, 0.32 s at the 95th percentile and 3.5 s at most, against a limit of 10 s on a CPU
 (without the emblem check). Through the API it is about 0.24 s per paper, upload included; see
 [The API](#the-api). With the encoder ranking, the median is 0.47 s, 0.75 s at the 95th percentile
-and 3.9 s at most, plus 5.9 s to load the model once (see the encoder section below). A stress test
+and 3.9 s at most, plus 5.9 s to load the model once (see the encoder section below). Those real
+papers are at most 949 words. At the proposal's 1,500-word limit (12 synthetic texts, M4 inference
+only) a loaded model takes 1.12 s median and 1.31 s at worst, but a cold start (9.69 s to load in that
+check) goes over 10 s, and only the first 1,024 tokens, about 60% of such a paper, are read
+([boundary check](docs/runs/2026-12-01-chair-comparison/README.md#speed-and-coverage-at-the-proposals-1500-word-limit)).
+A stress test
 of the ridge path on synthetic papers grown far beyond real length (another machine,
 [stress_timing.md](docs/runs/2026-12-02-reliability/stress_timing.md)) found the operating limit: Word
 papers of 100,000 body words took 4.30 s per paper at the 95th percentile, and committees of up to
 400 ordinary papers 0.01 s, so the limit was never crossed on those axes; PDF papers crossed it only at
 100,000 body words (13.04 s), with 3.88 s at 50,000. Most of that time is the padding guard, which
-compares every pair of sentences. Real papers have at most 949 body words. The encoder was not
+compares every pair of sentences. The encoder was not
 stress-tested.
 
 **Honest limits of these results:**
@@ -345,6 +492,41 @@ What the switch means in the tool:
 - **Getting the weights:** they are not in the repository (568 MB); see [Quick start](#quick-start).
 
 Details: [docs/runs/2026-11-27-finetuned-encoder/](docs/runs/2026-11-27-finetuned-encoder/README.md).
+
+### Against the chairs themselves (1 December 2026, matched 2026 panels)
+
+The two-year study compares the model with length. This check compares it with the chairs, on the
+same papers, judged by the same independent chairs. Rules were written first (`WORK_LOG.md`,
+1 December 2026); only saved held-out scores were used; the output holds aggregates only.
+
+- **Matched cases.** 2026 development papers graded by exactly three chairs: 473 papers, 16
+  committee-years, one panel of three chairs each, 48 cases (each chair in turn). 2025 has no
+  per-grader marks and cannot be used.
+- **One chair against the model, judged by the other two chairs.** Spearman: one chair 0.607 [0.559,
+  0.655], M4 0.663 [0.618, 0.704], M1 0.617, length 0.481; M4 − one chair +0.055 [0.008, 0.109], with
+  committee-years split 8 ahead and 8 behind. On the award reading list the two are level: each top 40%
+  held the other chairs' best paper in 44 of 48 cases, and on the same cases each list caught the best
+  paper 3 times when the other missed it.
+- **Two chairs against one chair plus the model, judged by the third chair held in reserve** (a
+  retrospective proxy, fixed in advance as the primary contrast, B1): +0.006 [-0.017, 0.031], above the
+  -0.05 margin of the decision case, so "non-inferior in this retrospective proxy". With M1 in place of
+  M4: -0.014 [-0.047, 0.019], only just above the margin. Adding M4 to two chairs (B2) raised agreement
+  with the third (+0.041 [0.022, 0.062]) but not the reading list (-0.031 [-0.104, 0.021]).
+- **Workload, measured in counts, not hours.** On those 473 papers the two-chair decision takes 946
+  chair readings, the proxy 473; the award reading list is 196 papers. Across all 703 retained 2026
+  papers the grade log holds 1,980 grade events by 68 chairs (538 papers with 3 chairs, 138 with 2, 21
+  with 4, 6 with 1). Consecutive events by the same chair in the same committee and day are a median of
+  5.15 minutes apart (10th to 90th percentile 1.23 to 33.17), but that is when marks were logged, not
+  how long reading took, so minutes per reading stay unmeasured.
+- **What it is not.** No chair read in the model's order or saw a model score; no reading time was
+  measured; nobody approved a policy. It does not meet the Stage 1 rule, which needs the frozen model on
+  an untouched conference, and the tool still replaces no grade. The final test has only 2 such
+  committee-years (B1 +0.033 [0.028, 0.038]), too few to read.
+- **Corrected the same day.** The first run split some exact rank ties in the assisted arms; the fix
+  moved B1 from +0.005 to +0.006 and changed no reading-list result or reading.
+
+Details: [docs/runs/2026-12-01-chair-comparison/](docs/runs/2026-12-01-chair-comparison/README.md)
+(`python pooled_chair_comparison.py`, about 20 seconds, needs the private files).
 
 ### Earlier results: 2026-only study on a prepared dataset (not comparable)
 
@@ -689,7 +871,10 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
   grading tool on their own papers or on the synthetic sample in `sample/`, the study's development
   evaluation run on that sample (see [Try it without the private data](#try-it-without-the-private-data)),
   and the trained model, which is in `models/pooled_surface.json` (numbers and feature names only, no
-  text). The code of every step of the study can be read.
+  text). The headline final-test means, their difference, the shortlist counts, the chair comparison's
+  counts and paired reading-list differences, the grade-log counts and the 1,500-word timing summary can
+  be recomputed from the committed records with `python scripts/check_public_comparison.py` (see
+  [For reviewers](#for-reviewers)). The code of every step of the study can be read.
 - **The synthetic sample is not data from the conference.** Its 60 papers and scores were generated
   by `scripts/make_sample.py` from invented templates; no real paper was used to write them. Results
   on it show that the code runs, not how well the model ranks real papers.
@@ -708,6 +893,8 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
 | `pooled_model.py` | Trains the ridge (M1 on all papers): criterion ranks, and the overall rank on a fallback |
 | `pooled_errors.py` | Error analysis of the ridge (M1) |
 | `pooled_finetune.py` | The fine-tuned encoder (M4): training, evaluation, the one final-test check, and `calibrate` for the tool |
+| `pooled_chair_comparison.py` | One chair, two chairs and the model on matched 2026 panels, from saved held-out scores; aggregates only |
+| `workload_cadence.py` | Measured 2026 grading workload from the grade log: papers, grade events, chairs, and the spacing of logged grade events (not reading time) |
 | `models/` | `pooled_surface.json`, the ridge (criterion ranks, and the overall rank on a fallback); `encoder_m4.json`, the encoder's hash, calibration, typical error and award hit rate (no weights); `padding_guard.json` |
 | `encoder_rank.py` | Chooses the ranking model: the encoder if its tested weights are present, else the ridge, and why |
 | `grade.py`, `final_model.py` | Grades one committee; applies a saved model |
@@ -719,7 +906,7 @@ sample matches it, and that a sample committee is graded, ranked by the API and 
 | `papergrader.py` | Validates grades and fits grader-corrected labels |
 | `baselines.py`, `embeddings.py` | Feature extraction and the earlier committee-held-out comparisons; MiniLM embeddings |
 | `reliability.py`, `benchmark.py`, `error_analysis.py`, `awards.py`, `blend.py` | Analyses of the earlier 2026-only study |
-| `scripts/` | Timing, padding test, the synthetic sample (`make_sample.py`, `prepare_sample.py`) and one-off checks |
+| `scripts/` | Timing, padding test, the synthetic sample (`make_sample.py`, `prepare_sample.py`), the public check of the headline comparison (`check_public_comparison.py`), the reviewers' re-check from private inputs (`recheck_final_comparison.py`), the editable PowerPoint copy of the final deck (`build_presentation_pptx.py`, from `docs/presentation/deck.json`) and one-off checks |
 | `sample/` | Synthetic papers and invented scores, so the tool, the API and the study code can be run without the private data |
 | `scripts/verify_results.py` | Recomputes the recorded means and intervals from the committed per-committee-year values, checks the split, the model hashes and the numbers quoted in this README ([docs/REPRODUCE.md](docs/REPRODUCE.md)) |
 | `scripts/check_sample.py`, [`docs/expected/`](docs/expected/README.md) | Ranks the synthetic committee `sample/2026/nine-seas-assembly` through `grade.py` and the API and compares with the committed expected result |

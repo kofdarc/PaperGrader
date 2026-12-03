@@ -1,0 +1,28 @@
+{
+  "papers": 703,
+  "entries": 1980,
+  "distinct_chairs": 68,
+  "distinct_paper_chair_pairs": 1980,
+  "committee_days_by_grader": 182,
+  "naive_timestamps": 0,
+  "gaps": 1798,
+  "minutes_between_logged_grade_events": {
+    "p10": 1.2293648283333332,
+    "median": 5.146271591666666,
+    "p90": 33.16872871666667
+  },
+  "papers_by_number_of_chairs": {
+    "1": 6,
+    "2": 138,
+    "3": 538,
+    "4": 21,
+    "none": 0
+  },
+  "grade_events_per_chair": {
+    "min": 9,
+    "median": 28.0,
+    "max": 45
+  },
+  "timezone": "Asia/Beirut",
+  "note": "Spacing between consecutive recorded grade events for the same chair and committee on the same calendar date. This cannot identify active reading time, breaks, batch entry, or time saved."
+}
