@@ -26,11 +26,11 @@ jobs:
       - name: Unit tests
         run: >
           python -m unittest
-          test_api test_awards test_baselines test_benchmark test_blend test_citations test_coat_of_arms
-          test_embeddings test_encoder_rank test_error_analysis test_final_model test_format_rules
-          test_gemini_compare test_gemini_review test_grade test_grade_app test_papergrader test_pooled
-          test_reliability test_review_app test_sample test_slm_extract test_text_pipeline
-          test_verify_results test_check_sample test_dockerfile
+          tests.test_api tests.test_awards tests.test_baselines tests.test_benchmark tests.test_blend tests.test_citations tests.test_coat_of_arms
+          tests.test_embeddings tests.test_encoder_rank tests.test_error_analysis tests.test_final_model tests.test_format_rules
+          tests.test_gemini_compare tests.test_gemini_review tests.test_grade tests.test_grade_app tests.test_papergrader tests.test_pooled
+          tests.test_reliability tests.test_review_app tests.test_sample tests.test_slm_extract tests.test_text_pipeline
+          tests.test_verify_results tests.test_check_sample tests.test_dockerfile
       - name: Re-derive the recorded results from the committed records
         run: python scripts/verify_results.py
       - name: Rank the synthetic committee (command line and API) and compare with docs/expected/

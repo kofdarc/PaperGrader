@@ -11,7 +11,7 @@ import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 START = "api"
 
 # Imported only on a path the ridge-only image cannot take. Each reason is checked in a test below.

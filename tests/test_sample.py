@@ -13,7 +13,7 @@ import api
 import grade
 import pooled_eval
 
-sys.path.append(str(Path(__file__).resolve().parent / "scripts"))
+sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
 import make_sample  # noqa: E402
 import prepare_sample  # noqa: E402
 
@@ -45,7 +45,7 @@ class SampleTests(unittest.TestCase):
             changed = make_sample.generate(other, seed=make_sample.SEED + 1)
         self.assertNotEqual([r["score"] for r in self.rows], [r["score"] for r in changed])
         # The committed sample/ is exactly what the generator writes (its README is written by hand).
-        committed = Path(__file__).resolve().parent / "sample"
+        committed = Path(__file__).resolve().parents[1] / "sample"
         if committed.is_dir():
             files = {k: v for k, v in snapshot(committed).items() if k != "README.md"}
             self.assertEqual(files, snapshot(self.root))

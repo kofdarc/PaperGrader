@@ -106,8 +106,8 @@ class UnreadableUploadTests(unittest.TestCase):
         import numpy as np
         from final_model import train
         from format_rules import CHECKS
-        from test_final_model import fixture
-        from test_format_rules import BODY, compliant_body, docx, paragraph
+        from tests.test_final_model import fixture
+        from tests.test_format_rules import BODY, compliant_body, docx, paragraph
         model = dict(train(fixture(), [0.1], 1), label_mean={"total": 70.0}, label_sd={"total": 11.0})
         inputs = (model, dict(penalties=dict(zip(CHECKS, np.full(len(CHECKS), .25)))), 5.0)
         with tempfile.TemporaryDirectory() as root:

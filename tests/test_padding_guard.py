@@ -13,7 +13,7 @@ import numpy as np
 import grade
 import padding_guard as pg
 
-sys.path.append(str(Path(__file__).resolve().parent / "scripts"))
+sys.path.append(str(Path(__file__).resolve().parents[1] / "scripts"))
 import make_sample  # noqa: E402
 from padding_test import manipulations, reword  # noqa: E402
 

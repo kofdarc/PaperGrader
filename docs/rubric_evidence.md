@@ -436,7 +436,7 @@ cases; the defects were fixed and the second run passed all 44. Repeated use gav
   It shows how the software behaves, not how well the model ranks real papers.
 - **Only the ridge path was exercised.** PyTorch was not installed, so the wrong-weights case stopped
   at "torch, transformers, sentencepiece are not installed" and the hash-mismatch fallback was not
-  reached; that fallback is covered only by `test_encoder_rank.py`.
+  reached; that fallback is covered only by `tests/test_encoder_rank.py`.
 - **There is no duplicate check:** the same paper sent twice under two names gets the same rank
   twice and nothing says so; the chair must notice it.
 - **The clean-up of a killed server's uploads is skipped on Windows** (POSIX only).

@@ -1,0 +1,2805 @@
+{
+  "rules": "WORK_LOG.md, 1 December 2026, 'Chairs against the model on matched 2026 panels: rules fixed before the first run'",
+  "design": {
+    "panel": "one 2026 committee-year's exact set of 3 graders, papers graded by exactly those 3 (usable rows as in pooled_awards.usable_total), at least 5 papers",
+    "part_a": "each chair's own order, M4, M1 and length, against the mean of the panel's other two chairs",
+    "part_b": "each chair held in reserve as the target; two chairs = mean of the other two; one chair + model = equal-weight percentile-rank average, averaged over which chair is kept; a retrospective proxy, not an observed policy: no chair saw a model score or read in the model's order",
+    "outcomes": {
+      "spearman": "with the target over the panel's papers; 0 when either is constant",
+      "hit_top_40": "target's best paper (any tied for best) in the arm's top 40%, rounded up; ties at the edge count as the chance of a hit",
+      "reading_position": "expected papers read, in the arm's order with random tie-breaking, until the first target-best paper is reached (lower is better)",
+      "reading_share": "reading_position divided by the panel's papers (lower is better)"
+    },
+    "intervals": "cases averaged within committee-year, then over committee-years; 95% bootstrap over committee families, 2,000 resamples, seed 20261126; differences paired",
+    "discordant": "case-level expected counts for the reading-list hit (fractional when ties are broken at random)",
+    "scores": {
+      "M4": "saved held-out scores: artifacts/finetune/fold0-4/scores.csv (development, one repeat, one training run), artifacts/finetune/final/final_test_scores.csv (final test)",
+      "M1": "refitted on the same five family folds (development); fitted on all development papers (final test); not the deployed file, which was refitted on all 1,231 papers"
+    },
+    "final_test_note": "already opened; a check only, chooses nothing"
+  },
+  "missing_evidence": [
+    "No chair time was measured: minutes per reading (t), readings a dais can add (B) and awards per committee (k) stay TO MEASURE.",
+    "No chair read papers in the model's order and no stakeholder was observed or interviewed for this analysis; Part B is a retrospective proxy for a policy, not a trial of it.",
+    "The secretariat has not approved shadow mode or any policy change.",
+    "2025 has no per-grader marks, so only 2026 committee-years can be used."
+  ],
+  "development": {
+    "eligibility": {
+      "papers_in_2026_committee_years": 602,
+      "eligible_papers": 473,
+      "panels": 16,
+      "committee_years": 16,
+      "families": 16,
+      "left_out_papers": {
+        "fewer graders": 129
+      },
+      "cases_dropped_constant_target": {
+        "part A": 0,
+        "part B": 0
+      },
+      "cases": {
+        "part_a": 48,
+        "part_b": 48
+      },
+      "panel_size": {
+        "min": 9,
+        "median": 28.5,
+        "max": 45
+      }
+    },
+    "workload": {
+      "reading_list_papers_total": 196,
+      "reading_list_share_of_eligible": 0.414,
+      "chair_readings_two_chairs": 946,
+      "chair_readings_one_chair_plus_model": 473,
+      "chair_readings_saved_by_the_proxy": 473,
+      "hours": "not computed: minutes per reading (t) are not measured; see docs/decision_case.md, TO MEASURE"
+    },
+    "part_a": {
+      "arms": {
+        "one chair": {
+          "spearman": {
+            "mean": 0.6072,
+            "low": 0.5593,
+            "high": 0.6551,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.9167,
+            "low": 0.8333,
+            "high": 0.9896,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.2917,
+            "low": 3.3852,
+            "high": 7.5315,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1927,
+            "low": 0.1267,
+            "high": 0.2682,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M4": {
+          "spearman": {
+            "mean": 0.6626,
+            "low": 0.6176,
+            "high": 0.7043,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.9167,
+            "low": 0.8125,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 4.7917,
+            "low": 3.2703,
+            "high": 6.501,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1739,
+            "low": 0.1186,
+            "high": 0.2298,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M1": {
+          "spearman": {
+            "mean": 0.6168,
+            "low": 0.5593,
+            "high": 0.6744,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.8958,
+            "low": 0.75,
+            "high": 1.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.1875,
+            "low": 3.4167,
+            "high": 7.5417,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1866,
+            "low": 0.1233,
+            "high": 0.2589,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "length": {
+          "spearman": {
+            "mean": 0.4812,
+            "low": 0.4125,
+            "high": 0.5506,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.7292,
+            "low": 0.5417,
+            "high": 0.8958,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 8.6354,
+            "low": 6.0729,
+            "high": 11.5729,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.3049,
+            "low": 0.2207,
+            "high": 0.3887,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "random": {
+          "spearman": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.4221,
+            "low": 0.413,
+            "high": 0.4341,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 15.184,
+            "low": 13.0589,
+            "high": 17.25,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.5158,
+            "low": 0.5058,
+            "high": 0.5241,
+            "committee_years": 16,
+            "families": 16
+          }
+        }
+      },
+      "differences": {
+        "M4 - one chair": {
+          "spearman": {
+            "mean": 0.0554,
+            "low": 0.0075,
+            "high": 0.1086,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0,
+            "low": -0.1044,
+            "high": 0.0833,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.5,
+            "low": -2.4378,
+            "high": 1.25,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0187,
+            "low": -0.0777,
+            "high": 0.0362,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M1 - one chair": {
+          "spearman": {
+            "mean": 0.0096,
+            "low": -0.0429,
+            "high": 0.0626,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0208,
+            "low": -0.1771,
+            "high": 0.0833,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.1042,
+            "low": -2.3854,
+            "high": 2.3547,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0061,
+            "low": -0.0794,
+            "high": 0.0715,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M4 - M1": {
+          "spearman": {
+            "mean": 0.0458,
+            "low": -0.0037,
+            "high": 0.0947,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.0208,
+            "low": 0.0,
+            "high": 0.0625,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.3958,
+            "low": -1.5,
+            "high": 0.6875,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0127,
+            "low": -0.0462,
+            "high": 0.0209,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair - length": {
+          "spearman": {
+            "mean": 0.126,
+            "low": 0.0641,
+            "high": 0.1919,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.1875,
+            "low": 0.0102,
+            "high": 0.3854,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -3.3438,
+            "low": -5.9484,
+            "high": -0.8646,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.1123,
+            "low": -0.1953,
+            "high": -0.0312,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M4 - length": {
+          "spearman": {
+            "mean": 0.1814,
+            "low": 0.114,
+            "high": 0.2501,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.1875,
+            "low": 0.0625,
+            "high": 0.3333,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -3.8438,
+            "low": -5.7708,
+            "high": -2.1042,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.131,
+            "low": -0.1928,
+            "high": -0.0763,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair - random": {
+          "spearman": {
+            "mean": 0.6072,
+            "low": 0.5593,
+            "high": 0.6551,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.4945,
+            "low": 0.4062,
+            "high": 0.564,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -9.8924,
+            "low": -12.3438,
+            "high": -7.3331,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.3231,
+            "low": -0.3873,
+            "high": -0.2509,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M4 - random": {
+          "spearman": {
+            "mean": 0.6626,
+            "low": 0.6176,
+            "high": 0.7043,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.4945,
+            "low": 0.3946,
+            "high": 0.5762,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -10.3924,
+            "low": -12.8859,
+            "high": -7.9964,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.3419,
+            "low": -0.3939,
+            "high": -0.289,
+            "committee_years": 16,
+            "families": 16
+          }
+        }
+      },
+      "committee_years_by_sign": {
+        "M4 - one chair": {
+          "spearman": {
+            "above": 8,
+            "zero": 0,
+            "below": 8
+          },
+          "hit_top_40": {
+            "above": 3,
+            "zero": 12,
+            "below": 1
+          },
+          "reading_position": {
+            "above": 6,
+            "zero": 1,
+            "below": 9
+          },
+          "reading_share": {
+            "above": 6,
+            "zero": 1,
+            "below": 9
+          }
+        },
+        "M1 - one chair": {
+          "spearman": {
+            "above": 9,
+            "zero": 0,
+            "below": 7
+          },
+          "hit_top_40": {
+            "above": 3,
+            "zero": 12,
+            "below": 1
+          },
+          "reading_position": {
+            "above": 6,
+            "zero": 0,
+            "below": 10
+          },
+          "reading_share": {
+            "above": 6,
+            "zero": 0,
+            "below": 10
+          }
+        },
+        "M4 - M1": {
+          "spearman": {
+            "above": 9,
+            "zero": 0,
+            "below": 7
+          },
+          "hit_top_40": {
+            "above": 1,
+            "zero": 15,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 6,
+            "zero": 3,
+            "below": 7
+          },
+          "reading_share": {
+            "above": 6,
+            "zero": 3,
+            "below": 7
+          }
+        },
+        "one chair - length": {
+          "spearman": {
+            "above": 13,
+            "zero": 0,
+            "below": 3
+          },
+          "hit_top_40": {
+            "above": 6,
+            "zero": 8,
+            "below": 2
+          },
+          "reading_position": {
+            "above": 4,
+            "zero": 0,
+            "below": 12
+          },
+          "reading_share": {
+            "above": 4,
+            "zero": 0,
+            "below": 12
+          }
+        },
+        "M4 - length": {
+          "spearman": {
+            "above": 14,
+            "zero": 0,
+            "below": 2
+          },
+          "hit_top_40": {
+            "above": 6,
+            "zero": 10,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 1,
+            "below": 14
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 1,
+            "below": 14
+          }
+        },
+        "one chair - random": {
+          "spearman": {
+            "above": 16,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 16,
+            "zero": 0,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 15
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 15
+          }
+        },
+        "M4 - random": {
+          "spearman": {
+            "above": 16,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 15,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_position": {
+            "above": 0,
+            "zero": 0,
+            "below": 16
+          },
+          "reading_share": {
+            "above": 0,
+            "zero": 0,
+            "below": 16
+          }
+        }
+      },
+      "reading_list_discordant_cases": {
+        "M4 - one chair": {
+          "cases": 48,
+          "first_hits_second_misses": 3.0,
+          "second_hits_first_misses": 3.0
+        },
+        "M1 - one chair": {
+          "cases": 48,
+          "first_hits_second_misses": 3.0,
+          "second_hits_first_misses": 4.0
+        },
+        "M4 - M1": {
+          "cases": 48,
+          "first_hits_second_misses": 1.0,
+          "second_hits_first_misses": 0.0
+        },
+        "one chair - length": {
+          "cases": 48,
+          "first_hits_second_misses": 12.5,
+          "second_hits_first_misses": 3.5
+        },
+        "M4 - length": {
+          "cases": 48,
+          "first_hits_second_misses": 10.0,
+          "second_hits_first_misses": 1.0
+        },
+        "one chair - random": {
+          "cases": 48,
+          "first_hits_second_misses": 25.5,
+          "second_hits_first_misses": 1.7
+        },
+        "M4 - random": {
+          "cases": 48,
+          "first_hits_second_misses": 25.4,
+          "second_hits_first_misses": 1.7
+        }
+      }
+    },
+    "part_b": {
+      "arms": {
+        "two chairs": {
+          "spearman": {
+            "mean": 0.6072,
+            "low": 0.5593,
+            "high": 0.6551,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.9271,
+            "low": 0.8646,
+            "high": 0.9792,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.6979,
+            "low": 3.9167,
+            "high": 7.4688,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.2029,
+            "low": 0.1456,
+            "high": 0.2606,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair": {
+          "spearman": {
+            "mean": 0.5238,
+            "low": 0.4723,
+            "high": 0.5766,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.8411,
+            "low": 0.7578,
+            "high": 0.9219,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 6.724,
+            "low": 4.7135,
+            "high": 8.8439,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.2356,
+            "low": 0.1728,
+            "high": 0.297,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M4": {
+          "spearman": {
+            "mean": 0.5795,
+            "low": 0.5358,
+            "high": 0.6205,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.9167,
+            "low": 0.8536,
+            "high": 0.9792,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.0417,
+            "low": 3.6042,
+            "high": 6.75,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1779,
+            "low": 0.1299,
+            "high": 0.2278,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M1": {
+          "spearman": {
+            "mean": 0.5409,
+            "low": 0.4861,
+            "high": 0.5974,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.875,
+            "low": 0.7917,
+            "high": 0.9375,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.6042,
+            "low": 4.0625,
+            "high": 7.1875,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1992,
+            "low": 0.1474,
+            "high": 0.2515,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair + M4": {
+          "spearman": {
+            "mean": 0.6133,
+            "low": 0.5717,
+            "high": 0.6573,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.9271,
+            "low": 0.8542,
+            "high": 0.9896,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.1719,
+            "low": 3.6302,
+            "high": 6.8958,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1828,
+            "low": 0.1334,
+            "high": 0.2316,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair + M1": {
+          "spearman": {
+            "mean": 0.5931,
+            "low": 0.545,
+            "high": 0.6436,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.8646,
+            "low": 0.7917,
+            "high": 0.9375,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.4427,
+            "low": 3.7812,
+            "high": 7.1875,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.194,
+            "low": 0.1399,
+            "high": 0.2476,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "two chairs + M4": {
+          "spearman": {
+            "mean": 0.6482,
+            "low": 0.6095,
+            "high": 0.6873,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.8958,
+            "low": 0.8125,
+            "high": 0.9583,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 4.6979,
+            "low": 3.3542,
+            "high": 6.125,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1688,
+            "low": 0.1216,
+            "high": 0.2144,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "two chairs + M1": {
+          "spearman": {
+            "mean": 0.6331,
+            "low": 0.5916,
+            "high": 0.6762,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.875,
+            "low": 0.7917,
+            "high": 0.9375,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 5.0208,
+            "low": 3.4789,
+            "high": 6.6151,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.1794,
+            "low": 0.1288,
+            "high": 0.2294,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "random": {
+          "spearman": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.4621,
+            "low": 0.4313,
+            "high": 0.4971,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 14.441,
+            "low": 12.302,
+            "high": 16.712,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.4888,
+            "low": 0.4655,
+            "high": 0.5096,
+            "committee_years": 16,
+            "families": 16
+          }
+        }
+      },
+      "differences": {
+        "one chair + M4 - two chairs": {
+          "spearman": {
+            "mean": 0.0061,
+            "low": -0.0166,
+            "high": 0.0311,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": -0.0417,
+            "high": 0.0417,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.526,
+            "low": -1.3387,
+            "high": 0.2448,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0201,
+            "low": -0.0469,
+            "high": 0.0049,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair + M1 - two chairs": {
+          "spearman": {
+            "mean": -0.0141,
+            "low": -0.0473,
+            "high": 0.019,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0625,
+            "low": -0.125,
+            "high": 0.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.2552,
+            "low": -1.099,
+            "high": 0.5781,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0089,
+            "low": -0.0398,
+            "high": 0.0238,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "two chairs + M4 - two chairs": {
+          "spearman": {
+            "mean": 0.041,
+            "low": 0.0222,
+            "high": 0.0624,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0313,
+            "low": -0.1042,
+            "high": 0.0208,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -1.0,
+            "low": -1.7708,
+            "high": -0.3018,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0341,
+            "low": -0.0622,
+            "high": -0.0083,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "two chairs + M1 - two chairs": {
+          "spearman": {
+            "mean": 0.0259,
+            "low": 0.0018,
+            "high": 0.0525,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0521,
+            "low": -0.1146,
+            "high": 0.0,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.6771,
+            "low": -1.3229,
+            "high": 0.0313,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0235,
+            "low": -0.0478,
+            "high": 0.0036,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M4 - two chairs": {
+          "spearman": {
+            "mean": -0.0277,
+            "low": -0.0674,
+            "high": 0.0146,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0104,
+            "low": -0.0833,
+            "high": 0.0625,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.6562,
+            "low": -2.0628,
+            "high": 0.6565,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.025,
+            "low": -0.0737,
+            "high": 0.0172,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "M1 - two chairs": {
+          "spearman": {
+            "mean": -0.0663,
+            "low": -0.1143,
+            "high": -0.0174,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0521,
+            "low": -0.1354,
+            "high": 0.0312,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -0.0938,
+            "low": -1.3333,
+            "high": 1.1667,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0036,
+            "low": -0.0463,
+            "high": 0.0429,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair - two chairs": {
+          "spearman": {
+            "mean": -0.0834,
+            "low": -0.1053,
+            "high": -0.062,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": -0.0859,
+            "low": -0.1563,
+            "high": -0.026,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": 1.026,
+            "low": 0.5312,
+            "high": 1.625,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": 0.0327,
+            "low": 0.019,
+            "high": 0.0483,
+            "committee_years": 16,
+            "families": 16
+          }
+        },
+        "one chair + M4 - one chair": {
+          "spearman": {
+            "mean": 0.0895,
+            "low": 0.0714,
+            "high": 0.1084,
+            "committee_years": 16,
+            "families": 16
+          },
+          "hit_top_40": {
+            "mean": 0.0859,
+            "low": 0.0312,
+            "high": 0.1536,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_position": {
+            "mean": -1.5521,
+            "low": -2.2553,
+            "high": -0.8384,
+            "committee_years": 16,
+            "families": 16
+          },
+          "reading_share": {
+            "mean": -0.0528,
+            "low": -0.0776,
+            "high": -0.028,
+            "committee_years": 16,
+            "families": 16
+          }
+        }
+      },
+      "committee_years_by_sign": {
+        "one chair + M4 - two chairs": {
+          "spearman": {
+            "above": 8,
+            "zero": 0,
+            "below": 8
+          },
+          "hit_top_40": {
+            "above": 2,
+            "zero": 12,
+            "below": 2
+          },
+          "reading_position": {
+            "above": 3,
+            "zero": 3,
+            "below": 10
+          },
+          "reading_share": {
+            "above": 3,
+            "zero": 3,
+            "below": 10
+          }
+        },
+        "one chair + M1 - two chairs": {
+          "spearman": {
+            "above": 6,
+            "zero": 0,
+            "below": 10
+          },
+          "hit_top_40": {
+            "above": 1,
+            "zero": 10,
+            "below": 5
+          },
+          "reading_position": {
+            "above": 6,
+            "zero": 2,
+            "below": 8
+          },
+          "reading_share": {
+            "above": 6,
+            "zero": 2,
+            "below": 8
+          }
+        },
+        "two chairs + M4 - two chairs": {
+          "spearman": {
+            "above": 15,
+            "zero": 0,
+            "below": 1
+          },
+          "hit_top_40": {
+            "above": 1,
+            "zero": 13,
+            "below": 2
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 2,
+            "below": 13
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 2,
+            "below": 13
+          }
+        },
+        "two chairs + M1 - two chairs": {
+          "spearman": {
+            "above": 11,
+            "zero": 0,
+            "below": 5
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 13,
+            "below": 3
+          },
+          "reading_position": {
+            "above": 2,
+            "zero": 1,
+            "below": 13
+          },
+          "reading_share": {
+            "above": 2,
+            "zero": 1,
+            "below": 13
+          }
+        },
+        "M4 - two chairs": {
+          "spearman": {
+            "above": 7,
+            "zero": 0,
+            "below": 9
+          },
+          "hit_top_40": {
+            "above": 2,
+            "zero": 12,
+            "below": 2
+          },
+          "reading_position": {
+            "above": 6,
+            "zero": 2,
+            "below": 8
+          },
+          "reading_share": {
+            "above": 6,
+            "zero": 2,
+            "below": 8
+          }
+        },
+        "M1 - two chairs": {
+          "spearman": {
+            "above": 4,
+            "zero": 0,
+            "below": 12
+          },
+          "hit_top_40": {
+            "above": 1,
+            "zero": 11,
+            "below": 4
+          },
+          "reading_position": {
+            "above": 6,
+            "zero": 3,
+            "below": 7
+          },
+          "reading_share": {
+            "above": 6,
+            "zero": 3,
+            "below": 7
+          }
+        },
+        "one chair - two chairs": {
+          "spearman": {
+            "above": 0,
+            "zero": 0,
+            "below": 16
+          },
+          "hit_top_40": {
+            "above": 1,
+            "zero": 10,
+            "below": 5
+          },
+          "reading_position": {
+            "above": 13,
+            "zero": 1,
+            "below": 2
+          },
+          "reading_share": {
+            "above": 13,
+            "zero": 1,
+            "below": 2
+          }
+        },
+        "one chair + M4 - one chair": {
+          "spearman": {
+            "above": 16,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 6,
+            "zero": 10,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 1,
+            "below": 14
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 1,
+            "below": 14
+          }
+        }
+      },
+      "reading_list_discordant_cases": {
+        "one chair + M4 - two chairs": {
+          "cases": 48,
+          "first_hits_second_misses": 2.0,
+          "second_hits_first_misses": 2.0
+        },
+        "one chair + M1 - two chairs": {
+          "cases": 48,
+          "first_hits_second_misses": 1.8,
+          "second_hits_first_misses": 4.8
+        },
+        "two chairs + M4 - two chairs": {
+          "cases": 48,
+          "first_hits_second_misses": 1.5,
+          "second_hits_first_misses": 3.0
+        },
+        "two chairs + M1 - two chairs": {
+          "cases": 48,
+          "first_hits_second_misses": 1.0,
+          "second_hits_first_misses": 3.5
+        },
+        "M4 - two chairs": {
+          "cases": 48,
+          "first_hits_second_misses": 2.5,
+          "second_hits_first_misses": 3.0
+        },
+        "M1 - two chairs": {
+          "cases": 48,
+          "first_hits_second_misses": 3.0,
+          "second_hits_first_misses": 5.5
+        },
+        "one chair - two chairs": {
+          "cases": 48,
+          "first_hits_second_misses": 0.9,
+          "second_hits_first_misses": 5.0
+        },
+        "one chair + M4 - one chair": {
+          "cases": 48,
+          "first_hits_second_misses": 5.2,
+          "second_hits_first_misses": 1.1
+        }
+      }
+    },
+    "contrasts": {
+      "A1": {
+        "name": "M4 - one chair (Part A), reported, no rule",
+        "hit_top_40": {
+          "mean": -0.0,
+          "low": -0.1044,
+          "high": 0.0833,
+          "committee_years": 16,
+          "families": 16
+        },
+        "spearman": {
+          "mean": 0.0554,
+          "low": 0.0075,
+          "high": 0.1086,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "B1": {
+        "name": "one chair + M4 - two chairs, Spearman with the reserved chair (primary)",
+        "margin": -0.05,
+        "interval": {
+          "mean": 0.0061,
+          "low": -0.0166,
+          "high": 0.0311,
+          "committee_years": 16,
+          "families": 16
+        },
+        "reading": "non-inferior in this retrospective proxy",
+        "m1_interval": {
+          "mean": -0.0141,
+          "low": -0.0473,
+          "high": 0.019,
+          "committee_years": 16,
+          "families": 16
+        },
+        "m1_reading": "non-inferior in this retrospective proxy",
+        "note": "a retrospective proxy; it does not meet the Stage 1 rule, which needs the frozen model on an untouched conference"
+      },
+      "B2": {
+        "name": "two chairs + M4 - two chairs",
+        "spearman": {
+          "mean": 0.041,
+          "low": 0.0222,
+          "high": 0.0624,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "B3": {
+        "name": "M4 - two chairs",
+        "spearman": {
+          "mean": -0.0277,
+          "low": -0.0674,
+          "high": 0.0146,
+          "committee_years": 16,
+          "families": 16
+        }
+      }
+    }
+  },
+  "final_test_2026": {
+    "eligibility": {
+      "papers_in_2026_committee_years": 101,
+      "eligible_papers": 64,
+      "panels": 2,
+      "committee_years": 2,
+      "families": 2,
+      "left_out_papers": {
+        "more graders": 21,
+        "panel too small": 1,
+        "fewer graders": 15
+      },
+      "cases_dropped_constant_target": {
+        "part A": 0,
+        "part B": 0
+      },
+      "cases": {
+        "part_a": 6,
+        "part_b": 6
+      },
+      "panel_size": {
+        "min": 24,
+        "median": 32.0,
+        "max": 40
+      }
+    },
+    "workload": {
+      "reading_list_papers_total": 26,
+      "reading_list_share_of_eligible": 0.406,
+      "chair_readings_two_chairs": 128,
+      "chair_readings_one_chair_plus_model": 64,
+      "chair_readings_saved_by_the_proxy": 64,
+      "hours": "not computed: minutes per reading (t) are not measured; see docs/decision_case.md, TO MEASURE"
+    },
+    "part_a": {
+      "arms": {
+        "one chair": {
+          "spearman": {
+            "mean": 0.6424,
+            "low": 0.4772,
+            "high": 0.8076,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 3.0833,
+            "low": 1.6667,
+            "high": 4.5,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.091,
+            "low": 0.0694,
+            "high": 0.1125,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M4": {
+          "spearman": {
+            "mean": 0.703,
+            "low": 0.5449,
+            "high": 0.8612,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 3.3333,
+            "low": 3.0,
+            "high": 3.6667,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1083,
+            "low": 0.0917,
+            "high": 0.125,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M1": {
+          "spearman": {
+            "mean": 0.614,
+            "low": 0.4493,
+            "high": 0.7787,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 3.1667,
+            "low": 2.3333,
+            "high": 4.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1125,
+            "low": 0.0583,
+            "high": 0.1667,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "length": {
+          "spearman": {
+            "mean": 0.5453,
+            "low": 0.3919,
+            "high": 0.6988,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.8333,
+            "low": 0.6667,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 5.5,
+            "low": 3.0,
+            "high": 8.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1625,
+            "low": 0.125,
+            "high": 0.2,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "random": {
+          "spearman": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.4506,
+            "low": 0.4,
+            "high": 0.5012,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 15.8056,
+            "low": 11.1111,
+            "high": 20.5,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.4877,
+            "low": 0.463,
+            "high": 0.5125,
+            "committee_years": 2,
+            "families": 2
+          }
+        }
+      },
+      "differences": {
+        "M4 - one chair": {
+          "spearman": {
+            "mean": 0.0606,
+            "low": 0.0536,
+            "high": 0.0677,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 0.25,
+            "low": -0.8333,
+            "high": 1.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.0174,
+            "low": -0.0208,
+            "high": 0.0556,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M1 - one chair": {
+          "spearman": {
+            "mean": -0.0284,
+            "low": -0.0288,
+            "high": -0.028,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 0.0833,
+            "low": -2.1667,
+            "high": 2.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.0215,
+            "low": -0.0542,
+            "high": 0.0972,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M4 - M1": {
+          "spearman": {
+            "mean": 0.0891,
+            "low": 0.0824,
+            "high": 0.0957,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 0.1667,
+            "low": -1.0,
+            "high": 1.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.0042,
+            "low": -0.0417,
+            "high": 0.0333,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair - length": {
+          "spearman": {
+            "mean": 0.097,
+            "low": 0.0854,
+            "high": 0.1087,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.1667,
+            "low": 0.0,
+            "high": 0.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": -2.4167,
+            "low": -3.5,
+            "high": -1.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.0715,
+            "low": -0.0875,
+            "high": -0.0556,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M4 - length": {
+          "spearman": {
+            "mean": 0.1577,
+            "low": 0.153,
+            "high": 0.1623,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.1667,
+            "low": 0.0,
+            "high": 0.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": -2.1667,
+            "low": -4.3333,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.0542,
+            "low": -0.1083,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair - random": {
+          "spearman": {
+            "mean": 0.6424,
+            "low": 0.4772,
+            "high": 0.8076,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.5494,
+            "low": 0.4988,
+            "high": 0.6,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": -12.7222,
+            "low": -16.0,
+            "high": -9.4444,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.3968,
+            "low": -0.4,
+            "high": -0.3935,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M4 - random": {
+          "spearman": {
+            "mean": 0.703,
+            "low": 0.5449,
+            "high": 0.8612,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.5494,
+            "low": 0.4988,
+            "high": 0.6,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": -12.4722,
+            "low": -16.8333,
+            "high": -8.1111,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.3794,
+            "low": -0.4208,
+            "high": -0.338,
+            "committee_years": 2,
+            "families": 2
+          }
+        }
+      },
+      "committee_years_by_sign": {
+        "M4 - one chair": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          }
+        },
+        "M1 - one chair": {
+          "spearman": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          }
+        },
+        "M4 - M1": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          }
+        },
+        "one chair - length": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 1,
+            "zero": 1,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          },
+          "reading_share": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          }
+        },
+        "M4 - length": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 1,
+            "zero": 1,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 0,
+            "zero": 1,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 0,
+            "zero": 1,
+            "below": 1
+          }
+        },
+        "one chair - random": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          },
+          "reading_share": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          }
+        },
+        "M4 - random": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          },
+          "reading_share": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          }
+        }
+      },
+      "reading_list_discordant_cases": {
+        "M4 - one chair": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "M1 - one chair": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "M4 - M1": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "one chair - length": {
+          "cases": 6,
+          "first_hits_second_misses": 1.0,
+          "second_hits_first_misses": 0.0
+        },
+        "M4 - length": {
+          "cases": 6,
+          "first_hits_second_misses": 1.0,
+          "second_hits_first_misses": 0.0
+        },
+        "one chair - random": {
+          "cases": 6,
+          "first_hits_second_misses": 3.3,
+          "second_hits_first_misses": 0.0
+        },
+        "M4 - random": {
+          "cases": 6,
+          "first_hits_second_misses": 3.3,
+          "second_hits_first_misses": 0.0
+        }
+      }
+    },
+    "part_b": {
+      "arms": {
+        "two chairs": {
+          "spearman": {
+            "mean": 0.6424,
+            "low": 0.4772,
+            "high": 0.8076,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 3.75,
+            "low": 2.5,
+            "high": 5.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1146,
+            "low": 0.1042,
+            "high": 0.125,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair": {
+          "spearman": {
+            "mean": 0.6035,
+            "low": 0.4279,
+            "high": 0.7791,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 5.1667,
+            "low": 3.75,
+            "high": 6.5833,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1604,
+            "low": 0.1562,
+            "high": 0.1646,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M4": {
+          "spearman": {
+            "mean": 0.6427,
+            "low": 0.4655,
+            "high": 0.82,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 4.5,
+            "low": 2.3333,
+            "high": 6.6667,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1319,
+            "low": 0.0972,
+            "high": 0.1667,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M1": {
+          "spearman": {
+            "mean": 0.5577,
+            "low": 0.3695,
+            "high": 0.7459,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 4.8333,
+            "low": 3.0,
+            "high": 6.6667,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1458,
+            "low": 0.125,
+            "high": 0.1667,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair + M4": {
+          "spearman": {
+            "mean": 0.6752,
+            "low": 0.5151,
+            "high": 0.8352,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 4.2917,
+            "low": 2.3333,
+            "high": 6.25,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1267,
+            "low": 0.0972,
+            "high": 0.1562,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair + M1": {
+          "spearman": {
+            "mean": 0.6462,
+            "low": 0.4761,
+            "high": 0.8163,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 3.75,
+            "low": 1.75,
+            "high": 5.75,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1083,
+            "low": 0.0729,
+            "high": 0.1438,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "two chairs + M4": {
+          "spearman": {
+            "mean": 0.6856,
+            "low": 0.5277,
+            "high": 0.8436,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 3.75,
+            "low": 2.1667,
+            "high": 5.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1118,
+            "low": 0.0903,
+            "high": 0.1333,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "two chairs + M1": {
+          "spearman": {
+            "mean": 0.6593,
+            "low": 0.4965,
+            "high": 0.8222,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 1.0,
+            "low": 1.0,
+            "high": 1.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 3.5,
+            "low": 2.0,
+            "high": 5.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.1042,
+            "low": 0.0833,
+            "high": 0.125,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "random": {
+          "spearman": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.4083,
+            "low": 0.4,
+            "high": 0.4167,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 16.5,
+            "low": 12.5,
+            "high": 20.5,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.5167,
+            "low": 0.5125,
+            "high": 0.5208,
+            "committee_years": 2,
+            "families": 2
+          }
+        }
+      },
+      "differences": {
+        "one chair + M4 - two chairs": {
+          "spearman": {
+            "mean": 0.0328,
+            "low": 0.0276,
+            "high": 0.0379,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 0.5417,
+            "low": -0.1667,
+            "high": 1.25,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.0122,
+            "low": -0.0069,
+            "high": 0.0312,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair + M1 - two chairs": {
+          "spearman": {
+            "mean": 0.0038,
+            "low": -0.0011,
+            "high": 0.0087,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 0.0,
+            "low": -0.75,
+            "high": 0.75,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.0062,
+            "low": -0.0312,
+            "high": 0.0188,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "two chairs + M4 - two chairs": {
+          "spearman": {
+            "mean": 0.0432,
+            "low": 0.036,
+            "high": 0.0504,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": -0.0,
+            "low": -0.3333,
+            "high": 0.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.0028,
+            "low": -0.0139,
+            "high": 0.0083,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "two chairs + M1 - two chairs": {
+          "spearman": {
+            "mean": 0.0169,
+            "low": 0.0146,
+            "high": 0.0193,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": -0.25,
+            "low": -0.5,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.0104,
+            "low": -0.0208,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M4 - two chairs": {
+          "spearman": {
+            "mean": 0.0003,
+            "low": -0.0118,
+            "high": 0.0125,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 0.75,
+            "low": -0.1667,
+            "high": 1.6667,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.0174,
+            "low": -0.0069,
+            "high": 0.0417,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "M1 - two chairs": {
+          "spearman": {
+            "mean": -0.0847,
+            "low": -0.1077,
+            "high": -0.0617,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 1.0833,
+            "low": 0.5,
+            "high": 1.6667,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.0312,
+            "low": 0.0208,
+            "high": 0.0417,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair - two chairs": {
+          "spearman": {
+            "mean": -0.0389,
+            "low": -0.0493,
+            "high": -0.0285,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": 1.4167,
+            "low": 1.25,
+            "high": 1.5833,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": 0.0458,
+            "low": 0.0396,
+            "high": 0.0521,
+            "committee_years": 2,
+            "families": 2
+          }
+        },
+        "one chair + M4 - one chair": {
+          "spearman": {
+            "mean": 0.0717,
+            "low": 0.0561,
+            "high": 0.0873,
+            "committee_years": 2,
+            "families": 2
+          },
+          "hit_top_40": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_position": {
+            "mean": -0.875,
+            "low": -1.4167,
+            "high": -0.3333,
+            "committee_years": 2,
+            "families": 2
+          },
+          "reading_share": {
+            "mean": -0.0337,
+            "low": -0.059,
+            "high": -0.0083,
+            "committee_years": 2,
+            "families": 2
+          }
+        }
+      },
+      "committee_years_by_sign": {
+        "one chair + M4 - two chairs": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          }
+        },
+        "one chair + M1 - two chairs": {
+          "spearman": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          }
+        },
+        "two chairs + M4 - two chairs": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          }
+        },
+        "two chairs + M1 - two chairs": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 0,
+            "zero": 1,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 0,
+            "zero": 1,
+            "below": 1
+          }
+        },
+        "M4 - two chairs": {
+          "spearman": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          },
+          "reading_share": {
+            "above": 1,
+            "zero": 0,
+            "below": 1
+          }
+        },
+        "M1 - two chairs": {
+          "spearman": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "reading_share": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          }
+        },
+        "one chair - two chairs": {
+          "spearman": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "reading_share": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          }
+        },
+        "one chair + M4 - one chair": {
+          "spearman": {
+            "above": 2,
+            "zero": 0,
+            "below": 0
+          },
+          "hit_top_40": {
+            "above": 0,
+            "zero": 2,
+            "below": 0
+          },
+          "reading_position": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          },
+          "reading_share": {
+            "above": 0,
+            "zero": 0,
+            "below": 2
+          }
+        }
+      },
+      "reading_list_discordant_cases": {
+        "one chair + M4 - two chairs": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "one chair + M1 - two chairs": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "two chairs + M4 - two chairs": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "two chairs + M1 - two chairs": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "M4 - two chairs": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "M1 - two chairs": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "one chair - two chairs": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        },
+        "one chair + M4 - one chair": {
+          "cases": 6,
+          "first_hits_second_misses": 0.0,
+          "second_hits_first_misses": 0.0
+        }
+      }
+    },
+    "contrasts": {
+      "A1": {
+        "name": "M4 - one chair (Part A), reported, no rule",
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        },
+        "spearman": {
+          "mean": 0.0606,
+          "low": 0.0536,
+          "high": 0.0677,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "B1": {
+        "name": "one chair + M4 - two chairs, Spearman with the reserved chair (primary)",
+        "margin": -0.05,
+        "interval": {
+          "mean": 0.0328,
+          "low": 0.0276,
+          "high": 0.0379,
+          "committee_years": 2,
+          "families": 2
+        },
+        "reading": "non-inferior in this retrospective proxy",
+        "m1_interval": {
+          "mean": 0.0038,
+          "low": -0.0011,
+          "high": 0.0087,
+          "committee_years": 2,
+          "families": 2
+        },
+        "m1_reading": "non-inferior in this retrospective proxy",
+        "note": "a retrospective proxy; it does not meet the Stage 1 rule, which needs the frozen model on an untouched conference"
+      },
+      "B2": {
+        "name": "two chairs + M4 - two chairs",
+        "spearman": {
+          "mean": 0.0432,
+          "low": 0.036,
+          "high": 0.0504,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "B3": {
+        "name": "M4 - two chairs",
+        "spearman": {
+          "mean": 0.0003,
+          "low": -0.0118,
+          "high": 0.0125,
+          "committee_years": 2,
+          "families": 2
+        }
+      }
+    }
+  }
+}

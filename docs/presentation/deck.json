@@ -1,0 +1,703 @@
+{
+  "title": "PaperGrader final presentation, EECE 490/690",
+  "author": "PaperGrader team",
+  "slides": [
+    {
+      "layout": "title",
+      "title": "PaperGrader ranks a committee's papers better than length alone",
+      "subtitle": "EECE 490/690 final presentation"
+    },
+    {
+      "layout": "two_column",
+      "title": "Chairs need a second opinion on what to read first, not a machine grade out of 100",
+      "left": {
+        "heading": "How papers are graded today",
+        "paragraphs": [
+          "Two to four chairs grade every paper by hand on a five-part rubric. In 2026, 68 chairs entered 1,980 grades on 703 papers, and a typical paper's grades are 13 points apart.",
+          "The tool supports one decision for the chairs and the secretariat: which papers to read first, and which to read again."
+        ]
+      },
+      "right": {
+        "heading": "Why we moved away from the poster",
+        "paragraphs": [
+          "The poster promised grading by a large language model, with a score out of 100.",
+          "Committees grade on different scales, so a score does not travel between committees. The delivered tool {{ranks papers within one committee}}."
+        ]
+      },
+      "source": "README.md; eda.json (graders_2026); workload_cadence.json; docs/instructor_review.md"
+    },
+    {
+      "layout": "big_number",
+      "title": "We locked away 271 of 1,231 papers as the final test before reading any text",
+      "number": "271",
+      "label": "papers in six committee families, drawn with a fixed seed",
+      "body": "1,231 papers kept from 2025 and 2026. Excluded with a logged reason: 49 disqualified zero scores and 32 unmatched records in 2025, 36 papers in 2026.",
+      "table": {
+        "columns": [
+          "Part",
+          "Papers",
+          "Committee-years",
+          "Families"
+        ],
+        "rows": [
+          [
+            "Development",
+            "960",
+            "31",
+            "23"
+          ],
+          [
+            "Final test",
+            "271",
+            "9",
+            "6"
+          ]
+        ],
+        "highlight_row": 1
+      },
+      "source": "WORK_LOG.md, 26 Nov 2026; development_results.json; final_test_results.json"
+    },
+    {
+      "layout": "chart",
+      "title": "Committee medians run from 53 to 87 out of 100, so we only compare papers inside one committee",
+      "chart": {
+        "type": "grouped_column",
+        "categories": [
+          "2025 committees",
+          "2026 committees"
+        ],
+        "series": [
+          {
+            "name": "Lowest committee median",
+            "values": [
+              53.0,
+              55.8
+            ]
+          },
+          {
+            "name": "Highest committee median",
+            "values": [
+              84.5,
+              87.4
+            ]
+          }
+        ],
+        "highlight": "Highest committee median",
+        "format": {
+          "decimals": 1
+        },
+        "y_label": "Median human score, out of 100"
+      },
+      "annotation": "In both years the most lenient committee's median sits **over 30 points** above the strictest one's. Every feature and every score is therefore centred within its committee.",
+      "source": "eda.json (label), development committees"
+    },
+    {
+      "layout": "chart",
+      "title": "Fifteen surface features beat paper length by 0.145 in development, and the final test agrees",
+      "chart": {
+        "type": "grouped_column",
+        "categories": [
+          "Development",
+          "Final test"
+        ],
+        "series": [
+          {
+            "name": "Length only",
+            "values": [
+              0.44,
+              0.491
+            ]
+          },
+          {
+            "name": "Ridge, 15 features",
+            "values": [
+              0.585,
+              0.607
+            ]
+          },
+          {
+            "name": "Ridge + MiniLM blend",
+            "values": [
+              0.617,
+              0.638
+            ]
+          }
+        ],
+        "highlight": "Ridge, 15 features",
+        "format": {
+          "decimals": 3
+        },
+        "y_label": "Mean Spearman within committee"
+      },
+      "annotation": "Ridge minus length: **+0.145** [0.106, 0.192] in development. The blend added only +0.032 and needed PyTorch, so it was not adopted.",
+      "annotation_width": 230,
+      "source": "development_results.json; final_test_results.json"
+    },
+    {
+      "layout": "chart",
+      "title": "The ridge rewards length, so 100 words of filler lift a paper 25.5 percentile points",
+      "chart": {
+        "type": "bar",
+        "categories": [
+          "Keyword stuffing",
+          "300 words of filler",
+          "100 words of filler",
+          "Resolutions pasted twice",
+          "Ten fake references"
+        ],
+        "series": [
+          {
+            "name": "Percentile points gained",
+            "values": [
+              47.3,
+              40.7,
+              25.5,
+              24.9,
+              11.5
+            ]
+          }
+        ],
+        "highlight": "100 words of filler",
+        "format": {
+          "decimals": 1
+        }
+      },
+      "annotation": "No manipulation lowered any paper's rank. Without padding, the longest third of a committee is already ranked **11 points too high** and the shortest third 8 too low.",
+      "source": "padding.json (M1 deployed, 1,231 papers); error_analysis.json"
+    },
+    {
+      "layout": "chart",
+      "title": "A top 3 cannot name the winner, but the ridge's top 40% held the best paper 94% of the time",
+      "chart": {
+        "type": "grouped_column",
+        "categories": [
+          "Best paper in top 3",
+          "Best paper in top 40%"
+        ],
+        "series": [
+          {
+            "name": "Length only",
+            "values": [
+              35,
+              74
+            ]
+          },
+          {
+            "name": "Ridge",
+            "values": [
+              52,
+              94
+            ]
+          },
+          {
+            "name": "One chair alone",
+            "values": [
+              51,
+              92
+            ]
+          }
+        ],
+        "highlight": "Ridge",
+        "format": {
+          "suffix": "%",
+          "decimals": 0
+        }
+      },
+      "annotation": "One chair alone does no better at a top 3. Across 31 committee-years in development, the top 40% held the best paper 94% of the time [84, 100]. The tool marks it as an {{award reading list}}.",
+      "annotation_width": 230,
+      "source": "awards.json; one chair: 16 committee-years of 2026, against the other chairs"
+    },
+    {
+      "layout": "chart",
+      "title": "On the same 2026 papers, one chair plus the encoder agrees with a third chair as well as two chairs do",
+      "chart": {
+        "type": "grouped_column",
+        "categories": [
+          "One chair or the encoder",
+          "Two chairs or one chair + encoder"
+        ],
+        "series": [
+          {
+            "name": "Chairs only",
+            "values": [
+              0.607,
+              0.607
+            ]
+          },
+          {
+            "name": "With the encoder",
+            "values": [
+              0.663,
+              0.613
+            ]
+          }
+        ],
+        "highlight": "With the encoder",
+        "format": {
+          "decimals": 3
+        },
+        "y_label": "Mean Spearman with the judging chairs"
+      },
+      "annotation": "473 papers, 48 matched cases, each judged by its own committee's chairs. Left: both top-40% lists hold the best paper in 44 of 48, and each catches 3 the other misses. Right gap **+0.006** [-0.017, 0.031], inside the -0.05 margin. No chair time measured.",
+      "annotation_width": 250,
+      "source": "chair_comparison.json (2026-12-01-chair-comparison); 16 development committee-years of 2026"
+    },
+    {
+      "layout": "chart",
+      "title": "Our unsupervised padding flag catches repeated text but only 32% of filler that never repeats",
+      "chart": {
+        "type": "bar",
+        "categories": [
+          "Keyword stuffing",
+          "Resolutions pasted twice",
+          "Repeating filler",
+          "Ten fake references",
+          "Non-repeating filler",
+          "Unmodified papers"
+        ],
+        "series": [
+          {
+            "name": "Papers flagged",
+            "values": [
+              100.0,
+              99.9,
+              98.5,
+              57.1,
+              31.9,
+              9.1
+            ]
+          }
+        ],
+        "highlight": "Non-repeating filler",
+        "format": {
+          "suffix": "%",
+          "decimals": 1
+        },
+        "sort": false
+      },
+      "annotation": "It learns only from unmodified papers and flags a paper for review without changing its rank. About one honest paper in eleven gets a flag.",
+      "annotation_width": 230,
+      "source": "padding_guard.json, padding_guard_posthoc.json (10% budget, held-out families)"
+    },
+    {
+      "layout": "chart",
+      "title": "A fine-tuned text encoder ranks better than the ridge, and filler now costs a paper places",
+      "chart": {
+        "type": "grouped_column",
+        "categories": [
+          "Development",
+          "Final test, once"
+        ],
+        "series": [
+          {
+            "name": "Ridge",
+            "values": [
+              0.582,
+              0.607
+            ]
+          },
+          {
+            "name": "Fine-tuned encoder",
+            "values": [
+              0.648,
+              0.648
+            ]
+          }
+        ],
+        "highlight": "Fine-tuned encoder",
+        "format": {
+          "decimals": 3
+        },
+        "y_label": "Mean Spearman within committee"
+      },
+      "annotation": "100 words of filler: +25.7 points under the ridge, **-10.9** under the encoder. Final-test gain +0.041 [-0.012, 0.070], so the interval includes zero. The tool now ranks with the encoder and falls back to the ridge.",
+      "annotation_width": 240,
+      "source": "results.json; final_test_confirmation.json (2026-11-27-finetuned-encoder)"
+    },
+    {
+      "layout": "statement",
+      "title": "Now a live run on a synthetic committee of ten invented papers",
+      "body": "The command is python grade.py sample/2026/nine-seas-assembly. The papers and scores are invented, so the run shows that the tool works, not how well it ranks."
+    },
+    {
+      "layout": "statement",
+      "title": "Approve PaperGrader as a second opinion that never sets a grade",
+      "body": "Once loaded, it ranks a paper in 0.75 s at the 95th percentile on a CPU; loading the encoder takes 6 to 10 s once. The next conference must confirm that it beats length, and time the chairs.",
+      "source": "timing_with_encoder.json; boundary-result.json"
+    },
+    {
+      "layout": "section",
+      "title": "Backup for questions"
+    },
+    {
+      "layout": "table",
+      "title": "The talk follows the course from problem framing to deep learning",
+      "table": {
+        "columns": [
+          "Course stage",
+          "What we did",
+          "Slide"
+        ],
+        "rows": [
+          [
+            "C1 Real-world ML",
+            "Framed the decision, the user and the pivot from the poster",
+            "2"
+          ],
+          [
+            "C2 Preparing data",
+            "One table for both years, exclusions logged, test set aside first",
+            "3"
+          ],
+          [
+            "C3 Exploring data",
+            "Committees grade on different scales, so scores are centred",
+            "4"
+          ],
+          [
+            "C4 Supervised models",
+            "Length baseline against a ridge on 15 surface features",
+            "5"
+          ],
+          [
+            "C5 Unsupervised",
+            "A padding review flag learned from unmodified papers only",
+            "9"
+          ],
+          [
+            "C6 Tuning and testing",
+            "Held-out families, rules written first, matched chairs",
+            "6, 7, 8"
+          ],
+          [
+            "C7 Deep learning",
+            "A pretrained text encoder fine-tuned on our papers",
+            "10"
+          ]
+        ],
+        "align": [
+          "left",
+          "left",
+          "left"
+        ],
+        "widths": [
+          0.26,
+          0.62,
+          0.12
+        ]
+      },
+      "source": "course-materials/lectures (C1 to C7)"
+    },
+    {
+      "layout": "text",
+      "title": "Whole committee families are held out, so every score comes from committees the model never saw",
+      "paragraphs": [
+        "A family is one committee in both years plus its I and II sessions. The 23 development families were split into five folds of whole families, repeated ten times.",
+        "Each bracket is a 95% interval from a bootstrap over families: resample them 2,000 times, recompute the mean, keep the middle 95%. A difference counts only when its {{whole interval is above zero}}."
+      ],
+      "source": "WORK_LOG.md, 26 Nov 2026; development_results.json"
+    },
+    {
+      "layout": "table",
+      "title": "Every decision rule was written before its results, and each final-test check ran once",
+      "table": {
+        "columns": [
+          "Rule",
+          "Question fixed in advance",
+          "Result"
+        ],
+        "rows": [
+          [
+            "R1",
+            "Does the ridge beat length?",
+            "Yes, +0.145 [0.106, 0.192]"
+          ],
+          [
+            "R2",
+            "Pool both years unless it harms",
+            "No harm, +0.005 [-0.012, 0.018]"
+          ],
+          [
+            "R3",
+            "Does more complexity beat the ridge?",
+            "MiniLM ridge -0.020; blend +0.032"
+          ],
+          [
+            "R4",
+            "Z-score or centred label?",
+            "No difference, -0.001"
+          ],
+          [
+            "R9",
+            "Is the encoder better and not easier to pad?",
+            "Yes, +0.067; padding 5.4 vs 31.2"
+          ],
+          [
+            "B1",
+            "Is one chair + encoder worse than two chairs?",
+            "No, +0.006 [-0.017, 0.031]"
+          ]
+        ],
+        "align": [
+          "left",
+          "left",
+          "left"
+        ],
+        "widths": [
+          0.1,
+          0.48,
+          0.42
+        ]
+      },
+      "note": "The final test was opened on 26 Nov and checked on 28 Nov; B1 ran on 1 Dec.",
+      "source": "WORK_LOG.md; development_results.json; results.json; chair_comparison.json"
+    },
+    {
+      "layout": "chart",
+      "title": "A ridge trained only on the other year still beats length by 0.134",
+      "chart": {
+        "type": "column",
+        "categories": [
+          "Length only",
+          "Other year only",
+          "Same year only",
+          "Both years"
+        ],
+        "series": [
+          {
+            "name": "Mean Spearman",
+            "values": [
+              0.44,
+              0.574,
+              0.58,
+              0.585
+            ]
+          }
+        ],
+        "highlight": "Other year only",
+        "format": {
+          "decimals": 3
+        }
+      },
+      "annotation": "Other-year ridge minus length: **+0.134** [0.098, 0.176]. Pooling both years did no harm and gave no clear gain.",
+      "source": "development_results.json"
+    },
+    {
+      "layout": "table",
+      "title": "The matched check counts 473 fewer chair readings, but gives no hours, because no reading was timed",
+      "table": {
+        "columns": [
+          "473 papers of 2026, 48 cases",
+          "Two chairs",
+          "One chair + encoder"
+        ],
+        "rows": [
+          [
+            "Chair readings to grade them",
+            "946",
+            "473"
+          ],
+          [
+            "Spearman with the reserved chair",
+            "0.607",
+            "0.613"
+          ],
+          [
+            "Best paper on the top-40% list",
+            "0.927",
+            "0.927"
+          ],
+          [
+            "Papers read to reach the best paper",
+            "5.7",
+            "5.2"
+          ],
+          [
+            "Minutes per reading",
+            "Not measured",
+            "Not measured"
+          ]
+        ],
+        "align": [
+          "left",
+          "right",
+          "right"
+        ],
+        "widths": [
+          0.5,
+          0.22,
+          0.28
+        ],
+        "highlight_row": 0
+      },
+      "note": "Retrospective proxy on 16 committee-years: no chair read in the model's order or was asked for this check, and nothing was approved.",
+      "source": "chair_comparison.json; docs/decision_case.md (section 2.4)"
+    },
+    {
+      "layout": "table",
+      "title": "Each Responsible ML risk is tied to a number we measured on our own papers",
+      "table": {
+        "columns": [
+          "Topic",
+          "Evidence"
+        ],
+        "rows": [
+          [
+            "Misuse",
+            "Keywords in fresh sentences lift a paper 35.0 points under the encoder"
+          ],
+          [
+            "Distribution shift",
+            "Raw features reveal the year (AUC 0.86), centred ones do not (0.34)"
+          ],
+          [
+            "Fairness",
+            "Permanent Security Council members ranked 7.1 points too low [3.2, 10.8]"
+          ],
+          [
+            "Interpretability",
+            "The ridge's 15 weights can be read; the encoder's cannot"
+          ],
+          [
+            "Human oversight",
+            "The dais grades every paper; flags never change a rank"
+          ],
+          [
+            "Privacy",
+            "Tool and API run locally; earlier checks sent text to AI services"
+          ]
+        ],
+        "align": [
+          "left",
+          "left"
+        ],
+        "widths": [
+          0.24,
+          0.76
+        ]
+      },
+      "source": "results.json; eda.json; error_analysis.json; README.md"
+    },
+    {
+      "layout": "two_column",
+      "title": "The API answers in about 0.24 s per paper, but the Docker image has not been built yet",
+      "left": {
+        "heading": "API, run locally",
+        "paragraphs": [
+          "GET /health says which model ranks and why. POST /rank takes one committee's files and returns ranks, rank ranges, flags and the award reading list, in about 0.24 s per paper.",
+          "A synthetic sample of 60 invented papers lets anyone run the tool, the API and the study code."
+        ]
+      },
+      "right": {
+        "heading": "Docker, written but not built",
+        "paragraphs": [
+          "The Dockerfile is a slim, ridge-only image. Docker was not available on the machine, so {{the image has not been built}}.",
+          "The same files ran outside Docker in a fresh environment, and both endpoints answered."
+        ]
+      },
+      "source": "README.md (The API, Try it without the private data)"
+    },
+    {
+      "layout": "text",
+      "title": "The papers stay private, and the team states they are anonymised and used with consent",
+      "paragraphs": [
+        "2026 data are every grader's criterion marks and the files from the conference app. 2025 has one published score per delegation, where zero means disqualified.",
+        "The papers live in folders git ignores, so they are in neither the repository nor the Docker image. The team states the papers are anonymised and {{the delegates signed consent}}.",
+        "Earlier research checks sent paper text to Gemini, Claude and Codex. Whether 2025 scores include penalties is still unconfirmed."
+      ],
+      "source": "README.md (Data provenance and visibility, Privacy and limits)"
+    },
+    {
+      "layout": "table",
+      "title": "Every more complex option we dropped failed to earn its extra cost",
+      "table": {
+        "columns": [
+          "Attempt",
+          "Result",
+          "Why dropped"
+        ],
+        "rows": [
+          [
+            "Small language model as grader*",
+            "0.225 vs 0.547 ridge",
+            "Ranked poorly, 24 s per paper"
+          ],
+          [
+            "bge-m3 embeddings*",
+            "-0.009 vs features",
+            "No gain"
+          ],
+          [
+            "Frozen MiniLM ridge (M2)",
+            "-0.020 [-0.061, 0.025]",
+            "Failed rule R3"
+          ],
+          [
+            "Ridge + MiniLM blend (M3)",
+            "+0.032 [0.007, 0.059]",
+            "Small gain, needs PyTorch"
+          ],
+          [
+            "Density padding detector",
+            "+0.004 [-0.0005, 0.009]",
+            "Not better than rules"
+          ],
+          [
+            "Meaning-based repetition",
+            "-0.014 [-0.021, -0.008]",
+            "Lowered detection"
+          ]
+        ],
+        "align": [
+          "left",
+          "left",
+          "left"
+        ],
+        "widths": [
+          0.38,
+          0.3,
+          0.32
+        ]
+      },
+      "note": "* Earlier study on a different 2026-only dataset, not comparable.",
+      "source": "docs/model_alternatives.md; development_results.json; padding_guard.md"
+    },
+    {
+      "layout": "text",
+      "title": "Six limits stay open until the next conference scores the frozen models",
+      "bullets": [
+        "The encoder was trained once, with one seed.",
+        "Nine final-test committee-years leave the encoder's gain at +0.041 [-0.012, 0.070].",
+        "The test committees were opened for the ridge first, and the 2026 ones were seen when the features were chosen.",
+        "Every padding attack was written by the team.",
+        "The award list's 94% is development only; the final test held 7 of 9, the same as length.",
+        "The chair comparison is retrospective: no chair read in the model's order, and no chair time was measured."
+      ],
+      "source": "final_test_confirmation.json; awards.md; chair_comparison.json; README.md"
+    },
+    {
+      "layout": "two_column",
+      "title": "The team directed the work and its recorded decisions, and AI coding agents wrote much of the code",
+      "left": {
+        "heading": "Decisions the team made",
+        "paragraphs": [
+          "Each decision is dated in WORK_LOG.md with the evidence it rested on.",
+          "On 28 November the team decided the tool ranks with the encoder only when its tested weights are present, falls back to the ridge, and leaves every grade to the chairs."
+        ]
+      },
+      "right": {
+        "heading": "Use of AI coding agents",
+        "paragraphs": [
+          "Claude Code, and at times Codex, wrote large parts of the code, the analysis and the work log.",
+          "The team set the goals and checked the agents' work between steps; directing a decision is not the same as writing its code."
+        ]
+      },
+      "source": "WORK_LOG.md, 28 Nov 2026, \"Tool switched to the fine-tuned encoder\"; CONTRIBUTIONS.md"
+    },
+    {
+      "layout": "statement",
+      "title": "Approve PaperGrader as a second opinion for the chairs, with the dais as the final grader",
+      "body": "We ask to run it in shadow mode at the next conference, where it is scored once against length."
+    }
+  ]
+}

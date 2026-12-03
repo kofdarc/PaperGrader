@@ -19,7 +19,7 @@ python scripts/verify_results.py
 It runs no model and reads no paper. From the per-committee-year values committed in `docs/runs/`, it
 recomputes every mean and every 95% interval with `pooled_eval.family_interval`, the function that wrote
 them, and prints one row per check (check, recorded, recomputed, tolerance, status). It exits with status
-1 if any check fails. `test_verify_results.py` runs the same checks in the unit tests.
+1 if any check fails. `tests/test_verify_results.py` runs the same checks in the unit tests.
 
 What it checks:
 
