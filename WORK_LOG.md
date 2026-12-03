@@ -3250,6 +3250,115 @@ the run folder README ("Decision reversed (28 November 2026)"), `CONTRIBUTIONS.m
   guarantee by itself.
 - The whole suite: 258 tests, all pass, with the weights and the tokenizer library present.
 
+## 1 December 2026
+
+### Chairs against the model on matched 2026 panels: rules fixed before the first run
+
+Written before `pooled_chair_comparison.py` existed or was run. It measures only: no model, feature,
+threshold or tool change. It reuses saved scores: M4's held-out development scores
+(`artifacts/finetune/fold0-4/scores.csv`) and final-test scores (`artifacts/finetune/final/
+final_test_scores.csv`), M1 refitted on the same five family folds as M4 (the study's first repeat),
+and M1 fitted on all development papers for the final test. Grade rows are filtered as in
+`pooled_awards.usable_total`.
+
+**Why.** The decision case compares the model with length, and with one chair only through the
+awards ceiling. It has no matched count of what one chair, two chairs and the model each get right on
+the same papers, and no retrospective version of the Stage 1 rule "panel with the model replacing one
+grader, minus all-human panel".
+
+**Eligible cases (strict matching).** 2026 committee-years only (2025 has no per-grader marks). A
+paper is eligible if it is in the study and has exactly three usable grade rows. Papers are grouped by
+their exact set of three graders (a panel); a panel counts if it has at least 5 eligible papers. Papers
+with two, or four or more, usable rows are left out and counted. Development committee-years are the
+analysis; final-test 2026 committee-years are reported apart as a check (already opened; chooses
+nothing).
+
+**Part A, one chair against the model, judged by the same remaining chairs.** For each chair of a
+panel: the target is the mean of the other two chairs' totals on the panel's papers. Arms: that chair's
+own totals; M4 (the tool's ranking model); M1 (the fallback); length; a random order (expected value).
+
+**Part B, retrospective two-chair decision against model-assisted priority.** For each chair of a
+panel, held in reserve: the target is the reserved chair's own totals, a label no arm uses. Arms:
+two chairs (mean of the other two totals); one chair plus the model (the within-panel percentile rank
+of one of the other two chairs and of the model, averaged with weight one half, no tuning; averaged
+over which of the two chairs is kept); one chair alone; the model alone; two chairs plus the model
+(rank average with the two-chair mean, weight one half). This is a retrospective proxy for a policy,
+not the policy: nobody read papers in the model's order, and no chair saw a model score.
+
+**Outcomes, for every arm.** (1) Spearman with the target over the panel's papers (0 when either is
+constant). (2) Reading-list hit: the target's best paper (any tied for best) is in the arm's top 40%,
+rounded up, with ties at the edge counted as the chance of a hit (`pooled_awards.hit`). (3) Reading
+position: the expected position, reading in the arm's order with random tie-breaking, at which the
+first target-best paper is reached, as a count and as a share of the panel. Cases whose target is
+constant are dropped and counted.
+
+**Averaging and intervals.** Average over the cases of a committee-year, then over committee-years;
+95% bootstrap over committee families (`pooled_eval.family_interval`, 2,000 resamples, seed
+20261126), paired for differences. Also reported: case-level discordant counts for the reading-list
+hit (one arm hits and the other misses), and the number of committee-years where a difference is
+above, at or below zero.
+
+**Workload counts (no hours).** Per case and in total: papers on the 40% list; chair readings needed
+to grade the eligible papers under two chairs (2 per paper) and under one chair plus the model (1 per
+paper). Minutes per reading are not known, so no hours are given; *t* stays TO MEASURE.
+
+**Pre-specified contrasts.**
+
+- A1 (reported, no rule): M4 minus one chair, reading-list hit and Spearman, Part A.
+- B1, primary: one chair plus M4 minus two chairs, Spearman with the reserved chair, Part B.
+  Margin -0.05, as in the Stage 1 row of the decision case. Reading: "non-inferior in this
+  retrospective proxy" if the lower bound is above -0.05; "worse" if the upper bound is below -0.05;
+  otherwise "inconclusive". Whatever the reading, it does not meet the Stage 1 rule, which needs the
+  frozen model on an untouched conference.
+- B2 (reported): two chairs plus M4 minus two chairs. B3 (reported): M4 alone minus two chairs.
+- The same contrasts with M1 are reported beside them.
+
+**Known limits, stated in advance.** About 16 development committee-years; M4's held-out scores are
+one repeat of the folds and one training run; the target in Part B is one chair, a noisy label;
+nothing here measures time, chair behaviour or a real reading order; the final-test check covers few
+committee-years. Outputs are aggregate only: no paper, grader, delegate or committee names or IDs.
+
+### Chairs against the model on matched 2026 panels: results
+
+`python pooled_chair_comparison.py` (about 20 seconds). Output: `docs/runs/2026-12-01-chair-comparison/
+chair_comparison.json` and the run folder README. Tests: `test_pooled_chair_comparison.py` (11). The
+study's inputs (`papers.jsonl`, `table.csv`, the 26-nov result files) have the same checksums as before
+the run. No model, feature or tool change.
+
+- Development: 16 committee-years, 16 families, 473 of 602 papers eligible (129 had fewer than three
+  usable rows), one panel per committee-year, 48 cases.
+- Part A (target: the other two chairs): one chair 0.607 [0.559, 0.655], M4 0.663 [0.618, 0.704], M1
+  0.617, length 0.481. M4 − one chair +0.055 [0.007, 0.109] (8 committee-years ahead, 8 behind).
+  Top-40% list: one chair and M4 both 0.917 (44 of 48), 3 discordant cases each way.
+- Part B (target: the reserved chair). B1, primary: one chair + M4 − two chairs +0.006 [-0.017, 0.031];
+  lower bound above -0.05, so "non-inferior in this retrospective proxy". With M1: -0.014 [-0.047,
+  0.018]. B2: two chairs + M4 − two chairs +0.041 [0.022, 0.062]. B3: M4 alone − two chairs -0.028
+  [-0.067, 0.015]. A second chair adds +0.083; M4 added to one chair adds +0.089.
+- Workload counts: 946 chair readings under two chairs, 473 under the proxy; reading list 196 of 473
+  papers. No hours: *t* is not measured.
+- Final-test check: 2 committee-years with an exact three-chair panel (6 cases); too few to read.
+
+What this does not show: any time saved, any chair's behaviour with a model order, or any approval.
+The recommendation is unchanged: second opinion, no grade replaced. Replacing a chair stays the
+question for Stage 1 at the next conference.
+
+**Re-run after a tie fix.** The coordinator found that `assisted` divided each percentile rank before
+adding, so equal rank sums could round apart (0.4 + 0.8 is not 0.6 + 0.6 in floating point); it now
+adds the ranks and divides once (test added). Reading-list hits and reading positions already rounded
+ties at 1e-9 and did not move; Spearman moved in the third decimal. The figures above are the re-run's:
+B1 +0.006 [-0.017, 0.031] (was +0.005 [-0.016, 0.029]), same reading; B2 now 15 of 16 committee-years
+ahead (was 14).
+
+**Correction note for the presentation (1 December 2026).** Checked this section against the corrected
+`chair_comparison.json`: no stale result remains above. Authoritative primary contrast: development +0.0061
+[-0.0166, 0.0311]; final test, two families only, +0.0328 [0.0276, 0.0379]; with M1 -0.0141 [-0.0473, 0.0190].
+The deck, speaker notes, Q&A and sources now quote these figures, the 2026 workload counts (68 chairs, 1,980
+grades, 703 papers, from `workload_cadence.json`), the warm and cold timings (`boundary-result.json`), and the
+encoder as "higher mean on both splits; ahead in five of nine final committee-years" instead of "ahead
+everywhere". Placeholder text for member names was removed; no names or personal shares are claimed. The
+slide builder is now kept in `docs/presentation/builder/`, with the rebuild commands in
+`docs/presentation/BUILD.md`.
+
 ## 2 December 2026
 
 ### Checked against the course rubric before submission

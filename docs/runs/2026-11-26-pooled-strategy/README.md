@@ -168,4 +168,4 @@ python scripts/padding_guard_eval.py evaluate --post-hoc --new-gain artifacts/pa
 python scripts/time_grading.py --committees data/2026-papers-by-committee --padding-guard models/padding_guard.json --summary docs/runs/2026-11-26-pooled-strategy/timing_with_guard.json
 ```
 
-Tests: `python -m unittest test_pooled test_padding_guard`.
+Tests: `python -m unittest tests.test_pooled tests.test_padding_guard`.

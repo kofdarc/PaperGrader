@@ -23,10 +23,10 @@ import grade
 from final_model import train
 from format_rules import CHECKS
 from grade import assess, report, write_rows
-from test_final_model import fixture
-from test_format_rules import BODY, compliant_body, docx, paragraph
+from tests.test_final_model import fixture
+from tests.test_format_rules import BODY, compliant_body, docx, paragraph
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 BODIES = {"long": paragraph(BODY * 4) * 4 + compliant_body(), "mid": paragraph(BODY * 2) * 2 + compliant_body(),
           "short": compliant_body()}
 SLOPE, ERROR = 7.0, 7.5
