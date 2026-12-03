@@ -3450,3 +3450,17 @@ script.
   copy layers; only a change to `requirements-api.txt` reinstalls packages.
 - Removes "The Docker build" from the open list of 2 December. Not covered: the encoder (M4) is still
   not in the image, and OCR (`rapidocr_onnxruntime`) is not installed, so scanned PDFs are reported, not read.
+
+## 4 December 2026
+
+### Course materials removed from the repository and its history
+- The repository is made public. `course-materials/` held the instructor's EECE 490 lecture slides and
+  notes and the project announcement (36 files, with two AUB email addresses). They are not ours to
+  publish, so the folder was removed from every commit with `git filter-repo --path course-materials
+  --invert-paths` and the branches were force-pushed. Every commit ID changed; older entries in this log
+  that quote commit IDs refer to the history before the rewrite. A full copy of the old history is kept
+  privately outside the repository.
+- The entry "Check against the project announcement" above still names `course-materials/project/`;
+  that folder no longer exists.
+- Known gap: GitHub keeps the commits of pull requests #1 to #8 under their own read-only references,
+  so the old files stay reachable from those pull-request pages until GitHub Support purges them.

@@ -153,7 +153,7 @@ No number.
 
 ## Slide 14. The talk follows the course from problem framing to deep learning
 
-No numbers. Course stages C1 to C7 are the lecture folders in `course-materials/lectures/`. The slide numbers in the last column follow this deck's order (slides 2 to 10).
+No numbers. Course stages C1 to C7 are the course's lectures C1 to C7 (the lecture files are not in the repository). The slide numbers in the last column follow this deck's order (slides 2 to 10).
 
 ## Slide 15. Whole committee families are held out, so every score comes from committees the model never saw
 

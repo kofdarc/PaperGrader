@@ -2,7 +2,7 @@
 
 21 November 2026, updated 22 November 2026. A critical review of the project, its methodology and
 the way the work was organised, written from the point of view of a course instructor. It is checked
-against the EECE 490 lecture text in `course-materials/` and against the course project
+against the EECE 490 lecture text (kept out of the repository since 4 December 2026) and against the course project
 announcement (*EECE 490/690 Course Project, Fall 2026–2027*).
 
 ## Status on 2 December 2026
