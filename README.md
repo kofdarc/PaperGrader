@@ -14,6 +14,10 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
 ## Start here
 
+> **Private data, for the course instructor:** the papers, the grades and the tested encoder weights are in
+> [this Google Drive folder](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1). [Check it in Google Colab](#check-it-in-google-colab) uses it.
+> Please use it only to grade this project, and delete your copy afterwards.
+
 **Where do I start?** The chairs of a Model UN committee grade every position paper by hand and often
 disagree; PaperGrader orders one committee's papers as a second opinion, so they know which papers to
 read first and which to read again. It never sets a grade. One command, after the light install below:
@@ -235,7 +239,7 @@ The default run shows that the published numbers follow from the committed recor
 works on the synthetic sample; the switches show the model producing those results from the real papers.
 No setting runs `pooled_eval.py final` or `pooled_finetune.py confirm`.
 
-With a switch on, the private archives come from a Google Drive folder shared with the instructor, added to
+With a switch on, the private archives come from the [Google Drive folder](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1) shared with the instructor, added to
 *My Drive* (right-click → Organize → Add shortcut) so that it reads:
 
 ```text
@@ -1009,6 +1013,9 @@ data processing, model logic, evaluation and serving.
 - The encoder's weights live outside git. A machine without them ranks with the ridge, so two
   machines can rank the same committee differently; the first line of every output says which model
   ranked.
+- The private data folder linked under [Start here](#start-here) can be opened by anyone with the link.
+  It is meant for the course instructor only; many original files still carry the author's name in
+  their document properties.
 - The meaning of the 2025 score (whether it includes penalties) is not confirmed with the
   conference secretariat.
 
