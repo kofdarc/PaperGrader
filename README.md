@@ -220,16 +220,23 @@ of the four committees where it trails the ridge. A reading order there still ne
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kofdarc/PaperGrader/blob/main/notebooks/PaperGrader_instructor_colab.ipynb)
 
 For the course instructor, with no local install: one notebook,
-[`notebooks/PaperGrader_instructor_colab.ipynb`](notebooks/PaperGrader_instructor_colab.ipynb), runs every
-check above in Colab on the default CPU runtime (**Runtime → Run all**, 30 to 60 minutes). It clones the
-repository at a pinned commit, builds a Python 3.12 environment with the tested versions, runs the three
-public checks, unzips the two private archives, reruns the development part of the two-year study and
-compares it with the committed records, rechecks M4 on the final test with
-`scripts/recheck_final_comparison.py`, ranks one real committee with `grade.py`, and ends with a table of
-every check. It never runs `pooled_eval.py final` or `pooled_finetune.py confirm`.
+[`notebooks/PaperGrader_instructor_colab.ipynb`](notebooks/PaperGrader_instructor_colab.ipynb). It opens with
+the results of its last Colab run already shown, so it can be read without running anything. **Runtime →
+Run all** redoes the checks on the default CPU runtime, in three depths set by two switches in its first
+code cell:
 
-The private archives come from a Google Drive folder shared with the instructor, added to *My Drive*
-(right-click → Organize → Add shortcut) so that it reads:
+| Switch | What runs | Time in Colab, 4 December 2026 | Private data |
+|---|---|---|---|
+| none (default) | clone at a pinned commit, a Python 3.12 environment with the tested versions, the three public checks, and the development and final-test results drawn from the committed records | 0.6 minutes (measured) | none; Drive is not mounted |
+| `RANK_REAL_COMMITTEE = True` | also unzips the private archives, checks the weights' SHA-256 and ranks one real committee with `grade.py` (M4), compared with the chairs | about 5 minutes (estimated; 3 minutes measured on a desktop CPU) | yes |
+| `FULL_REPRODUCTION = True` | also reruns the development part of the two-year study and rechecks M4 on the final test with `scripts/recheck_final_comparison.py` | about 45 minutes (measured) | yes |
+
+The default run shows that the published numbers follow from the committed records and that the code
+works on the synthetic sample; the switches show the model producing those results from the real papers.
+No setting runs `pooled_eval.py final` or `pooled_finetune.py confirm`.
+
+With a switch on, the private archives come from a Google Drive folder shared with the instructor, added to
+*My Drive* (right-click → Organize → Add shortcut) so that it reads:
 
 ```text
 MyDrive/PaperGrader-instructor/
@@ -238,11 +245,10 @@ MyDrive/PaperGrader-instructor/
     DATA_ACCESS.md                     what is inside (optional)
 ```
 
-The repository is private: the instructor's GitHub account needs read access, Colab needs GitHub
-authorization with private repositories to open the badge link, and the notebook's clone reads a token from
-Colab's Secrets panel (`GITHUB_TOKEN`). In Colab the papers are processed on a Google virtual machine under
-the instructor's account, not locally; the notebook's last section deletes the copies. The notebook is
-built by `scripts/build_instructor_colab_notebook.py` and committed without outputs.
+In Colab the papers are processed on a Google virtual machine under the instructor's account, not locally;
+the notebook's last section deletes the copies. The notebook is built by
+`scripts/build_instructor_colab_notebook.py` (which writes it without outputs) and committed with the
+outputs of a default Colab run, which read nothing private. Never commit a copy run with a switch on.
 
 ## The problem
 
