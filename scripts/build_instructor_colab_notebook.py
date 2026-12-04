@@ -453,6 +453,19 @@ def compare_numbers(fresh, recorded, path=""):
     return 0.0, ([] if fresh == recorded else [f"{path}: {fresh!r} vs {recorded!r}"])
 
 
+def differing_numbers(fresh, recorded, path=""):
+    \"\"\"Every number that differs between two JSON values: (path, rerun, recorded).\"\"\"
+    if isinstance(recorded, dict) and isinstance(fresh, dict):
+        return [d for key in sorted(set(recorded) & set(fresh))
+                for d in differing_numbers(fresh[key], recorded[key], f"{path}/{key}")]
+    if isinstance(recorded, list) and isinstance(fresh, list) and len(recorded) == len(fresh):
+        return [d for i, (a, b) in enumerate(zip(fresh, recorded)) for d in differing_numbers(a, b, f"{path}[{i}]")]
+    if (isinstance(recorded, (int, float)) and isinstance(fresh, (int, float)) and not isinstance(recorded, bool)
+            and abs(float(fresh) - float(recorded)) > 1e-12):
+        return [(path, fresh, recorded)]
+    return []
+
+
 def study_step(label, command, timeout=3600):
     code, output, seconds = run([PY, *command], env=STEP_ENV, timeout=timeout)
     if code != 0:
@@ -510,9 +523,19 @@ if ok:
     fresh = json.loads((CHECK / "eda/eda.json").read_text(encoding="utf-8"))
     recorded = json.loads((RUN / "eda.json").read_text(encoding="utf-8"))
     gap, other = compare_numbers(fresh, recorded)
+    differing = differing_numbers(fresh, recorded)
     print(f"Largest numeric gap {gap:.6f}; other differences: {other[:5] or 'none'}")
-    record("6 Two-year study", "EDA matches eda.json", "PASS" if gap <= 0.001 and not other else "FAIL",
-           f"largest gap {gap:.4g}", seconds)
+    for where, again, before in differing[:10]:
+        print(f"  {where}: rerun {again}, recorded {before}")
+    # eda.json stores its numbers rounded to 3 decimals. Machines do floating-point arithmetic slightly
+    # differently (Colab runs Linux, the record was made on Windows), so a value that sits on a rounding
+    # boundary can come out one unit different in the last decimal: a gap of exactly 0.001. Any larger
+    # gap would be a real difference.
+    within = gap <= 0.001 + 1e-9
+    record("6 Two-year study", "EDA matches eda.json (to its 3 stored decimals)",
+           "PASS" if within and not other else "FAIL",
+           f"largest gap {gap:.4g}; {len(differing)} value(s) differ in the last decimal" if differing
+           else "identical", seconds)
 """)
 
 markdown("""
@@ -532,7 +555,6 @@ captions = {
     "05_pca_centred.png": "PCA after centring within each committee: the committee clusters disappear, which is why features are centred.",
     "06_feature_correlation.png": "Correlation between the features: several measure length in different ways.",
     "07_feature_vs_score.png": "Each feature against the score within the committee.",
-    "08_committee_difficulty.png": "Committee difficulty: how hard each committee is to rank.",
 }
 figures = sorted((CHECK / "eda/figures").glob("*.png"))
 if not figures:
@@ -674,6 +696,17 @@ The committee is set in section 1 (default: the 2026 Council of the European Uni
 committee). As a cross-check, the cell then compares the tool's ranks with the chairs' mean grade for
 the same papers. The tool reads the files its own way, so this need not equal the study's value for this
 committee-year exactly; it is shown for information, not as a pass or fail.
+
+**One paper, one name.** In the data each paper was submitted twice, as `Country (ID) word.docx` and
+`Country (ID).pdf`. The tool treats a Word file and a PDF as the same paper only when their names match
+(`paper.docx` and `paper.pdf`), so the cell first copies the committee into a scratch folder with the
+` word` suffix removed. Without that step every paper would be ranked twice.
+
+**What is held out here and what is not.** This committee is in the final test, so M4, which ranks the
+papers, never saw it: its order is a fair check. The criterion ranks under each paper come from the
+ridge in `models/pooled_surface.json`, which was refitted on all 1,231 papers after the evaluation,
+this committee included; for this committee they are in-sample and look better than they would on
+new papers.
 """)
 
 code("""
@@ -681,10 +714,19 @@ committee = REPO / "data/2026-papers-by-committee" / COMMITTEE
 if not committee.is_dir():
     raise SystemExit(f"No folder {committee}. Choose one of: "
                      f"{sorted(p.name for p in (REPO / 'data/2026-papers-by-committee').iterdir() if p.is_dir())}")
+# One name per paper: "Country (ID) word.docx" + "Country (ID).pdf" -> "Country (ID).docx" + "Country (ID).pdf".
+papers_folder = CHECK / "committee_files"
+shutil.rmtree(papers_folder, ignore_errors=True)
+papers_folder.mkdir(parents=True)
+for source in committee.iterdir():
+    if source.suffix.lower() in (".docx", ".pdf"):
+        stem = re.sub(r" word$", "", source.stem)
+        shutil.copy2(source, papers_folder / f"{stem}{source.suffix.lower()}")
+names = {p.stem for p in papers_folder.iterdir()}
+print(f"{sum(1 for p in committee.iterdir() if p.is_file())} files in the committee folder -> {len(names)} papers")
 report_csv = CHECK / "committee_report.csv"
 report_csv.unlink(missing_ok=True)
-report_csv.parent.mkdir(parents=True, exist_ok=True)
-code, output, seconds = run([PY, "grade.py", committee, "--output", report_csv], env=STEP_ENV)
+code, output, seconds = run([PY, "grade.py", papers_folder, "--output", report_csv], env=STEP_ENV)
 first = output.strip().splitlines()[0] if output.strip() else ""
 by_m4 = "by M4" in first and "tested weights" in first
 record("8 One committee", f"grade.py ranks 2026 {COMMITTEE} with M4", "PASS" if code == 0 and by_m4 else "FAIL",
@@ -785,10 +827,10 @@ display(Markdown("\\n".join(lines)))
 
 code("""
 timed = [r for r in RESULTS if r["seconds"]]
-fig, ax = plt.subplots(figsize=(8, 0.32 * len(timed) + 1))
+fig, ax = plt.subplots(figsize=(9, 0.32 * len(timed) + 1))
 status_color = {"PASS": "#55a868", "FAIL": "#c44e52", "INFO": "#9e9e9e"}
 ax.barh(range(len(timed)), [r["seconds"] / 60 for r in timed], color=[status_color[r["status"]] for r in timed])
-ax.set_yticks(range(len(timed)), [r["check"][:55] for r in timed], fontsize=7)
+ax.set_yticks(range(len(timed)), [r["check"][:70] for r in timed], fontsize=7)
 ax.invert_yaxis()
 ax.set_xlabel("minutes")
 ax.set_title("Time per check (green = passed, red = failed)")
