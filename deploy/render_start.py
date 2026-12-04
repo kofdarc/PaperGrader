@@ -1,10 +1,10 @@
-"""Start the PaperRanker API on Render with the fine-tuned encoder (M4).
+"""Start PaperRanker's grading page on Render with the fine-tuned encoder (M4).
 
 The weights are not in the repository or the image. At start this downloads them, with the pinned tokenizer
 files, from a private Hugging Face model repo (HF_TOKEN, a read token, set as a secret on the service) into
-the container's home folder, points encoder_rank at that folder and starts uvicorn on Render's $PORT.
-If the token is missing or the download fails, the API still starts and ranks with the ridge (M1); /health
-says why. encoder_rank checks the weights' SHA-256 against models/encoder_m4.json either way.
+the container's home folder, points encoder_rank at that folder and starts the grading page (render_ui.py).
+If the token is missing or the download fails, the page still starts and ranks with the ridge (M1) and says
+why. encoder_rank checks the weights' SHA-256 against models/encoder_m4.json either way.
 
 Environment:  HF_TOKEN (required for M4), PAPERRANKER_HF_REPO (default marczeenny/paperranker-encoder),
               PORT (set by Render, default 10000)
@@ -25,7 +25,7 @@ FOLDER = Path.home() / "encoder"
 def fetch():
     token = os.environ.get("HF_TOKEN", "").strip()
     if not token:
-        print("render_start: HF_TOKEN is not set; the API will rank with the ridge", flush=True)
+        print("render_start: HF_TOKEN is not set; the page will rank with the ridge", flush=True)
         return
     FOLDER.mkdir(parents=True, exist_ok=True)
     try:
@@ -40,7 +40,7 @@ def fetch():
             part.replace(FOLDER / name)
             print(f"render_start: {name} done, {(FOLDER / name).stat().st_size:,} bytes in "
                   f"{time.monotonic() - started:.0f} s", flush=True)
-    except Exception as error:  # any failure leaves the ridge in charge, with the reason on /health
+    except Exception as error:  # any failure leaves the ridge in charge, with the reason on the page
         print(f"render_start: could not download the encoder from {REPO}: {error}", flush=True)
 
 
@@ -48,6 +48,4 @@ if __name__ == "__main__":
     print("render_start: starting", flush=True)
     fetch()
     os.environ["PAPERRANKER_ENCODER"] = str(FOLDER)
-    port = os.environ.get("PORT", "10000")
-    os.execvp(sys.executable, [sys.executable, "-m", "uvicorn", "api:app", "--host", "0.0.0.0", "--port", port,
-                               "--no-access-log"])
+    os.execvp(sys.executable, [sys.executable, "render_ui.py"])

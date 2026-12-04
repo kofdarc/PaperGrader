@@ -1,4 +1,4 @@
-# PaperRanker API for Render, with the fine-tuned encoder (M4). The same image as ../Dockerfile built with
+# PaperRanker's grading page (grade_app.py) for Render, with the fine-tuned encoder (M4). The same image as ../Dockerfile built with
 # WITH_ENCODER=1, except that deploy/render_start.py downloads the weights from a private Hugging Face repo
 # at start (HF_TOKEN secret) instead of them being mounted, and uvicorn listens on Render's $PORT.
 FROM python:3.12-slim
@@ -37,11 +37,13 @@ COPY api.py grade.py final_model.py baselines.py pooled_eval.py format_rules.py 
 COPY models/pooled_surface.json models/pooled_surface.json
 COPY models/padding_guard.json models/padding_guard.json
 COPY models/encoder_m4.json models/encoder_m4.json
-COPY deploy/render_start.py render_start.py
+COPY grade_app.py ./
+COPY grade_ui/ grade_ui/
+COPY deploy/render_start.py deploy/render_ui.py ./
 
 RUN useradd --create-home --uid 10001 grader
 USER grader
 
 EXPOSE 10000
-# The encoder is loaded on the first /rank, so /health answers as soon as uvicorn is up.
+# The encoder is loaded on the first batch, so the page answers as soon as the server is up.
 CMD ["python", "render_start.py"]
