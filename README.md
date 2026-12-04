@@ -18,44 +18,16 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
 > **🎬 Watch first: [the 3-minute film](https://drive.google.com/file/d/1uU0ArItb5rnzmpb5JJ8ehetvrrf_Q59a/view)**
 > (7 MB, plays in the browser): the problem, the data, the four models and the verdict. It is in the
-> instructor's Drive folder below. Music: "Chill lofi inspired" by omfgdude (CC0).
+> same private Drive folder as the data below. Music: "Chill lofi inspired" by omfgdude (CC0).
+
+> **Private data, for the course instructor:** the papers, the grades and the tested encoder weights are in
+> [this Google Drive folder](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1). [Check it in Google Colab](#check-it-in-google-colab) uses it.
 
 > **🧪 Try it online: [papers.mun.org.lb](https://papers.mun.org.lb)** (also at
 > [paperranker.onrender.com](https://paperranker.onrender.com)). Drop in one committee's position papers
-> (`.docx` and/or `.pdf`, at least two) and the page ranks them with the fine-tuned encoder (M4), the model
-> the results are about. Nothing to install. The papers are deleted on the server as soon as they are
-> ranked. The first batch after a restart takes about 20 s while the encoder loads. See
-> [The hosted demo](#the-hosted-demo).
-
-> **Demo data: one real committee, Human Rights Council (HRC), AUBMUNC 2026**, in
-> [this Google Drive folder](https://drive.google.com/drive/folders/1ksktse2h9DhQkWzk69a4QXBOEFRg7vCu):
->
-> - `papers/`: the committee's 40 position papers, one Word file per country (`benin.docx`, `nepal.docx`, …).
-> - `grades.csv`: the chairs' marks for those papers, 120 rows (40 papers × 3 chairs). Each row is one
->   chair's marks for one paper:
->
->   | Column | Meaning | Out of |
->   |---|---|---|
->   | `paper` | the paper's file name without `.docx` | |
->   | `grader_id` | the chair, anonymised (`G010`, `G033`, `G034`) | |
->   | `crit1_intro` | introduction | 15 |
->   | `crit2_national` | national policy | 20 |
->   | `crit3_international` | international action | 20 |
->   | `crit4_resolutions` | proposed resolutions | 40 |
->   | `crit5_format` | format | 5 |
->
->   A paper's grade from one chair is the sum of the five criteria, out of 100. The chairs often
->   disagree: Mexico got 74 from G010 and 20 from G034. That disagreement is the problem PaperRanker
->   addresses.
->
-> To try it, download the folder and drop the papers into [papers.mun.org.lb](https://papers.mun.org.lb).
-> Add `grades.csv` too and the page compares the chairs with the ranking: it flags papers where the
-> chairs' marks and the model disagree, and shows how far each chair marks above or below the others.
-> The grades never change the ranking itself.
->
-> The instructor's folder, with the tested encoder weights and the archives that
-> [Check it in Google Colab](#check-it-in-google-colab) uses, is
-> [this one](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1).
+> (`.docx` and/or `.pdf`, at least two) and the page ranks them with the fine-tuned encoder (M4). Nothing to
+> install; the papers are deleted on the server once ranked. One real committee's papers and grades to try
+> it with are linked under [The hosted demo](#the-hosted-demo).
 
 **Where do I start?** The chairs of a Model UN committee grade every position paper by hand and often
 disagree; PaperRanker orders one committee's papers as a second opinion, so they know which papers to
@@ -271,7 +243,7 @@ code cell:
 | Switch | What runs | Time in Colab, 4 December 2026 | Private data |
 |---|---|---|---|
 | none (default) | clone at a pinned commit, a Python 3.12 environment with the tested versions, the three public checks, and the development and final-test results drawn from the committed records | 0.6 minutes (measured) | none; Drive is not mounted |
-| `RANK_REAL_COMMITTEE = True` | also unzips the private archives, checks the weights' SHA-256 and ranks one real committee with `grade.py` (M4), compared with the chairs | about 5 minutes (estimated; 3 minutes measured on a desktop CPU) | yes |
+| `RANK_REAL_COMMITTEE = True` | also unzips the private archives, checks the weights' SHA-256 and ranks one real committee with `grade.py` (M4), compared with the chairs | 3 minutes (measured), plus approving Drive access | yes |
 | `FULL_REPRODUCTION = True` | also reruns the development part of the two-year study and rechecks M4 on the final test with `scripts/recheck_final_comparison.py` | about 45 minutes (measured) | yes |
 
 The default run shows that the published numbers follow from the committed records and that the code
@@ -924,6 +896,25 @@ downloads them, with the pinned tokenizer files, from a private Hugging Face mod
 `127.0.0.1` only, and rewords its "this computer" lines. Batches, the per-page token and the deletion of each
 batch after ranking are `grade_app.py`'s own. Format points are left out (the fitted penalties are not
 deployed). Each batch's files reach the server, so do not upload papers you may not share.
+
+**Demo data.** One real committee, the Human Rights Council (HRC) of AUBMUNC 2026, is in
+[this Google Drive folder](https://drive.google.com/drive/folders/1ksktse2h9DhQkWzk69a4QXBOEFRg7vCu):
+`papers/` holds its 40 position papers, one Word file per country, and `grades.csv` the chairs' marks,
+120 rows (40 papers × 3 chairs), one row per chair and paper:
+
+| Column | Meaning | Out of |
+|---|---|---|
+| `paper` | the paper's file name without `.docx` | |
+| `grader_id` | the chair, anonymised (`G010`, `G033`, `G034`) | |
+| `crit1_intro` | introduction | 15 |
+| `crit2_national` | national policy | 20 |
+| `crit3_international` | international action | 20 |
+| `crit4_resolutions` | proposed resolutions | 40 |
+| `crit5_format` | format | 5 |
+
+Drop the papers into the page. Adding `grades.csv` makes the page compare the chairs with the ranking: it
+flags papers where the chairs' marks and the model disagree and shows how far each chair marks above or
+below the others. The grades never change the ranking.
 
 ## Try it without the private data
 
