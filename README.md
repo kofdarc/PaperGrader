@@ -27,8 +27,32 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 > ranked. The first batch after a restart takes about 20 s while the encoder loads. See
 > [The hosted demo](#the-hosted-demo).
 
-> **Data:** the grades (`grades.csv`) and the papers are in
-> [this Google Drive folder](https://drive.google.com/drive/folders/1ksktse2h9DhQkWzk69a4QXBOEFRg7vCu).
+> **Demo data: one real committee, Human Rights Council (HRC), AUBMUNC 2026**, in
+> [this Google Drive folder](https://drive.google.com/drive/folders/1ksktse2h9DhQkWzk69a4QXBOEFRg7vCu):
+>
+> - `papers/`: the committee's 40 position papers, one Word file per country (`benin.docx`, `nepal.docx`, …).
+> - `grades.csv`: the chairs' marks for those papers, 120 rows (40 papers × 3 chairs). Each row is one
+>   chair's marks for one paper:
+>
+>   | Column | Meaning | Out of |
+>   |---|---|---|
+>   | `paper` | the paper's file name without `.docx` | |
+>   | `grader_id` | the chair, anonymised (`G010`, `G033`, `G034`) | |
+>   | `crit1_intro` | introduction | 15 |
+>   | `crit2_national` | national policy | 20 |
+>   | `crit3_international` | international action | 20 |
+>   | `crit4_resolutions` | proposed resolutions | 40 |
+>   | `crit5_format` | format | 5 |
+>
+>   A paper's grade from one chair is the sum of the five criteria, out of 100. The chairs often
+>   disagree: Mexico got 74 from G010 and 20 from G034. That disagreement is the problem PaperRanker
+>   addresses.
+>
+> To try it, download the folder and drop the papers into [papers.mun.org.lb](https://papers.mun.org.lb).
+> Add `grades.csv` too and the page compares the chairs with the ranking: it flags papers where the
+> chairs' marks and the model disagree, and shows how far each chair marks above or below the others.
+> The grades never change the ranking itself.
+>
 > The instructor's folder, with the tested encoder weights and the archives that
 > [Check it in Google Colab](#check-it-in-google-colab) uses, is
 > [this one](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1).
