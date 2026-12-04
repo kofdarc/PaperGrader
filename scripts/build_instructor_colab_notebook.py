@@ -88,7 +88,7 @@ With a switch on, `DRIVE_FOLDER` must hold the two archives, exactly as named:
 
 ```text
 MyDrive/PaperGrader-instructor/
-    PaperGrader-data.zip               (670 MB: papers and grades)
+    AUBMUNC-papers-and-grades.zip      (670 MB: papers and grades)
     PaperGrader-encoder-weights.zip    (570 MB: the tested M4 weights and tokenizer)
     DATA_ACCESS.md                     (optional: what is inside)
 ```
@@ -506,7 +506,7 @@ recorded when M4 was scored on the final test, so the hash is checked here too.
 
 code_when("PRIVATE_DATA", """
 TESTED_SHA256 = "86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6"
-ARCHIVES = {"PaperGrader-data.zip": REPO / "data", "PaperGrader-encoder-weights.zip": REPO}
+ARCHIVES = {"AUBMUNC-papers-and-grades.zip": REPO / "data", "PaperGrader-encoder-weights.zip": REPO}
 
 if not DRIVE_FOLDER.is_dir():
     raise SystemExit(f"The folder {DRIVE_FOLDER} does not exist. Create it in Google Drive (or add a shortcut to "
