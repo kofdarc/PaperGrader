@@ -130,7 +130,20 @@ records the result for the summary in section 9.
 
 code("""
 import base64, hashlib, json, re, shutil, subprocess, time, zipfile
-from IPython.display import Markdown, display
+from IPython.display import Image, Markdown, display
+
+try:  # Colab has matplotlib; a bare local Jupyter may not
+    import matplotlib.pyplot as plt
+except ImportError:
+    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "matplotlib"], check=True)
+    import matplotlib.pyplot as plt
+plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": True, "grid.alpha": 0.3, "font.size": 10})
+COLORS = {"B0": "#9e9e9e", "M1": "#4c72b0", "M2": "#8c8cd9", "M3": "#55a868", "M4": "#dd8452"}
+
+
+def color_for(arm):
+    return next((c for key, c in COLORS.items() if arm.startswith(key)), "#777777")
 
 RESULTS = []          # one row per check, shown in section 9
 SECRETS = []          # strings that must never appear in printed output
@@ -502,6 +515,33 @@ if ok:
            f"largest gap {gap:.4g}", seconds)
 """)
 
+markdown("""
+### The data, in pictures (EDA, development part only)
+
+These figures were just drawn by `pooled_eda.py` from the rerun above, on the 960 development papers
+(the final test stays unopened). They are the same figures as in `docs/runs/2026-11-26-pooled-strategy/figures/`.
+Each shows aggregates or anonymous points; no paper text and no names.
+""")
+
+code("""
+captions = {
+    "01_scores_by_committee.png": "Scores by committee: each committee grades on its own level, so the model ranks within a committee.",
+    "02_length_by_year.png": "Paper length by year: length alone predicts the grade fairly well, so it is the baseline (B0) to beat.",
+    "03_year_shift_by_feature.png": "How each surface feature shifts between 2025 and 2026.",
+    "04_pca_raw.png": "PCA of the raw features: papers cluster by committee and year.",
+    "05_pca_centred.png": "PCA after centring within each committee: the committee clusters disappear, which is why features are centred.",
+    "06_feature_correlation.png": "Correlation between the features: several measure length in different ways.",
+    "07_feature_vs_score.png": "Each feature against the score within the committee.",
+    "08_committee_difficulty.png": "Committee difficulty: how hard each committee is to rank.",
+}
+figures = sorted((CHECK / "eda/figures").glob("*.png"))
+if not figures:
+    print("No EDA figures were written (the EDA step failed above).")
+for figure in figures:
+    display(Markdown(f"**{figure.stem[3:].replace('_', ' ').capitalize()}.** {captions.get(figure.name, '')}"))
+    display(Image(filename=str(figure), width=760))
+""")
+
 code("""
 ok, output, seconds = study_step("pooled_eval.py development",
                                  ["pooled_eval.py", "development", "--output", CHECK / "development"])
@@ -539,6 +579,32 @@ if ok:
 """)
 
 code("""
+# Development results: each arm's mean Spearman with its 95% interval (recorded), and the rerun's mean.
+path = CHECK / "development/development_results.json"
+if path.exists():
+    fresh = json.loads(path.read_text(encoding="utf-8"))["spearman"]
+    recorded = json.loads((RUN / "development_results.json").read_text(encoding="utf-8"))["spearman"]
+    arms = [a for a in ["B0 length only", "M1 pooled", "M2 pooled", "M3 pooled",
+                        "M1 same year only", "M1 other year only", "M1 pooled, centred target"] if a in recorded]
+    names = {"B0 length only": "B0\\nlength", "M1 pooled": "M1\\nridge", "M2 pooled": "M2\\nembeddings",
+             "M3 pooled": "M3\\nridge+emb.", "M1 same year only": "M1\\nsame year",
+             "M1 other year only": "M1\\nother year", "M1 pooled, centred target": "M1\\ncentred"}
+    fig, ax = plt.subplots(figsize=(8.5, 3.8))
+    for i, arm in enumerate(arms):
+        r = recorded[arm]["all"]
+        ax.errorbar(i, r["mean"], yerr=[[r["mean"] - r["low"]], [r["high"] - r["mean"]]], fmt="o", ms=9,
+                    color=color_for(arm), capsize=5, lw=2, label="recorded, 95% interval" if i == 0 else None)
+        if arm in fresh:
+            ax.plot(i, fresh[arm]["all"]["mean"], "x", color="black", ms=10, mew=2,
+                    label="rerun in this notebook" if i == 0 else None)
+    ax.set_xticks(range(len(arms)), [names[a] for a in arms], fontsize=8)
+    ax.set_ylabel("mean Spearman within committee")
+    ax.set_title("Development (960 papers, 31 committee-years): every model beats length (B0)")
+    ax.legend(loc="lower right")
+    plt.tight_layout(); plt.show()
+""")
+
+code("""
 ok, output, seconds = study_step("pooled_model.py train",
                                  ["pooled_model.py", "train", "--output", CHECK / "pooled_surface.json"])
 if ok:
@@ -568,6 +634,33 @@ code, output, seconds = run([PY, "scripts/recheck_final_comparison.py", "--outpu
                             env=STEP_ENV, timeout=3600)
 record("7 M4 final test", "recheck_final_comparison.py: every committee-year within 0.01",
        "PASS" if code == 0 else "FAIL", f"exit {code}", seconds)
+""")
+
+code("""
+# Final test, per committee-year: length (B0), the ridge (M1) and the encoder (M4) as recorded,
+# and M4 as rescored just now. A taller bar means a ranking closer to the chairs'.
+final_record = json.loads((RUN / "final_test_results.json").read_text(encoding="utf-8"))["per_committee_year"]
+confirmation = json.loads((REPO / "docs/runs/2026-11-27-finetuned-encoder/final_test_confirmation.json")
+                          .read_text(encoding="utf-8"))["per_committee_year"]
+rescored = (json.loads(output_file.read_text(encoding="utf-8"))["per_committee_year"]["recomputed_M4"]
+            if output_file.exists() else {})
+groups = list(confirmation["M4"])
+series = [("B0 length only", final_record["B0 length only"]), ("M1 ridge", final_record["M1"]),
+          ("M4 encoder", confirmation["M4"])]
+fig, ax = plt.subplots(figsize=(9.5, 4.4))
+width = 0.26
+for k, (name, values) in enumerate(series):
+    ax.bar([i + (k - 1) * width for i in range(len(groups))], [values[g] for g in groups], width,
+           label=name, color=color_for(name))
+if rescored:
+    ax.plot([i + width for i in range(len(groups))], [rescored[g] for g in groups], "x", color="black",
+            ms=9, mew=2, label="M4 rescored in this notebook")
+short = [g.replace("United Nations ", "UN ").replace("General Assembly ", "GA ").replace("|", " ") for g in groups]
+ax.set_xticks(range(len(groups)), short, fontsize=7, rotation=30, ha="right")
+ax.set_ylabel("Spearman with the chairs")
+ax.set_title("Final test (271 papers, set aside before any text was read)")
+ax.legend(fontsize=8, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.45))
+plt.tight_layout(); plt.show()
 """)
 
 markdown("""
@@ -650,6 +743,26 @@ if report_csv.exists():
                f"Spearman {rho:.3f} on {len(pairs)} papers" + (f"; study {study:.4f}" if study is not None else ""))
 """)
 
+code("""
+# Each dot is one paper (no names): the tool's rank against the chairs' mean grade.
+# Orange dots are the award reading list (the tool's top 40%).
+if report_csv.exists() and len(pairs) >= 3:
+    on_list = {}
+    for r in ranked:
+        found = re.search(r"[(]([0-9]{6,})[)]", r["paper"])
+        if found and found.group(1) in label:
+            on_list[-float(r["rank"])] = r["award_reading_list"] == "True"
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    ax.scatter([-p[0] for p in pairs], [p[1] for p in pairs], s=40, edgecolor="white",
+               c=[COLORS["M4"] if on_list.get(p[0]) else COLORS["B0"] for p in pairs])
+    ax.set_xlabel("rank given by the tool (M4), 1 = best")
+    ax.set_ylabel("chairs' mean grade")
+    ax.set_title(f"2026 {COMMITTEE}: Spearman {rho:.2f} on {len(pairs)} papers")
+    ax.scatter([], [], c=COLORS["M4"], label="award reading list")
+    ax.scatter([], [], c=COLORS["B0"], label="others")
+    ax.legend(); plt.tight_layout(); plt.show()
+""")
+
 markdown("""
 ## 9. Summary
 """)
@@ -668,6 +781,18 @@ lines.append(f"**{counts['PASS']} passed, {counts['FAIL']} failed, {counts['INFO
              f"total time {total / 60:.0f} min. Not run on purpose: `pooled_eval.py final`, "
              "`pooled_finetune.py confirm` (one-time final test) and the GPU encoder training (section 6).")
 display(Markdown("\\n".join(lines)))
+""")
+
+code("""
+timed = [r for r in RESULTS if r["seconds"]]
+fig, ax = plt.subplots(figsize=(8, 0.32 * len(timed) + 1))
+status_color = {"PASS": "#55a868", "FAIL": "#c44e52", "INFO": "#9e9e9e"}
+ax.barh(range(len(timed)), [r["seconds"] / 60 for r in timed], color=[status_color[r["status"]] for r in timed])
+ax.set_yticks(range(len(timed)), [r["check"][:55] for r in timed], fontsize=7)
+ax.invert_yaxis()
+ax.set_xlabel("minutes")
+ax.set_title("Time per check (green = passed, red = failed)")
+plt.tight_layout(); plt.show()
 """)
 
 markdown("""
