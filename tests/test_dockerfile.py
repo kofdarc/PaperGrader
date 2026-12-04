@@ -16,18 +16,13 @@ START = "api"
 
 # Imported only on a path the ridge-only image cannot take. Each reason is checked in a test below.
 EXCLUDED = {
-    "pooled_finetune": "imported by encoder_rank.Ranker only when the encoder ranks; encoder_rank.choose returns "
-                       "the ridge first when the weights folder is missing, and the image copies no artifacts/",
     "coat_of_arms": "imported by grade.emblem_reviews only when an emblem bank file is given; api.py passes "
                     "emblem_bank=None",
     "embeddings": "imported by padding_guard.SemanticEncoder only when the guard file lists the "
                   "repetition_semantic signal; models/padding_guard.json does not",
 }
 # Model files the code names that the image does not need, for the same kind of reason (checked below).
-EXCLUDED_FILES = {
-    "models/encoder_m4.json": "read by encoder_rank.choose only after the encoder weights folder is found; the "
-                              "image has no weights folder, so the ridge is chosen before the file is read",
-}
+EXCLUDED_FILES = {}  # The encoder's files are copied: the WITH_ENCODER=1 image ranks with M4.
 
 
 def is_local(name):

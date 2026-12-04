@@ -800,8 +800,9 @@ folder, calls `grade.assess` and returns its answer. The docs page at `/docs` li
 
 **Which model the API ranks with.** Run locally with the encoder's weights, tokenizer and PyTorch
 present (see [Quick start](#quick-start)), the API ranks with the encoder, loaded on the first
-request. The Docker image is slim and ridge-only: it has no PyTorch and no weights, so it always
-ranks with the ridge and `/health` says why. `PAPERRANKER_RIDGE_ONLY=1` forces the ridge locally.
+request. The default Docker image is slim and ridge-only: it has no PyTorch and no weights, so it
+ranks with the ridge and `/health` says why. The **encoder image** (below) ranks with M4, the model the
+results are about. `PAPERRANKER_RIDGE_ONLY=1` forces the ridge locally.
 
 **Without Docker:**
 
@@ -816,6 +817,20 @@ uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
 docker build -t paperranker-api .
 docker run --rm -p 127.0.0.1:8000:8000 paperranker-api
 ```
+
+**With Docker and the fine-tuned encoder (M4):** the same Dockerfile with `WITH_ENCODER=1` adds
+PyTorch (CPU-only build) and the pinned encoder packages, about 1.5 GB instead of 757 MB. The weights
+(568 MB) are not in the image: unzip the weights archive and mount its `artifacts/` folder read-only.
+
+```bash
+docker build --build-arg WITH_ENCODER=1 -t paperranker-api:encoder .
+docker run --rm -p 127.0.0.1:8000:8000 -v /path/to/unzipped/artifacts:/app/artifacts:ro paperranker-api:encoder
+curl http://127.0.0.1:8000/health      # "ranked_by": "M4 fine-tuned encoder"
+```
+
+`python scripts/docker_smoke.py --build --encoder /path/to/unzipped/artifacts` builds this image,
+mounts the weights and fails unless `/health` and `/rank` both say M4 ranked and every column the ridge
+still gives (criterion ranks, words, format checks, flags) equals the expected file.
 
 > The image was **built and tested on 3 December 2026** (Docker Engine 29.1.3, WSL2 Ubuntu 24.04):
 > 757 MB, and `python scripts/docker_smoke.py --build` ranked the synthetic committee through the

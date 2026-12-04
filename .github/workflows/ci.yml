@@ -43,3 +43,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build, start, post sample/2026/nine-seas-assembly to /rank, compare with docs/expected/
         run: python3 scripts/docker_smoke.py --build --wait 180
+      # The M4 image (WITH_ENCODER=1). The weights are private, so CI cannot run M4 itself: it checks that the
+      # image builds, that PyTorch and the encoder code import inside it, and that without mounted weights it
+      # falls back to the ridge and gives exactly the expected ridge answer. M4 with the weights mounted is
+      # checked locally with scripts/docker_smoke.py --build --encoder (README, "The API").
+      - name: Build the encoder image; it must import the encoder stack and, without weights, rank like the ridge
+        run: |
+          docker build --build-arg WITH_ENCODER=1 -t paperranker-api:encoder .
+          docker image ls paperranker-api:encoder
+          docker run --rm paperranker-api:encoder python -c "import torch, transformers, encoder_rank, pooled_finetune; print('torch', torch.__version__, 'transformers', transformers.__version__)"
+          docker run -d --name paperranker-encoder -p 127.0.0.1:8000:8000 paperranker-api:encoder
+          python3 scripts/docker_smoke.py --wait 180
+          docker rm -f paperranker-encoder
