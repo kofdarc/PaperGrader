@@ -240,7 +240,7 @@ With a switch on, the private archives come from a Google Drive folder shared wi
 
 ```text
 MyDrive/PaperGrader-instructor/
-    AUBMUNC-papers.zip                 the papers (Word and PDF), unzipped into data/
+    AUBMUNC-papers.zip                 the papers (Word and PDF), unzipped into data/; its older copy of the grades is replaced by original-grades/
     PaperGrader-encoder-weights.zip    the tested M4 weights and tokenizer, unzipped in the repository root
     original-grades/                   grades_raw.csv, audit.csv, grades.json: the grades the scripts read
     DATA_ACCESS.md                     what is inside (optional)
