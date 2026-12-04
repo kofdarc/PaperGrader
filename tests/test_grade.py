@@ -35,6 +35,21 @@ class GradeTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "resave it as .docx"):
                 collect([folder])
 
+    def test_the_conferences_word_suffix_pairs_with_the_pdf(self):
+        """The conference exports "Country (ID) word.docx" beside "Country (ID).pdf": one paper, not two."""
+        with tempfile.TemporaryDirectory() as folder:
+            names = ["Chile (101) word.docx", "Chile (101).pdf", "Peru (102) Word.docx", "Peru (102).pdf",
+                     "Fiji (103) word.docx", "Oman (104) word.pdf", "a password.docx"]
+            for name in names:
+                (Path(folder) / name).write_bytes(b"")
+            papers = {k: sorted(v) for k, v in collect([folder]).items()}
+            self.assertEqual(papers, {"Chile (101)": ["pdf", "word"], "Peru (102)": ["pdf", "word"],
+                                      "Fiji (103)": ["word"], "Oman (104) word": ["pdf"],  # only Word drops it
+                                      "a password": ["word"]})  # " word" must be a separate word
+            (Path(folder) / "Chile (101).docx").write_bytes(b"")
+            with self.assertRaisesRegex(SystemExit, "Two Word files for the paper 'Chile \\(101\\)'"):
+                collect([folder])
+
     def test_positions_are_placed_on_the_user_distribution(self):
         grades = place([3.0, -1.0, 0.5, -2.5], 70, 10)
         self.assertEqual(list(np.argsort(-grades)), [0, 2, 1, 3])

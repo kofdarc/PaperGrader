@@ -842,9 +842,11 @@ curl -F "files=@committee/paper1.docx" -F "files=@committee/paper1.pdf" \
 
 On Windows PowerShell, use `curl.exe` with the same arguments.
 
-A paper's Word and PDF files are paired only when their names match exactly apart from the
-extension. This project's own labelled copy of the papers names them `name (12).pdf` and
-`name (12) word.docx`; files named like that count as two papers unless the Word file is renamed first.
+A paper's Word and PDF files are paired by name: `name (12).docx` and `name (12).pdf` are one paper,
+and so are `name (12) word.docx` and `name (12).pdf`, the naming of the conference's own exports (since
+4 December 2026; on the 2026 Council of the European Union folder, 48 files give 24 papers, each with
+both files). Two Word files for one paper (`name (12).docx` and `name (12) word.docx`) stop the run with
+a message naming both. This applies to `grade.py`, the API and the local app alike.
 
 **Speed through the API.** Run from a fresh environment with only `requirements-api.txt`, on two
 real 2026 committees (Word and PDF for every paper, renamed to pair): 32 papers in 7.7 s and 57

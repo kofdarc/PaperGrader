@@ -77,10 +77,21 @@ SCALE_POSITION_NOTE = "the rank placed on the usual grade scale; not a predicted
 SCALE_POSITION_COLUMN = "scale_position_not_a_predicted_grade"
 
 
-def collect(paths):
-    """Pair files by name: paper.docx and paper.pdf are one paper. A folder contributes its paper files.
+def paper_name(path):
+    """The paper a file belongs to: its name without the extension, and for a Word file without a final
+    " word" too, so the conference's "Country (ID) word.docx" pairs with "Country (ID).pdf"."""
+    stem = path.stem
+    if path.suffix.lower() == ".docx" and stem.lower().endswith(" word"):
+        stem = stem[:-len(" word")].rstrip()
+    return stem
 
-    Word papers must be .docx; a legacy .doc is refused with a request to resave it.
+
+def collect(paths):
+    """Pair files by name: paper.docx and paper.pdf are one paper, and so are paper word.docx and paper.pdf
+    (the naming the conference's own exports use). A folder contributes its paper files.
+
+    Word papers must be .docx; a legacy .doc is refused with a request to resave it. Two files of the same
+    kind for one paper (paper.docx and paper word.docx) are refused, since either could be the one to rank.
     """
     papers = {}
     expanded = []
@@ -92,7 +103,11 @@ def collect(paths):
         kind = {".docx": "word", ".pdf": "pdf"}.get(path.suffix.lower())
         if kind is None or not path.is_file():
             raise SystemExit(f"Not a .docx or .pdf file: {path}")
-        papers.setdefault(path.stem, {})[kind] = path
+        files = papers.setdefault(paper_name(path), {})
+        if kind in files:
+            raise SystemExit(f"Two {KIND[kind]} files for the paper {paper_name(path)!r}: {files[kind].name} and "
+                             f"{path.name}. Keep one of them.")
+        files[kind] = path
     return papers
 
 
