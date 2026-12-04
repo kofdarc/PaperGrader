@@ -21,7 +21,7 @@ RUN pip install --no-deps -r requirements-api.txt
 
 # WITH_ENCODER=1 adds what the fine-tuned encoder (M4) needs to run: PyTorch (CPU-only build, no CUDA
 # libraries) and the tested versions of the encoder stack, with requirements-api.txt as constraints so
-# nothing installed above moves. About 1.5 GB instead of 757 MB. The weights (568 MB) are not in the
+# nothing installed above moves. 2.24 GB instead of 757 MB (built in CI). The weights (568 MB) are not in the
 # image: mount the archive's artifacts/ folder at run time (README, "The API").
 ARG WITH_ENCODER=0
 RUN if [ "$WITH_ENCODER" = "1" ]; then \

@@ -819,7 +819,7 @@ docker run --rm -p 127.0.0.1:8000:8000 paperranker-api
 ```
 
 **With Docker and the fine-tuned encoder (M4):** the same Dockerfile with `WITH_ENCODER=1` adds
-PyTorch (CPU-only build) and the pinned encoder packages, about 1.5 GB instead of 757 MB. The weights
+PyTorch (CPU-only build) and the pinned encoder packages: 2.24 GB instead of 757 MB (built in CI, 4 December 2026). The weights
 (568 MB) are not in the image: unzip the weights archive and mount its `artifacts/` folder read-only.
 
 ```bash
