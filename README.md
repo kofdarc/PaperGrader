@@ -370,6 +370,16 @@ its 95% interval from a bootstrap over committee families. Quote the interval wi
 | M1 minus length, derived* | (the row above) | +0.116 [0.021, 0.199] |
 | M4 (encoder) minus length, derived* | not recorded | +0.157 [0.064, 0.224] |
 
+<p align="center"><img src="docs/images/two_year_development.png" alt="Development results: mean Spearman with 95% intervals; length only 0.44, ridge 0.59, embeddings 0.56, ridge plus embeddings 0.62, same-year 0.58, other-year 0.57, centred target 0.58" width="85%"></p>
+
+<p align="center"><img src="docs/images/two_year_final_test.png" alt="Final test, Spearman per committee-year for length only (mean 0.49), the ridge (mean 0.61) and the fine-tuned encoder (mean 0.65); the encoder is highest in 4 of 9 committee-years, the ridge in 3 and length in 2" width="85%"></p>
+
+On the final test the encoder (M4) is the best of the three in 4 of the 9 committee-years, the ridge (M1)
+in 3 and length alone in 2 (2025 General Assembly Sixth Committee, 0.43, and 2026 International Criminal
+Court, 0.65); head to head, M4 beats M1 in 5 of the 9. Both charts are drawn
+from the committed records by `python scripts/build_readme_charts.py`; the instructor notebook (see
+[Check it in Google Colab](#check-it-in-google-colab)) shows the same charts.
+
 The final test was run once, with M3 trained on all 960 development papers. The script refuses a
 second run.
 
