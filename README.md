@@ -243,8 +243,8 @@ MyDrive/PaperGrader-instructor/
     PaperGrader-data.zip               papers and grades, unzipped into data/
     PaperGrader-encoder-weights.zip    the tested M4 weights and tokenizer, unzipped in the repository root
     DATA_ACCESS.md                     what is inside (optional)
-    PaperGrader-grades-2026.csv        every chair's five marks per 2026 paper, as plain CSV (optional, for reading)
-    PaperGrader-grades-2025.csv        the published 2025 score per delegation, as plain CSV (optional, for reading)
+    AUBMUNC-grades-2026.csv            every chair's five marks per 2026 paper, as plain CSV (optional, for reading)
+    AUBMUNC-grades-2025.csv            the published 2025 score per delegation, as plain CSV (optional, for reading)
 ```
 
 In Colab the papers are processed on a Google virtual machine under the instructor's account, not locally;
