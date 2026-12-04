@@ -14,6 +14,10 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
 ## Start here
 
+> **🎬 Watch first: [the 3-minute film](https://drive.google.com/file/d/1-6r5znFsN0b1oKaugdXsFGwGCA-d4q7U/view)**
+> (7 MB, plays in the browser): the problem, the data, the four models and the verdict. It is in the
+> same private Drive folder as the data below. Music: "Chill lofi inspired" by omfgdude (CC0).
+
 > **Private data, for the course instructor:** the papers, the grades and the tested encoder weights are in
 > [this Google Drive folder](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1). [Check it in Google Colab](#check-it-in-google-colab) uses it.
 > Please use it only to grade this project, and delete your copy afterwards.
