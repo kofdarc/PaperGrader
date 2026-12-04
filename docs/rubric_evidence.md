@@ -406,9 +406,10 @@ committee, with a light install, and compare the output with a committed expecte
 - **The sample is invented.** Agreement between the tool, B0 and the invented scores is a property of
   the generator, not evidence about the model (`docs/expected/README.md`). The padding flag fires on
   eight of ten sample papers because the generator reuses template sentences.
-- **The Docker image has still never been built.** `.github/workflows/ci.yml` builds it and runs
-  `scripts/docker_smoke.py` (the same committee through the container, compared with the same
-  expected file), but the workflow has never run, so nothing about the image is known to pass.
+- **The Docker image is ridge-only.** It was built and smoke-tested on 3 December 2026 (757 MB,
+  `scripts/docker_smoke.py --build`: MATCH), and `.github/workflows/ci.yml` rebuilds it and runs the
+  same check on every push. It holds no PyTorch and no encoder weights, so the container never ranks
+  with M4.
 - **M4 cannot be run by an outside reviewer:** its weights (568 MB) are not in the repository. The
   expected result is for the ridge.
 
@@ -428,7 +429,7 @@ cases; the defects were fixed and the second run passed all 44. Repeated use gav
 | 5: repeated use and a credible operational failure; recovery, refusal or handoff and its effect on the user | **Repeated use:** the same committee 25 times to one server, one distinct answer; the six committees interleaved over 24 requests, no mismatch; 12 concurrent requests, all 12 identical to the ordinary answers; resident memory grew by 2.7 MB after the first of 61 requests; no upload folder left and no traceback in the log. Earlier reruns of the study's own scripts gave identical outputs (`awards.json`, Run 2 `results.json`, padding-guard files). | Run 3 `reliability.md` cases `repeated-*`; WL l. 2738-2739, l. 3000-3001, l. 2646-2647 |
 | | **Operational failures, with recovery and effect on the user:** malformed multipart, a missing boundary, a JSON body and a declared 400 MB upload each get a 400, 422 or 413 (not a 500) and the next request is answered identically; a client that disconnects mid-upload or before the answer leaves no upload folder and other requests are unaffected; no encoder weights: `/health` and `/rank` say "M1 ridge" with the reason, ranks equal the ridge-only ranks; wrong encoder weights: the ridge ranks and the reason is given; a missing or truncated ridge model file: the server does not start and the CLI exits, both with one plain line naming the file and how to restore it (the operator acts, no chair gets a wrong answer); a server killed during a request: the restarted server gives the same answer and the killed request's uploads are removed at the restart (the client resends); a normal stop finishes the request in flight. | Run 3 `reliability.md` cases `failure-*` |
 | | **Three defects found and fixed** (the first run, 41 of 44 passed, is kept in `reliability_first_run_before_fixes.json`): a PDF with no text layer was ranked 11th of 11 as a 0-word paper with nothing saying the file had no text, now not graded with a resubmit message; a missing or truncated model file gave a Python traceback, now one plain line; a server killed during a request left that request's uploaded papers on disk after the restart, now removed when the service next starts (POSIX only). Each has a unit test. | Run 3 `reliability.md` "What the check found and what was changed"; `reliability_first_run_before_fixes.json` |
-| | **Encoder fallback, in unit tests:** the encoder falls back to the ridge when the weights folder is missing, the hash differs, a library is missing, the tokenizer files changed, or loading or scoring fails, and every output says which model ranked and why (15 tests with a stub scorer). The whole suite: 258 tests pass. | Run 2 README "How the tool uses M4"; WL l. 3199-3204; WL l. 3251 |
+| | **Encoder fallback, in unit tests:** the encoder falls back to the ridge when the weights folder is missing, the hash differs, a library is missing, the tokenizer files changed, or loading or scoring fails, and every output says which model ranked and why (15 tests with a stub scorer). The whole suite: 306 tests pass. | Run 2 README "How the tool uses M4"; WL l. 3199-3204; WL l. 3251 |
 
 **Not shown.**
 

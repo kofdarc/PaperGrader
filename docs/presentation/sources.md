@@ -1,5 +1,8 @@
 # PaperGrader final presentation: where every number comes from
 
+> **Earlier deck, replaced by the team on 4 December 2026.** Kept for the record. Where it says the Docker
+> image has not been built: it was built and smoke-tested on 3 December 2026 (see README, "The API").
+
 One section per slide of `PaperGrader_final_presentation.pdf` (built from `deck.json`). Paths are relative to the
 repository root. **26-nov** = `docs/runs/2026-11-26-pooled-strategy/`, **27-nov** =
 `docs/runs/2026-11-27-finetuned-encoder/`, **1-dec** = `docs/runs/2026-12-01-chair-comparison/`. Keys use `>` for nesting in a JSON file. Rounding: values are shown

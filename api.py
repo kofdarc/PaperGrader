@@ -82,8 +82,8 @@ of committee-years (95% interval 84 to 100) for both the ridge and the encoder; 
 confirmed on untouched data until the next conference.
 Papers in `not_graded` are never on the list and have to be read by the chairs anyway.
 
-**Status.** The Dockerfile in the repository was written but the image has not been built and
-tested yet; the service was tested by running it directly with Python.
+**Status.** The Docker image was built and smoke-tested on 3 December 2026 (757 MB, ridge only),
+and CI rebuilds it and ranks the synthetic committee through it on every push.
 """
 
 

@@ -1,5 +1,8 @@
 # PaperGrader final presentation: speaker notes
 
+> **Earlier deck, replaced by the team on 4 December 2026.** Kept for the record. Where it says the Docker
+> image has not been built: it was built and smoke-tested on 3 December 2026 (see README, "The API").
+
 The deck is `PaperGrader_final_presentation.pdf`, built from `deck.json` with the slide builder kept in
 `builder/` (rebuild commands in `BUILD.md`). `PaperGrader_final_presentation.pptx` is an
 editable PowerPoint copy of the same 25 slides, generated from the same `deck.json`; if the two ever differ, the

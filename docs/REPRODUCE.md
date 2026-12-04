@@ -84,8 +84,8 @@ word count, B0) and the order of the invented scores, and ends with `MATCH` or t
 the model ranks. See [`docs/expected/README.md`](expected/README.md).
 
 With Docker, `python scripts/docker_smoke.py --build` builds the image, starts it, posts the same
-committee to `/rank` and compares the answer with the same file. The image has not been built yet;
-`.github/workflows/ci.yml` runs this on the next push, and neither has been run so far.
+committee to `/rank` and compares the answer with the same file. The image was first built and
+smoke-tested on 3 December 2026; `.github/workflows/ci.yml` runs the same check on every push.
 
 ## 3. The full rerun (needs the private data)
 

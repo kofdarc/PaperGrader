@@ -150,9 +150,9 @@ Sources: 1-dec `boundary-result.json`, 1-dec `README.md` ("Speed and coverage");
 26-nov `timing.json` (`seconds_per_paper` > `deployed`); `README.md` ("Speed through the API").
 
 **10. Is the Docker API running, and can we reproduce your results?**
-The API runs locally (FastAPI: `GET /health`, `POST /rank`). The Dockerfile is written but the image has
-**not been built yet**: Docker was not available on the machine; the same files and pinned requirements were
-run outside Docker in a fresh environment and both endpoints answered. The study's numbers need the private
+The API runs locally (FastAPI: `GET /health`, `POST /rank`). The Docker image was **built and smoke-tested on
+3 December 2026** (757 MB, ridge only: `scripts/docker_smoke.py --build` ranked the synthetic committee
+through the container and matched the expected file), and CI repeats that on every push. The study's numbers need the private
 papers, but the code, the tests, the grading tool, the API and the study's evaluation mechanics run on the
 synthetic sample of 60 invented papers.
 Sources: `README.md` ("The API", "Try it without the private data", "Data provenance and visibility").

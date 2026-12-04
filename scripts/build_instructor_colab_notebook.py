@@ -250,7 +250,7 @@ started = time.time()
 if not (REPO / ".git").exists():
     code, output, _ = run(["git", "clone", "--quiet", REPO_URL, REPO], cwd=WORK, env=git_env)
     if code != 0 and IN_COLAB:
-        print("The clone without a token failed (the repository is private); reading the token from Colab Secrets.")
+        print("The clone without a token failed (the repository may have been made private); reading the token from Colab Secrets.")
         from google.colab import userdata
         try:
             token = userdata.get(GITHUB_TOKEN_SECRET)

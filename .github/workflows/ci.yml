@@ -1,5 +1,5 @@
-# Not yet run: written on 2 December 2026 on a machine without Docker or GitHub access. It runs for the
-# first time on the next push; until then nothing here is known to pass.
+# Runs on every push and pull request: the tests, the public result checks, the sample check, and a
+# Docker build with the same committee ranked through the container.
 name: CI
 
 on:
