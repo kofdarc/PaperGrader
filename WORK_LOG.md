@@ -3487,3 +3487,63 @@ script.
 - Same day: one merge commit (b6cec56) had been made with the address john@users.noreply.github.com,
   which GitHub credits to the unrelated account "john". Its author was rewritten to the project
   address and main force-pushed (8faba43 -> 6dbadf0, same files).
+
+### Third chair only on disagreement: rules fixed before the first run
+
+Written before `pooled_third_reading.py` existed or was run. It measures only: no model, feature,
+threshold or tool change. It reuses the 1 December panels and saved scores
+(`pooled_chair_comparison.panels`, `m4_scores`, `m1_scores`) and grade rows filtered as in
+`pooled_awards.usable_total`.
+
+**Why.** The instructor review (flaw 1, change 9) and the rubric evidence (criterion 3) name the
+policy baseline that needs no model and was never simulated: two chairs grade every paper and a third
+chair grades it only when the first two disagree. The question it answers: how much of the full
+three-chair result does that policy recover per third reading, and does the model choose the papers
+for a third reading better than the chairs' own disagreement does?
+
+**Eligible cases.** As on 1 December: 2026 committee-years, papers with exactly three usable grade
+rows, grouped by their exact set of three graders, panels of at least 5 papers. Each panel gives three
+cases, one per choice of the chair who is the third reader (C); the other two are the first readers
+(A, B). Development committee-years are the analysis; final-test 2026 committee-years are reported
+apart as a check (already opened; chooses nothing).
+
+**Target.** The current practice's result: the mean of all three chairs' totals on each paper.
+
+**Policies (one score per paper).** Two chairs: the mean of A and B. Third reading on a set S of
+papers: the mean of A, B and C on S, the mean of A and B elsewhere. The set S is chosen by a trigger:
+- disagreement: the largest |A − B|;
+- M4: the largest |percentile rank of (A + B) − percentile rank of M4| within the panel;
+- M1: the same with M1 (the fallback);
+- length: the same with body word count (a trigger that needs no learned model);
+- random.
+Budget: the share of the panel's papers that get a third reading, 10%, 20%, 30% and 50%, rounded up
+to whole papers. Ties in a trigger at the edge of the budget are broken at random; every case is
+averaged over 50 draws (seed 20261204), and the random trigger over the same 50 draws. Also reported,
+without a budget: a third reading when A and B are 28 or more points apart (the gap the README quotes
+for "one paper in ten"), with the share of papers it triggers.
+
+**Outcomes.** (1) Spearman with the target over the panel's papers. (2) Reading-list hit: the
+target's best paper (any tied for best) in the policy's top 40%, ties at the edge as the chance of a
+hit (`pooled_awards.hit`). (3) Third readings, as a count and a share of eligible papers. Cases whose
+target is constant are dropped and counted.
+
+**Averaging and intervals.** Average over the cases of a committee-year, then over committee-years;
+95% bootstrap over committee families (`pooled_eval.family_interval`, 2,000 resamples, seed
+20261126), paired for differences; the number of committee-years above, at and below zero.
+
+**Pre-specified contrasts, at a 20% budget (chosen now, before any result).**
+- T1, the policy baseline: disagreement trigger minus two chairs, Spearman. Reported, no rule.
+- T2, primary: M4 trigger minus disagreement trigger, Spearman. Reading: "the model chooses third
+  readings better than the chairs' disagreement" if the interval is entirely above zero; "the chairs'
+  disagreement chooses better" if entirely below; otherwise "no difference shown".
+- T3: disagreement trigger minus random trigger, Spearman. Reported, no rule.
+- The same contrasts at the other budgets, with M1 and length, and for the reading-list hit, are
+  reported beside them and choose nothing.
+
+**Known limits, stated in advance.** The target contains C's grade, so every policy reaches 1.0 when
+every paper gets a third reading; the comparison between triggers at the same budget is fair (each
+reads C on the same number of papers), the absolute level is not a measure of truth. About 16
+development committee-years; M4's held-out scores are one repeat and one training run; the order in
+which chairs graded is unknown, so "first two" is every choice in turn, not the real order; nothing
+here measures time or chair behaviour. Outputs are aggregate only: no paper, grader, delegate or
+committee names or IDs.
