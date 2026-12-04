@@ -1,0 +1,2337 @@
+{
+  "rules": "WORK_LOG.md, 4 December 2026, 'Third chair only on disagreement: rules fixed before the first run'",
+  "design": {
+    "panel": "as on 1 December: one 2026 committee-year's exact set of three graders, papers graded by exactly those three, at least 5 papers; each chair in turn is the third reader",
+    "target": "mean of all three chairs' totals (the current practice's result)",
+    "policy": "mean of the first two chairs; mean of all three on the papers a trigger chooses",
+    "triggers": {
+      "disagreement": "largest |A - B| in points",
+      "M4": "largest gap between the percentile ranks of A + B and of M4 within the panel",
+      "M1": "the same with M1",
+      "length": "the same with body word count",
+      "random": "random papers"
+    },
+    "budgets": "10%, 20%, 30%, 50% of the panel's papers, rounded up; primary 20%",
+    "gap_rule": "a third reading when A and B are 28 or more points apart (no budget)",
+    "ties": "ties at the budget's edge broken at random, 50 draws per case (seed 20261204), the same draws for every trigger",
+    "outcomes": {
+      "spearman": "with the target over the panel's papers",
+      "hit_top_40": "target's best paper (any tied for best) in the policy's top 40%, rounded up; ties at the edge count as the chance of a hit"
+    },
+    "intervals": "cases averaged within committee-year, then over committee-years; 95% bootstrap over committee families, 2,000 resamples, seed 20261126; differences paired",
+    "scores": "M4: saved held-out fold scores (one repeat, one training run) and final-test scores; M1: refitted on the same folds (pooled_chair_comparison.m1_scores)",
+    "final_test_note": "already opened; a check only, chooses nothing"
+  },
+  "limits": [
+    "The target contains the third chair's grade, so every policy reaches 1.0 when every paper is read three times. Triggers at the same budget are compared fairly; the absolute level is not a measure of truth.",
+    "The order in which the chairs graded is unknown; every choice of third chair is used in turn.",
+    "No time was measured: minutes per reading (t) stay TO MEASURE, so no hours are given.",
+    "Nobody followed this policy; it is a retrospective simulation on recorded grades."
+  ],
+  "development": {
+    "eligibility": {
+      "eligible_papers": 473,
+      "panels": 16,
+      "committee_years": 16,
+      "families": 16,
+      "left_out_papers": {
+        "fewer graders": 129
+      },
+      "cases": 48,
+      "cases_dropped_constant_target": 0,
+      "panel_size": {
+        "min": 9,
+        "median": 28.5,
+        "max": 45
+      }
+    },
+    "third_readings": {
+      "10%": {
+        "readings": 53,
+        "share_of_papers": 0.112
+      },
+      "20%": {
+        "readings": 100,
+        "share_of_papers": 0.211
+      },
+      "30%": {
+        "readings": 149,
+        "share_of_papers": 0.315
+      },
+      "50%": {
+        "readings": 241,
+        "share_of_papers": 0.51
+      },
+      "gap >= 28": {
+        "readings_mean_over_which_chair_is_third": 16.0,
+        "share_of_papers": 0.034
+      }
+    },
+    "readings_without_a_policy": {
+      "two_chairs": 946,
+      "three_chairs": 1419
+    },
+    "arms": {
+      "two chairs": {
+        "spearman": {
+          "mean": 0.9348,
+          "low": 0.9224,
+          "high": 0.9459,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "gap >= 28": {
+        "spearman": {
+          "mean": 0.9366,
+          "low": 0.9239,
+          "high": 0.9476,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "three chairs": {
+        "spearman": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 10%": {
+        "spearman": {
+          "mean": 0.9338,
+          "low": 0.9187,
+          "high": 0.9462,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 10%": {
+        "spearman": {
+          "mean": 0.9392,
+          "low": 0.9237,
+          "high": 0.952,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 10%": {
+        "spearman": {
+          "mean": 0.9365,
+          "low": 0.9223,
+          "high": 0.9486,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 10%": {
+        "spearman": {
+          "mean": 0.9358,
+          "low": 0.9216,
+          "high": 0.948,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "random 10%": {
+        "spearman": {
+          "mean": 0.9345,
+          "low": 0.9219,
+          "high": 0.946,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 20%": {
+        "spearman": {
+          "mean": 0.9388,
+          "low": 0.9279,
+          "high": 0.9494,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 20%": {
+        "spearman": {
+          "mean": 0.9399,
+          "low": 0.924,
+          "high": 0.954,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 20%": {
+        "spearman": {
+          "mean": 0.9396,
+          "low": 0.9217,
+          "high": 0.9541,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 20%": {
+        "spearman": {
+          "mean": 0.936,
+          "low": 0.9203,
+          "high": 0.9505,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "random 20%": {
+        "spearman": {
+          "mean": 0.936,
+          "low": 0.9221,
+          "high": 0.9485,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 30%": {
+        "spearman": {
+          "mean": 0.9421,
+          "low": 0.9298,
+          "high": 0.9537,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 30%": {
+        "spearman": {
+          "mean": 0.945,
+          "low": 0.9292,
+          "high": 0.959,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 30%": {
+        "spearman": {
+          "mean": 0.9427,
+          "low": 0.9233,
+          "high": 0.9578,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 30%": {
+        "spearman": {
+          "mean": 0.9424,
+          "low": 0.926,
+          "high": 0.9567,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "random 30%": {
+        "spearman": {
+          "mean": 0.9395,
+          "low": 0.9256,
+          "high": 0.9521,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 50%": {
+        "spearman": {
+          "mean": 0.9521,
+          "low": 0.9379,
+          "high": 0.9648,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 50%": {
+        "spearman": {
+          "mean": 0.9594,
+          "low": 0.948,
+          "high": 0.9695,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 50%": {
+        "spearman": {
+          "mean": 0.9532,
+          "low": 0.932,
+          "high": 0.9686,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 50%": {
+        "spearman": {
+          "mean": 0.954,
+          "low": 0.9396,
+          "high": 0.967,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "random 50%": {
+        "spearman": {
+          "mean": 0.9501,
+          "low": 0.9369,
+          "high": 0.9618,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      }
+    },
+    "differences": {
+      "disagreement 10% - two chairs": {
+        "spearman": {
+          "mean": -0.001,
+          "low": -0.0074,
+          "high": 0.005,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 10% - disagreement 10%": {
+        "spearman": {
+          "mean": 0.0054,
+          "low": 0.0005,
+          "high": 0.0104,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 10% - random 10%": {
+        "spearman": {
+          "mean": -0.0007,
+          "low": -0.0052,
+          "high": 0.0041,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 10% - disagreement 10%": {
+        "spearman": {
+          "mean": 0.0027,
+          "low": -0.0022,
+          "high": 0.0075,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 10% - disagreement 10%": {
+        "spearman": {
+          "mean": 0.0019,
+          "low": -0.0036,
+          "high": 0.0069,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 10% - random 10%": {
+        "spearman": {
+          "mean": 0.0047,
+          "low": 0.0006,
+          "high": 0.0084,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 20% - two chairs": {
+        "spearman": {
+          "mean": 0.004,
+          "low": -0.0049,
+          "high": 0.0117,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 20% - disagreement 20%": {
+        "spearman": {
+          "mean": 0.0011,
+          "low": -0.0085,
+          "high": 0.0102,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 20% - random 20%": {
+        "spearman": {
+          "mean": 0.0029,
+          "low": -0.0031,
+          "high": 0.0096,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 20% - disagreement 20%": {
+        "spearman": {
+          "mean": 0.0008,
+          "low": -0.0111,
+          "high": 0.0105,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 20% - disagreement 20%": {
+        "spearman": {
+          "mean": -0.0029,
+          "low": -0.0115,
+          "high": 0.0051,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 20% - random 20%": {
+        "spearman": {
+          "mean": 0.004,
+          "low": -0.0005,
+          "high": 0.0083,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 30% - two chairs": {
+        "spearman": {
+          "mean": 0.0073,
+          "low": -0.0039,
+          "high": 0.0166,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 30% - disagreement 30%": {
+        "spearman": {
+          "mean": 0.0029,
+          "low": -0.0044,
+          "high": 0.01,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 30% - random 30%": {
+        "spearman": {
+          "mean": 0.0026,
+          "low": -0.0033,
+          "high": 0.0095,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 30% - disagreement 30%": {
+        "spearman": {
+          "mean": 0.0005,
+          "low": -0.0126,
+          "high": 0.0103,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 30% - disagreement 30%": {
+        "spearman": {
+          "mean": 0.0003,
+          "low": -0.0077,
+          "high": 0.0077,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 30% - random 30%": {
+        "spearman": {
+          "mean": 0.0055,
+          "low": 0.0,
+          "high": 0.0102,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 50% - two chairs": {
+        "spearman": {
+          "mean": 0.0173,
+          "low": 0.0039,
+          "high": 0.0284,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 50% - disagreement 50%": {
+        "spearman": {
+          "mean": 0.0072,
+          "low": -0.0004,
+          "high": 0.0154,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "disagreement 50% - random 50%": {
+        "spearman": {
+          "mean": 0.002,
+          "low": -0.0048,
+          "high": 0.0087,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M1 50% - disagreement 50%": {
+        "spearman": {
+          "mean": 0.001,
+          "low": -0.0144,
+          "high": 0.0129,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "length 50% - disagreement 50%": {
+        "spearman": {
+          "mean": 0.0019,
+          "low": -0.0042,
+          "high": 0.0085,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "M4 50% - random 50%": {
+        "spearman": {
+          "mean": 0.0093,
+          "low": 0.0034,
+          "high": 0.0179,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "gap >= 28 - two chairs": {
+        "spearman": {
+          "mean": 0.0018,
+          "low": -0.0002,
+          "high": 0.0045,
+          "committee_years": 16,
+          "families": 16
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 16,
+          "families": 16
+        }
+      }
+    },
+    "committee_years_by_sign": {
+      "disagreement 10% - two chairs": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 10% - disagreement 10%": {
+        "spearman": {
+          "above": 11,
+          "zero": 0,
+          "below": 5
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "disagreement 10% - random 10%": {
+        "spearman": {
+          "above": 4,
+          "zero": 0,
+          "below": 12
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M1 10% - disagreement 10%": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "length 10% - disagreement 10%": {
+        "spearman": {
+          "above": 10,
+          "zero": 0,
+          "below": 6
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 10% - random 10%": {
+        "spearman": {
+          "above": 13,
+          "zero": 0,
+          "below": 3
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "disagreement 20% - two chairs": {
+        "spearman": {
+          "above": 10,
+          "zero": 0,
+          "below": 6
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 20% - disagreement 20%": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "disagreement 20% - random 20%": {
+        "spearman": {
+          "above": 8,
+          "zero": 0,
+          "below": 8
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M1 20% - disagreement 20%": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "length 20% - disagreement 20%": {
+        "spearman": {
+          "above": 10,
+          "zero": 0,
+          "below": 6
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 20% - random 20%": {
+        "spearman": {
+          "above": 11,
+          "zero": 0,
+          "below": 5
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "disagreement 30% - two chairs": {
+        "spearman": {
+          "above": 14,
+          "zero": 0,
+          "below": 2
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 30% - disagreement 30%": {
+        "spearman": {
+          "above": 10,
+          "zero": 0,
+          "below": 6
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "disagreement 30% - random 30%": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M1 30% - disagreement 30%": {
+        "spearman": {
+          "above": 10,
+          "zero": 0,
+          "below": 6
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "length 30% - disagreement 30%": {
+        "spearman": {
+          "above": 11,
+          "zero": 0,
+          "below": 5
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 30% - random 30%": {
+        "spearman": {
+          "above": 13,
+          "zero": 0,
+          "below": 3
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "disagreement 50% - two chairs": {
+        "spearman": {
+          "above": 14,
+          "zero": 0,
+          "below": 2
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 50% - disagreement 50%": {
+        "spearman": {
+          "above": 12,
+          "zero": 0,
+          "below": 4
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "disagreement 50% - random 50%": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M1 50% - disagreement 50%": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "length 50% - disagreement 50%": {
+        "spearman": {
+          "above": 9,
+          "zero": 0,
+          "below": 7
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "M4 50% - random 50%": {
+        "spearman": {
+          "above": 13,
+          "zero": 0,
+          "below": 3
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      },
+      "gap >= 28 - two chairs": {
+        "spearman": {
+          "above": 5,
+          "zero": 8,
+          "below": 3
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 16,
+          "below": 0
+        }
+      }
+    },
+    "contrasts": {
+      "budget": 0.2,
+      "T1": {
+        "name": "disagreement trigger - two chairs, Spearman (the policy baseline), reported",
+        "interval": {
+          "mean": 0.004,
+          "low": -0.0049,
+          "high": 0.0117,
+          "committee_years": 16,
+          "families": 16
+        }
+      },
+      "T2": {
+        "name": "M4 trigger - disagreement trigger, Spearman (primary)",
+        "interval": {
+          "mean": 0.0011,
+          "low": -0.0085,
+          "high": 0.0102,
+          "committee_years": 16,
+          "families": 16
+        },
+        "reading": "no difference shown"
+      },
+      "T3": {
+        "name": "disagreement trigger - random trigger, Spearman, reported",
+        "interval": {
+          "mean": 0.0029,
+          "low": -0.0031,
+          "high": 0.0096,
+          "committee_years": 16,
+          "families": 16
+        }
+      }
+    }
+  },
+  "final_test_2026": {
+    "eligibility": {
+      "eligible_papers": 64,
+      "panels": 2,
+      "committee_years": 2,
+      "families": 2,
+      "left_out_papers": {
+        "more graders": 21,
+        "panel too small": 1,
+        "fewer graders": 15
+      },
+      "cases": 6,
+      "cases_dropped_constant_target": 0,
+      "panel_size": {
+        "min": 24,
+        "median": 32.0,
+        "max": 40
+      }
+    },
+    "third_readings": {
+      "10%": {
+        "readings": 7,
+        "share_of_papers": 0.109
+      },
+      "20%": {
+        "readings": 13,
+        "share_of_papers": 0.203
+      },
+      "30%": {
+        "readings": 20,
+        "share_of_papers": 0.312
+      },
+      "50%": {
+        "readings": 32,
+        "share_of_papers": 0.5
+      },
+      "gap >= 28": {
+        "readings_mean_over_which_chair_is_third": 9.7,
+        "share_of_papers": 0.151
+      }
+    },
+    "readings_without_a_policy": {
+      "two_chairs": 128,
+      "three_chairs": 192
+    },
+    "arms": {
+      "two chairs": {
+        "spearman": {
+          "mean": 0.9294,
+          "low": 0.8943,
+          "high": 0.9645,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "gap >= 28": {
+        "spearman": {
+          "mean": 0.9282,
+          "low": 0.8943,
+          "high": 0.9622,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "three chairs": {
+        "spearman": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 10%": {
+        "spearman": {
+          "mean": 0.9306,
+          "low": 0.8998,
+          "high": 0.9614,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 10%": {
+        "spearman": {
+          "mean": 0.9256,
+          "low": 0.8849,
+          "high": 0.9662,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 10%": {
+        "spearman": {
+          "mean": 0.9211,
+          "low": 0.8858,
+          "high": 0.9565,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 10%": {
+        "spearman": {
+          "mean": 0.922,
+          "low": 0.8839,
+          "high": 0.9602,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "random 10%": {
+        "spearman": {
+          "mean": 0.9273,
+          "low": 0.896,
+          "high": 0.9586,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 20%": {
+        "spearman": {
+          "mean": 0.9268,
+          "low": 0.9024,
+          "high": 0.9512,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 20%": {
+        "spearman": {
+          "mean": 0.932,
+          "low": 0.9023,
+          "high": 0.9617,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 20%": {
+        "spearman": {
+          "mean": 0.9225,
+          "low": 0.8931,
+          "high": 0.9518,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 20%": {
+        "spearman": {
+          "mean": 0.9256,
+          "low": 0.8955,
+          "high": 0.9558,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "random 20%": {
+        "spearman": {
+          "mean": 0.9267,
+          "low": 0.8988,
+          "high": 0.9547,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 30%": {
+        "spearman": {
+          "mean": 0.9291,
+          "low": 0.9053,
+          "high": 0.9529,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 30%": {
+        "spearman": {
+          "mean": 0.9307,
+          "low": 0.905,
+          "high": 0.9564,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 30%": {
+        "spearman": {
+          "mean": 0.9276,
+          "low": 0.8943,
+          "high": 0.9608,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 30%": {
+        "spearman": {
+          "mean": 0.9253,
+          "low": 0.9004,
+          "high": 0.9502,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "random 30%": {
+        "spearman": {
+          "mean": 0.9299,
+          "low": 0.9074,
+          "high": 0.9524,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 50%": {
+        "spearman": {
+          "mean": 0.9293,
+          "low": 0.9038,
+          "high": 0.9548,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 50%": {
+        "spearman": {
+          "mean": 0.952,
+          "low": 0.9417,
+          "high": 0.9623,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 50%": {
+        "spearman": {
+          "mean": 0.9397,
+          "low": 0.9145,
+          "high": 0.9648,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 50%": {
+        "spearman": {
+          "mean": 0.9457,
+          "low": 0.9388,
+          "high": 0.9525,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "random 50%": {
+        "spearman": {
+          "mean": 0.9395,
+          "low": 0.9245,
+          "high": 0.9545,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      }
+    },
+    "differences": {
+      "disagreement 10% - two chairs": {
+        "spearman": {
+          "mean": 0.0013,
+          "low": -0.003,
+          "high": 0.0055,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 10% - disagreement 10%": {
+        "spearman": {
+          "mean": -0.005,
+          "low": -0.0149,
+          "high": 0.0048,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 10% - random 10%": {
+        "spearman": {
+          "mean": 0.0033,
+          "low": 0.0029,
+          "high": 0.0038,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 10% - disagreement 10%": {
+        "spearman": {
+          "mean": -0.0095,
+          "low": -0.0141,
+          "high": -0.005,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 10% - disagreement 10%": {
+        "spearman": {
+          "mean": -0.0086,
+          "low": -0.0159,
+          "high": -0.0013,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 10% - random 10%": {
+        "spearman": {
+          "mean": -0.0017,
+          "low": -0.0111,
+          "high": 0.0077,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 20% - two chairs": {
+        "spearman": {
+          "mean": -0.0026,
+          "low": -0.0133,
+          "high": 0.0081,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 20% - disagreement 20%": {
+        "spearman": {
+          "mean": 0.0052,
+          "low": -0.0001,
+          "high": 0.0105,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 20% - random 20%": {
+        "spearman": {
+          "mean": 0.0,
+          "low": -0.0035,
+          "high": 0.0036,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 20% - disagreement 20%": {
+        "spearman": {
+          "mean": -0.0043,
+          "low": -0.0093,
+          "high": 0.0007,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 20% - disagreement 20%": {
+        "spearman": {
+          "mean": -0.0011,
+          "low": -0.0069,
+          "high": 0.0046,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 20% - random 20%": {
+        "spearman": {
+          "mean": 0.0053,
+          "low": 0.0035,
+          "high": 0.007,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 30% - two chairs": {
+        "spearman": {
+          "mean": -0.0003,
+          "low": -0.0116,
+          "high": 0.011,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 30% - disagreement 30%": {
+        "spearman": {
+          "mean": 0.0016,
+          "low": -0.0004,
+          "high": 0.0036,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 30% - random 30%": {
+        "spearman": {
+          "mean": -0.0009,
+          "low": -0.0021,
+          "high": 0.0004,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 30% - disagreement 30%": {
+        "spearman": {
+          "mean": -0.0015,
+          "low": -0.011,
+          "high": 0.008,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 30% - disagreement 30%": {
+        "spearman": {
+          "mean": -0.0038,
+          "low": -0.0049,
+          "high": -0.0027,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 30% - random 30%": {
+        "spearman": {
+          "mean": 0.0007,
+          "low": -0.0025,
+          "high": 0.004,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 50% - two chairs": {
+        "spearman": {
+          "mean": -0.0001,
+          "low": -0.0097,
+          "high": 0.0095,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 50% - disagreement 50%": {
+        "spearman": {
+          "mean": 0.0227,
+          "low": 0.0076,
+          "high": 0.0379,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "disagreement 50% - random 50%": {
+        "spearman": {
+          "mean": -0.0102,
+          "low": -0.0207,
+          "high": 0.0003,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M1 50% - disagreement 50%": {
+        "spearman": {
+          "mean": 0.0104,
+          "low": 0.01,
+          "high": 0.0108,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "length 50% - disagreement 50%": {
+        "spearman": {
+          "mean": 0.0164,
+          "low": -0.0022,
+          "high": 0.035,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "M4 50% - random 50%": {
+        "spearman": {
+          "mean": 0.0125,
+          "low": 0.0078,
+          "high": 0.0172,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "gap >= 28 - two chairs": {
+        "spearman": {
+          "mean": -0.0011,
+          "low": -0.0023,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        },
+        "hit_top_40": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "committee_years": 2,
+          "families": 2
+        }
+      }
+    },
+    "committee_years_by_sign": {
+      "disagreement 10% - two chairs": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 10% - disagreement 10%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "disagreement 10% - random 10%": {
+        "spearman": {
+          "above": 2,
+          "zero": 0,
+          "below": 0
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M1 10% - disagreement 10%": {
+        "spearman": {
+          "above": 0,
+          "zero": 0,
+          "below": 2
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "length 10% - disagreement 10%": {
+        "spearman": {
+          "above": 0,
+          "zero": 0,
+          "below": 2
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 10% - random 10%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "disagreement 20% - two chairs": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 20% - disagreement 20%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "disagreement 20% - random 20%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M1 20% - disagreement 20%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "length 20% - disagreement 20%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 20% - random 20%": {
+        "spearman": {
+          "above": 2,
+          "zero": 0,
+          "below": 0
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "disagreement 30% - two chairs": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 30% - disagreement 30%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "disagreement 30% - random 30%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M1 30% - disagreement 30%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "length 30% - disagreement 30%": {
+        "spearman": {
+          "above": 0,
+          "zero": 0,
+          "below": 2
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 30% - random 30%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "disagreement 50% - two chairs": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 50% - disagreement 50%": {
+        "spearman": {
+          "above": 2,
+          "zero": 0,
+          "below": 0
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "disagreement 50% - random 50%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M1 50% - disagreement 50%": {
+        "spearman": {
+          "above": 2,
+          "zero": 0,
+          "below": 0
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "length 50% - disagreement 50%": {
+        "spearman": {
+          "above": 1,
+          "zero": 0,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "M4 50% - random 50%": {
+        "spearman": {
+          "above": 2,
+          "zero": 0,
+          "below": 0
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      },
+      "gap >= 28 - two chairs": {
+        "spearman": {
+          "above": 0,
+          "zero": 1,
+          "below": 1
+        },
+        "hit_top_40": {
+          "above": 0,
+          "zero": 2,
+          "below": 0
+        }
+      }
+    },
+    "contrasts": {
+      "budget": 0.2,
+      "T1": {
+        "name": "disagreement trigger - two chairs, Spearman (the policy baseline), reported",
+        "interval": {
+          "mean": -0.0026,
+          "low": -0.0133,
+          "high": 0.0081,
+          "committee_years": 2,
+          "families": 2
+        }
+      },
+      "T2": {
+        "name": "M4 trigger - disagreement trigger, Spearman (primary)",
+        "interval": {
+          "mean": 0.0052,
+          "low": -0.0001,
+          "high": 0.0105,
+          "committee_years": 2,
+          "families": 2
+        },
+        "reading": "no difference shown"
+      },
+      "T3": {
+        "name": "disagreement trigger - random trigger, Spearman, reported",
+        "interval": {
+          "mean": 0.0,
+          "low": -0.0035,
+          "high": 0.0036,
+          "committee_years": 2,
+          "families": 2
+        }
+      }
+    }
+  }
+}

@@ -16,7 +16,7 @@ it.
 | --- | --- | --- |
 | Flaw 1: decision inputs (minutes per paper, awards per committee, review capacity) | Still open: all still TO MEASURE | `docs/decision_case.md`, section 6 |
 | Flaw 1: no record that the secretariat sees the third grade as the bottleneck | Still open | — |
-| Flaw 1: policy baseline (third human only on disagreement) | Still open: not simulated | — |
+| Flaw 1: policy baseline (third human only on disagreement) | Done 4 December: simulated on the 2026 three-chair panels. Two chairs alone 0.935 with the three-chair mean; a third reading on the 20% most disagreed papers adds +0.004 [-0.005, 0.012]; M4 as the trigger is no better (+0.001 [-0.009, 0.010]) | `docs/runs/2026-12-04-third-reading/README.md` |
 | Flaw 1: framing around the solution | The decision case now says the evidence does not answer "can the model replace the third grade" and states the narrower question it does answer | `docs/decision_case.md`, section 1 |
 | Flaw 2: the model does not read the papers | A fine-tuned text encoder (M4) that reads the body text was tested and is now the tool's ranking model when its weights are present; a padding guard flags padded papers. Padding still works: keywords in fresh sentences lift a paper about 35 percentile points under M4 | `docs/runs/2026-11-27-finetuned-encoder/README.md`; `docs/runs/2026-11-26-pooled-strategy/padding_guard.md` |
 | Flaw 2: papers written by a language model | Still open: not tested | `docs/runs/2026-11-26-pooled-strategy/padding_guard.md`, "Limits" |

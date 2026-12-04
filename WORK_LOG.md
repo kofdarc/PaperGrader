@@ -3547,3 +3547,27 @@ development committee-years; M4's held-out scores are one repeat and one trainin
 which chairs graded is unknown, so "first two" is every choice in turn, not the real order; nothing
 here measures time or chair behaviour. Outputs are aggregate only: no paper, grader, delegate or
 committee names or IDs.
+
+### Third chair only on disagreement: results
+
+`python pooled_third_reading.py` (about 30 seconds). Output: `docs/runs/2026-12-04-third-reading/
+third_reading.json` and the run folder README. Tests: `test_pooled_third_reading.py` (12). No model,
+feature or tool change.
+
+- Development: 16 committee-years, 16 families, 473 of 602 papers eligible (129 had fewer than three
+  usable rows), 48 cases (each chair in turn as the third reader).
+- Two chairs alone: Spearman 0.935 [0.922, 0.946] with the three-chair mean.
+- T1 (20% budget): disagreement trigger − two chairs +0.004 [-0.005, 0.012]; at 50%, +0.017
+  [0.004, 0.028]. A third reading when the two are 28+ points apart triggers 3.4% of papers and adds
+  +0.002 [-0.000, 0.004].
+- T2, primary (20%): M4 trigger − disagreement trigger +0.001 [-0.009, 0.010]: "no difference shown".
+  M1 +0.001 [-0.011, 0.011], length -0.003 [-0.011, 0.005].
+- T3 (20%): disagreement − random +0.003 [-0.003, 0.010]; not clear of zero at any budget. M4 − random
+  is above zero at 10%, 30% and 50%, each under +0.01.
+- Reading-list hit: 1.000 for every policy, two chairs included, so it separates nothing.
+- Final-test check: 2 committee-years, 6 cases; too few to read.
+
+Reading: the third grade moves a committee's order very little once two chairs have graded, so the
+choice of which papers get it (disagreement, model, length or chance) makes no difference that this
+data can show. The recommendation is unchanged. The target contains the first two chairs' grades, as
+stated in the rules, so the level is high by construction; only the comparison between triggers is fair.

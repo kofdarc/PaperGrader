@@ -143,13 +143,15 @@ The model beats length; it is about as good as one chair at finding the best pap
 | | **Earlier study (not comparable): model against one human on the total.** One human against the other graders 0.607; that study's model 0.626 (+0.018, −0.025 to +0.066), 19 committees. Different model, data and label. | WL "Model-versus-human benchmark" (l. 354-361); DC section 2.3 |
 | | **Fairness checks recorded.** Same eligible papers and folds for every arm (paired intervals). Penalty chosen inside the training families only (100 in all 50 development fits). Scaling fitted on training committees only. M1 recomputed on exactly M4's folds, so M4 − M1 is paired. M4's settings were fixed in advance and not tuned; only the epoch was chosen, on families held aside inside training. | WL l. 1830, l. 1848-1849; Run 1 `development_results.json` key `chosen_alpha_counts`; Run 2 README (M1 recomputed); WL "Fine-tuned text encoder: rules fixed before any run" (l. 2911-2915) |
 | | **What information each arm sees.** B0: the body word count. M1: 15 surface features of the paper's text, centred within its committee. M2 and M3 add frozen MiniLM section embeddings. M4: the body text (four sections, no reference list), cut at 1,024 tokens. No arm sees any grade from the committee it ranks. The chairs read the whole paper, format and references included. | WL "Rules fixed before any modelling", "Text and features" and "Models"; `models/encoder_m4.json` key `input` |
+| | **Policy baseline: a third chair only on disagreement** (2026, 473 papers with exactly three chairs, 16 committee-years, rules committed before the run). Two chairs alone agree with the three-chair mean at 0.935 [0.922, 0.946]. A third reading on the 20% the two disagree on most adds +0.004 [-0.005, 0.012]; choosing that 20% by M4 instead adds +0.001 [-0.009, 0.010] over disagreement (no difference shown); disagreement is not shown to beat a random choice at any budget. The third grade moves a committee's order very little, whoever picks the papers. | `docs/runs/2026-12-04-third-reading/README.md`, `third_reading.json`; WL 4 December, "Third chair only on disagreement" |
 | | **Other-year control.** M1 trained only on the other conference year: 0.574 against 0.580 for a same-year model; other-year M1 − B0 = +0.134 [0.098, 0.176]. | Run 1 `development_results.json` keys `spearman."M1 other year only"`, `differences."M1 other year only - B0"` |
 
 **Not shown.**
 
-- **The policy alternative "two chairs, and a third only when the first two disagree" was never
-  simulated** (`docs/instructor_review.md`, flaw 1 and "Changes, in order", item 9). It needs no
-  model and is the most direct current-practice alternative to a model-assisted third grade.
+- The policy alternative "two chairs, and a third only when the first two disagree" was simulated on 4
+  December 2026, after this page was first written (see the row above); it is a retrospective
+  simulation on recorded grades, not an observed policy, and its target contains the first two
+  chairs' grades.
 - In the two-year study the human comparison covers only the award task in 2026. A single chair
   against the label on the full Spearman cannot be computed for 2025 (one published score per paper)
   and was not run for 2026 (DC section 1).
