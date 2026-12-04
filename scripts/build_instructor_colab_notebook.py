@@ -84,12 +84,13 @@ markdown("""
 Leave both switches off for the quick check. To run the model on the real papers, set one to `True`
 and choose **Runtime → Run all** again; Colab then asks once for access to your Google Drive.
 
-With a switch on, `DRIVE_FOLDER` must hold the two archives, exactly as named:
+With a switch on, `DRIVE_FOLDER` must hold the two archives and the grades folder, exactly as named:
 
 ```text
 MyDrive/PaperGrader-instructor/
-    AUBMUNC-papers-and-grades.zip      (670 MB: papers and grades)
+    AUBMUNC-papers.zip                 (670 MB: the papers, Word and PDF)
     PaperGrader-encoder-weights.zip    (570 MB: the tested M4 weights and tokenizer)
+    original-grades/                   (grades_raw.csv, audit.csv, grades.json)
     DATA_ACCESS.md                     (optional: what is inside)
 ```
 
@@ -498,24 +499,28 @@ for name, caption in captions.items():
 markdown("""
 ## 6. Unzip the private archives from Drive (either switch)
 
-The data archive goes into `data/` (four folders: 2026 papers by committee, the 2026 grade export,
-the 2025 papers and the 2025 grades). The weights archive goes into the repository root, because its
+The papers archive goes into `data/` (2026 papers by committee and 2025 papers), and the three grade
+files in `original-grades/` are copied to where the scripts read them (`data/2026-db-export/` and
+`data/2025-grades/`). The weights archive goes into the repository root, because its
 paths already start with `artifacts/`. The tool uses the weights only if their SHA-256 is the one
 recorded when M4 was scored on the final test, so the hash is checked here too.
 """)
 
 code_when("PRIVATE_DATA", """
 TESTED_SHA256 = "86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6"
-ARCHIVES = {"AUBMUNC-papers-and-grades.zip": REPO / "data", "PaperGrader-encoder-weights.zip": REPO}
+ARCHIVES = {"AUBMUNC-papers.zip": REPO / "data", "PaperGrader-encoder-weights.zip": REPO}
+GRADE_FILES = {"grades_raw.csv": REPO / "data/2026-db-export", "audit.csv": REPO / "data/2026-db-export",
+               "grades.json": REPO / "data/2025-grades"}
 
 if not DRIVE_FOLDER.is_dir():
     raise SystemExit(f"The folder {DRIVE_FOLDER} does not exist. Create it in Google Drive (or add a shortcut to "
                      "the shared folder in My Drive) and set DRIVE_FOLDER in section 1.")
-missing = [name for name in ARCHIVES if not (DRIVE_FOLDER / name).is_file()]
+missing = [name for name in [*ARCHIVES, *(f"original-grades/{g}" for g in GRADE_FILES)]
+           if not (DRIVE_FOLDER / name).is_file()]
 if missing:
     present = sorted(p.name for p in DRIVE_FOLDER.iterdir())
     raise SystemExit(f"Missing in {DRIVE_FOLDER}: {', '.join(missing)}. Present: {present or 'nothing'}. "
-                     "Upload both archives with exactly these names.")
+                     "Upload both archives and the original-grades folder with exactly these names.")
 
 for name, target in ARCHIVES.items():
     started = time.time()
@@ -530,6 +535,12 @@ for name, target in ARCHIVES.items():
     record("6 Unzip", f"Unzip {name}", "PASS",
            f"{source.stat().st_size / 1e6:.0f} MB, {len(members)} entries -> {target.relative_to(WORK)}",
            time.time() - started)
+
+for name, target in GRADE_FILES.items():
+    target.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(DRIVE_FOLDER / "original-grades" / name, target / name)
+record("6 Unzip", "Copy the three grade files from original-grades/", "PASS",
+       "-> data/2026-db-export/ and data/2025-grades/", 0)
 
 started = time.time()
 weights = REPO / "artifacts/finetune/final/model.safetensors"
