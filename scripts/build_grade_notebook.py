@@ -16,7 +16,7 @@ def code(source):
 
 
 md('''
-# PaperGrader: grade analytics
+# PaperRanker: grade analytics
 
 Analyze `grades.csv`, one row per paper/grader assessment, for the final **692-paper cohort**
 with both a verified PDF and a verified Word file. The cohort was filtered locally before
@@ -373,14 +373,14 @@ md('''
 Exports stay in this runtime. They include pseudonymous IDs but no document paths,
 names, credentials, or paper text. These are descriptive analytics, not training targets.
 Files are written under the project's ignored `artifacts/analytics/` locally or
-`/content/papergrader_analytics/` in Colab. Download or copy them to Drive yourself
+`/content/paperranker_analytics/` in Colab. Download or copy them to Drive yourself
 if you want to retain them after the Colab runtime expires.
 ''')
 code('''
 if source.parent.name == 'data':
     output = source.parent.parent / 'artifacts' / 'analytics'
 else:
-    output = Path('/content/papergrader_analytics') if Path('/content').exists() else Path('analytics_output')
+    output = Path('/content/paperranker_analytics') if Path('/content').exists() else Path('analytics_output')
 output.mkdir(parents=True, exist_ok=True)
 tables = {'data_quality': flagged, 'committee_key': committee_key, 'coverage_per_paper': coverage,
           'grade_count_distribution': distribution, 'committee_summary': committee_summary,
@@ -422,12 +422,12 @@ md('''
 ''')
 
 notebook = dict(cells=cells, metadata={
-    'colab': {'name': 'PaperGrader_grade_analytics.ipynb', 'provenance': []},
+    'colab': {'name': 'PaperRanker_grade_analytics.ipynb', 'provenance': []},
     'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'},
     'language_info': {'name': 'python', 'version': '3.12'}}, nbformat=4, nbformat_minor=5)
 for i, cell in enumerate(cells):
-    cell['id'] = f'papergrader-{i:02d}'
-destination = Path('notebooks/PaperGrader_grade_analytics.ipynb')
+    cell['id'] = f'paperranker-{i:02d}'
+destination = Path('notebooks/PaperRanker_grade_analytics.ipynb')
 destination.parent.mkdir(parents=True, exist_ok=True)
 destination.write_text(json.dumps(notebook, indent=2), encoding='utf-8')
 print(destination)

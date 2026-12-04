@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from papergrader import CRITERIA, fit_offsets, inspect
+from paperranker import CRITERIA, fit_offsets, inspect
 
 
 class PreparationTests(unittest.TestCase):

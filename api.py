@@ -1,4 +1,4 @@
-"""HTTP API for PaperGrader's core inference: rank one committee's position papers.
+"""HTTP API for PaperRanker's core inference: rank one committee's position papers.
 
 Serving only. Reading the files, the format checks and the model all live in grade.py,
 format_rules.py, final_model.py and encoder_rank.py; this module receives the upload, calls grade.assess
@@ -9,8 +9,8 @@ always ranks with the ridge. /health and every /rank response say which model ra
 fallback, why.
 
 Run locally:  uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
-Environment:  PAPERGRADER_ENCODER (weights folder, default artifacts/finetune/final),
-              PAPERGRADER_RIDGE_ONLY=1 (rank with the ridge even if the encoder is available)
+Environment:  PAPERRANKER_ENCODER (weights folder, default artifacts/finetune/final),
+              PAPERRANKER_RIDGE_ONLY=1 (rank with the ridge even if the encoder is available)
 Docs page:    http://127.0.0.1:8000/docs
 """
 
@@ -39,10 +39,10 @@ MAX_FILE_BYTES = 20_000_000      # one Word or PDF file
 MAX_FILES = 400                  # about 200 papers with a Word and a PDF file each
 MAX_REQUEST_BYTES = 300_000_000  # the whole upload, checked before it is parsed
 CHUNK = 1 << 20
-UPLOAD_PREFIX = "papergrader-api-"  # then the server's process ID: papergrader-api-<pid>-<random>
+UPLOAD_PREFIX = "paperranker-api-"  # then the server's process ID: paperranker-api-<pid>-<random>
 
 # Counts and timings only: never file names, paper text or error details that could hold them.
-log = logging.getLogger("papergrader.api")
+log = logging.getLogger("paperranker.api")
 if not log.handlers:
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
@@ -240,14 +240,14 @@ def remove_stale_uploads(folder=None):
 
 def create_app(model_path=None, format_run_path=None, evaluation_path=None, guard_path=None, encoder_path=None,
                force_ridge=False, ranker=None):
-    """The service. Paths default to the environment (PAPERGRADER_MODEL, PAPERGRADER_FORMAT_RUN,
-    PAPERGRADER_GUARD, PAPERGRADER_ENCODER), then to the repository's defaults. The ranking model is chosen
-    here, once (encoder_rank.choose; PAPERGRADER_RIDGE_ONLY=1 or force_ridge keeps the ridge); ranker
+    """The service. Paths default to the environment (PAPERRANKER_MODEL, PAPERRANKER_FORMAT_RUN,
+    PAPERRANKER_GUARD, PAPERRANKER_ENCODER), then to the repository's defaults. The ranking model is chosen
+    here, once (encoder_rank.choose; PAPERRANKER_RIDGE_ONLY=1 or force_ridge keeps the ridge); ranker
     replaces that choice (tests)."""
     ranker = ranker or encoder_rank.choose(encoder_path, force_ridge)
-    model_path = model_path or os.environ.get("PAPERGRADER_MODEL", DEFAULT_MODEL)
-    guard = load_guard(guard_path or os.environ.get("PAPERGRADER_GUARD", DEFAULT_GUARD))
-    format_run_path = format_run_path or os.environ.get("PAPERGRADER_FORMAT_RUN", "artifacts/format/run.json")
+    model_path = model_path or os.environ.get("PAPERRANKER_MODEL", DEFAULT_MODEL)
+    guard = load_guard(guard_path or os.environ.get("PAPERRANKER_GUARD", DEFAULT_GUARD))
+    format_run_path = format_run_path or os.environ.get("PAPERRANKER_FORMAT_RUN", "artifacts/format/run.json")
     evaluation_path = evaluation_path or "artifacts/baselines/minilm/summary.csv"
     model, format_run, error = load_inputs(model_path, format_run_path, evaluation_path)
     model_sha = hashlib.sha256(Path(model_path).read_bytes()).hexdigest()
@@ -257,7 +257,7 @@ def create_app(model_path=None, format_run_path=None, evaluation_path=None, guar
     if stale:
         log.warning("removed %d upload folder(s) left by a server process that stopped during a request", stale)
 
-    app = FastAPI(title="PaperGrader API", version=API_VERSION, description=DESCRIPTION)
+    app = FastAPI(title="PaperRanker API", version=API_VERSION, description=DESCRIPTION)
 
     @app.middleware("http")
     async def limit_size(request: Request, call_next):

@@ -1,7 +1,7 @@
 """Build the Colab notebook that studies the BEYMUN 2025 HRC test (no data or outputs embedded).
 
 Run: python scripts/build_beymun2025_notebook.py
-Writes notebooks/PaperGrader_beymun2025_hrc.ipynb. Its input is artifacts/beymun2025/beymun2025_hrc.zip,
+Writes notebooks/PaperRanker_beymun2025_hrc.ipynb. Its input is artifacts/beymun2025/beymun2025_hrc.zip,
 made by scripts/beymun2025_export.py.
 """
 import json
@@ -21,7 +21,7 @@ def code(source):
 
 
 md('''
-# PaperGrader on BEYMUN 2025: HRC 1 and HRC 2
+# PaperRanker on BEYMUN 2025: HRC 1 and HRC 2
 
 The 2026-trained models ranked the position papers of the 2025 Human Rights Council, which they never
 saw. HRC 1 and HRC 2 are studied **separately**: each is ranked as its own committee and compared with
@@ -649,6 +649,6 @@ display(Markdown('\\n'.join(lines)))
 notebook = dict(cells=cells, metadata=dict(kernelspec=dict(display_name='Python 3', language='python', name='python3'),
                                            language_info=dict(name='python'), colab=dict(provenance=[])),
                 nbformat=4, nbformat_minor=5)
-path = Path(__file__).resolve().parents[1] / 'notebooks' / 'PaperGrader_beymun2025_hrc.ipynb'
+path = Path(__file__).resolve().parents[1] / 'notebooks' / 'PaperRanker_beymun2025_hrc.ipynb'
 path.write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
 print(f'Wrote {path}')

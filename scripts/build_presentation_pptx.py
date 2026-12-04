@@ -2,9 +2,9 @@
 
     python scripts/build_presentation_pptx.py
     python scripts/build_presentation_pptx.py --deck docs/presentation/deck.json --notes docs/presentation/speaker_notes.md \
-        --output docs/presentation/PaperGrader_final_presentation.pptx
+        --output docs/presentation/PaperRanker_final_presentation.pptx
 
-The PDF (docs/presentation/PaperGrader_final_presentation.pdf) is built from deck.json with the john-slides skill
+The PDF (docs/presentation/PaperRanker_final_presentation.pdf) is built from deck.json with the john-slides skill
 and stays the reference. This script mirrors its layouts on the same 960 x 540 pt page, in the same palette and
 type sizes, with native PowerPoint text, tables and charts so every number can be edited, and puts each slide's
 speaker notes (the "### Slide N." sections of speaker_notes.md) in the notes pane. It reads and writes local files
@@ -27,7 +27,7 @@ from pptx.oxml.ns import qn
 from pptx.util import Pt
 
 ROOT = Path(__file__).resolve().parent.parent
-INSTRUCTOR_DECK = "PaperGrader_instructor_deck.pptx"
+INSTRUCTOR_DECK = "PaperRanker_instructor_deck.pptx"
 W, H, LEFT, RIGHT = 960, 540, 64, 896
 TEXT, GRAY, LIGHT, RULE, RED, GREEN, BUFF = "1F2A25", "6E7571", "C9CDCA", "DDE0DE", "C55347", "648F7B", "FDC57E"
 TITLE_FONT, BODY_FONT = "Plus Jakarta Sans", "Urbanist"
@@ -328,7 +328,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--deck", default=str(ROOT / "docs/presentation/deck.json"))
     parser.add_argument("--notes", default=str(ROOT / "docs/presentation/speaker_notes.md"))
-    parser.add_argument("--output", default=str(ROOT / "docs/presentation/PaperGrader_final_presentation.pptx"))
+    parser.add_argument("--output", default=str(ROOT / "docs/presentation/PaperRanker_final_presentation.pptx"))
     args = parser.parse_args()
     slides, notes = build(args.deck, args.notes, args.output)
     print(f"Wrote {args.output}: {slides} slides, speaker notes on {notes}.")

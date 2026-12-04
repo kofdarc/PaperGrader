@@ -1,15 +1,15 @@
-# PaperGrader final presentation: where every number comes from
+# PaperRanker final presentation: where every number comes from
 
 > **Earlier deck, replaced by the team on 4 December 2026.** Kept for the record. Where it says the Docker
 > image has not been built: it was built and smoke-tested on 3 December 2026 (see README, "The API").
 
-One section per slide of `PaperGrader_final_presentation.pdf` (built from `deck.json`). Paths are relative to the
+One section per slide of `PaperRanker_final_presentation.pdf` (built from `deck.json`). Paths are relative to the
 repository root. **26-nov** = `docs/runs/2026-11-26-pooled-strategy/`, **27-nov** =
 `docs/runs/2026-11-27-finetuned-encoder/`, **1-dec** = `docs/runs/2026-12-01-chair-comparison/`. Keys use `>` for nesting in a JSON file. Rounding: values are shown
 to the precision of the source's own write-up (three decimals for Spearman, one for percentile points and
 percentages unless the write-up rounds further).
 
-## Slide 1. PaperGrader ranks a committee's papers better than length alone
+## Slide 1. PaperRanker ranks a committee's papers better than length alone
 
 No number. "Better than length" rests on slide 5.
 
@@ -140,7 +140,7 @@ The ridge's 0.582 here differs from 0.585 on slide 5 because this run used one r
 | --- | --- |
 | ten invented papers; `sample/2026/nine-seas-assembly` | `README.md`, "For reviewers" (10 papers ranked); `scripts/make_sample.py` (invented templates) |
 
-## Slide 12. Approve PaperGrader as a second opinion that never sets a grade
+## Slide 12. Approve PaperRanker as a second opinion that never sets a grade
 
 | Number on slide | Source |
 | --- | --- |
@@ -250,7 +250,7 @@ grades left to the chairs): `WORK_LOG.md`, 28 Nov 2026, "Tool switched to the fi
 as fallback". AI-agent statements: `CONTRIBUTIONS.md`, "Use of AI assistants". No member names or personal
 shares are recorded, so none are shown.
 
-## Slide 25. Approve PaperGrader as a second opinion for the chairs, with the dais as the final grader
+## Slide 25. Approve PaperRanker as a second opinion for the chairs, with the dais as the final grader
 
 No number. Shadow mode at the next conference: `docs/decision_case.md`, section 4, "Stage 1".
 

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-from papergrader import read_csv, write_csv
+from paperranker import read_csv, write_csv
 from text_pipeline import refresh_sections, digest, SECTIONS
 
 ROOT = Path(__file__).resolve().parent
@@ -269,7 +269,7 @@ def make_handler(store, data, port, labels=None):
             path = urlparse(self.path).path
             try:
                 if path == '/api/health':
-                    return self.reply(200, {'app': 'PaperGrader review', 'papers': len(store.records)})
+                    return self.reply(200, {'app': 'PaperRanker review', 'papers': len(store.records)})
                 if path == '/favicon.ico':
                     return self.reply(204, b'', 'image/x-icon')
                 if path == '/api/index':
@@ -354,7 +354,7 @@ def main():
     store = ReviewStore(args.dataset)
     labels = LabelReview(args.labels, store, args.countries, args.data / 'grades.csv')
     server = ThreadingHTTPServer(('127.0.0.1', args.port), make_handler(store, args.data, args.port, labels))
-    print(f'PaperGrader review: http://127.0.0.1:{args.port}', flush=True)
+    print(f'PaperRanker review: http://127.0.0.1:{args.port}', flush=True)
     print(f'Check pilot labels: http://127.0.0.1:{args.port}/labels', flush=True)
     print('Local files only. Press Ctrl+C to stop.', flush=True)
     try:

@@ -28,7 +28,7 @@ jobs:
           python -m unittest
           tests.test_api tests.test_awards tests.test_baselines tests.test_benchmark tests.test_blend tests.test_citations tests.test_coat_of_arms
           tests.test_embeddings tests.test_encoder_rank tests.test_error_analysis tests.test_final_model tests.test_format_rules
-          tests.test_gemini_compare tests.test_gemini_review tests.test_grade tests.test_grade_app tests.test_papergrader tests.test_pooled
+          tests.test_gemini_compare tests.test_gemini_review tests.test_grade tests.test_grade_app tests.test_paperranker tests.test_pooled
           tests.test_reliability tests.test_review_app tests.test_sample tests.test_slm_extract tests.test_text_pipeline
           tests.test_verify_results tests.test_check_sample tests.test_dockerfile
       - name: Re-derive the recorded results from the committed records

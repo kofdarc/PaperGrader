@@ -21,7 +21,7 @@ import numpy as np
 
 from baselines import TARGETS, bootstrap_interval, read_jsonl, spearman, write_csv
 from benchmark import averaged_predictions
-from papergrader import DEFAULT_MAX
+from paperranker import DEFAULT_MAX
 
 MODEL = "Qwen/Qwen2.5-3B-Instruct"
 REVISION = "aa8e72537993ba99e69dfaafa59ed015b17504d1"

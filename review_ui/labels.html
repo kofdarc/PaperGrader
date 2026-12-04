@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PaperGrader label check</title><script src="/labels.js"></script><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PaperRanker label check</title><script src="/labels.js"></script><link rel="stylesheet" href="/style.css"></head>
 <body data-ui>
-<header class="topbar"><div class="brand"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 1h14l6 6v22H3zM17 1v7h6M7 13h12M7 17h12M7 21h9"/></svg>PaperGrader <span>Check Claude’s labels</span></div><div class="topbar-actions"><a href="/">Section review</a><button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button><div id="progress">Loading…</div></div></header>
+<header class="topbar"><div class="brand"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 1h14l6 6v22H3zM17 1v7h6M7 13h12M7 17h12M7 21h9"/></svg>PaperRanker <span>Check Claude’s labels</span></div><div class="topbar-actions"><a href="/">Section review</a><button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button><div id="progress">Loading…</div></div></header>
 <div class="app-shell">
 <aside id="queue"><div class="queue-tools"><label for="filter">Papers</label><select id="filter"><option value="all">All pilot papers</option><option value="pending">Not yet checked</option><option value="done">Checked</option><option value="changed">Checked, with changes</option></select><p id="queue-count" class="muted"></p></div><nav id="paper-list" aria-label="Pilot papers"></nav><div class="local-note">Local only. Answers save to artifacts/slm_extract/labels_reviewed.csv.</div></aside>
 <main id="workspace"><div id="load-error" role="alert" hidden></div>

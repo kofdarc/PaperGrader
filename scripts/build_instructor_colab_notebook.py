@@ -1,4 +1,4 @@
-"""Build notebooks/PaperGrader_instructor_colab.ipynb: the instructor's one-notebook check in Google Colab.
+"""Build notebooks/PaperRanker_instructor_colab.ipynb: the instructor's one-notebook check in Google Colab.
 
     python scripts/build_instructor_colab_notebook.py
 
@@ -19,7 +19,7 @@ from textwrap import dedent, indent
 import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "notebooks" / "PaperGrader_instructor_colab.ipynb"
+OUTPUT = ROOT / "notebooks" / "PaperRanker_instructor_colab.ipynb"
 cells = []
 
 
@@ -40,9 +40,9 @@ def code_when(flag, source):
 
 
 markdown("""
-# PaperGrader · instructor check in Google Colab
+# PaperRanker · instructor check in Google Colab
 
-This notebook lets you check PaperGrader's results without installing anything on your own machine.
+This notebook lets you check PaperRanker's results without installing anything on your own machine.
 **The results of the last run are already shown below**, so you can read it straight away. To redo
 the checks yourself, choose **Runtime → Run all**: about **1 to 2 minutes** on the default CPU
 runtime, with no Google Drive access and no private data.
@@ -87,9 +87,9 @@ and choose **Runtime → Run all** again; Colab then asks once for access to you
 With a switch on, `DRIVE_FOLDER` must hold the two archives and the grades folder, exactly as named:
 
 ```text
-MyDrive/PaperGrader-instructor/
+MyDrive/PaperRanker-instructor/
     AUBMUNC-papers.zip                 (670 MB: the papers, Word and PDF)
-    PaperGrader-encoder-weights.zip    (570 MB: the tested M4 weights and tokenizer)
+    PaperRanker-encoder-weights.zip    (570 MB: the tested M4 weights and tokenizer)
     original-grades/                   (grades_raw.csv, audit.csv, grades.json)
     DATA_ACCESS.md                     (optional: what is inside)
 ```
@@ -110,9 +110,9 @@ from pathlib import Path
 RANK_REAL_COMMITTEE = False   # True: unzip the archives from Drive and rank one real committee (about 5 min more)
 FULL_REPRODUCTION = False     # True: also rerun the two-year study and recheck M4 on the final test (about 40 min more)
 
-DRIVE_FOLDER = "/content/drive/MyDrive/PaperGrader-instructor"
-REPO_URL = "https://github.com/kofdarc/PaperGrader"
-COMMIT = "7ed28df9c98169d516d96fe8864385ec442ad1a7"   # main on 3 December 2026 (ID after the 4 December history rewrite)
+DRIVE_FOLDER = "/content/drive/MyDrive/PaperRanker-instructor"
+REPO_URL = "https://github.com/kofdarc/PaperRanker"
+COMMIT = "7ed28df9c98169d516d96fe8864385ec442ad1a7"   # main on 3 December 2026, the tested code (from before the rename, so its files still say papergrader)
 GITHUB_TOKEN_SECRET = "GITHUB_TOKEN"                  # Colab secret name; used only if the public clone fails
 COMMITTEE = "Council of the European Union"           # the 2026 committee ranked in section 7 (a final-test committee)
 DELETE_COPIES_AT_END = False                          # True: section 11 deletes the unzipped papers and weights
@@ -130,7 +130,7 @@ PRIVATE_DATA = RANK_REAL_COMMITTEE or FULL_REPRODUCTION
 DRIVE_FOLDER = Path(os.environ.get("PG_DRIVE_FOLDER", DRIVE_FOLDER))
 REPO_URL = os.environ.get("PG_REPO_URL", REPO_URL)
 WORK = Path(os.environ.get("PG_WORKDIR", "/content" if IN_COLAB else Path.cwd() / "pg-colab-work")).resolve()
-REPO = WORK / "PaperGrader"
+REPO = WORK / "PaperRanker"
 VENV = WORK / "pg-venv"
 mode = ("full reproduction (about 45 min)" if FULL_REPRODUCTION else
         "quick check + one real committee (about 7 min)" if RANK_REAL_COMMITTEE else
@@ -508,9 +508,16 @@ recorded when M4 was scored on the final test, so the hash is checked here too.
 
 code_when("PRIVATE_DATA", """
 TESTED_SHA256 = "86f6184096a17063e5bed8146f00ccddce76ffe7884c45bc9b961561f0199ab6"
-ARCHIVES = {"AUBMUNC-papers.zip": REPO / "data", "PaperGrader-encoder-weights.zip": REPO}
+ARCHIVES = {"AUBMUNC-papers.zip": REPO / "data", "PaperRanker-encoder-weights.zip": REPO}
 GRADE_FILES = {"grades_raw.csv": REPO / "data/2026-db-export", "audit.csv": REPO / "data/2026-db-export",
                "grades.json": REPO / "data/2025-grades"}
+
+# Before the rename the folder and the weights archive were called PaperGrader-...: accept either.
+if not DRIVE_FOLDER.is_dir() and DRIVE_FOLDER.with_name("PaperGrader-instructor").is_dir():
+    DRIVE_FOLDER = DRIVE_FOLDER.with_name("PaperGrader-instructor")
+if not (DRIVE_FOLDER / "PaperRanker-encoder-weights.zip").is_file() and \
+        (DRIVE_FOLDER / "PaperGrader-encoder-weights.zip").is_file():
+    ARCHIVES = {"AUBMUNC-papers.zip": REPO / "data", "PaperGrader-encoder-weights.zip": REPO}
 
 if not DRIVE_FOLDER.is_dir():
     raise SystemExit(f"The folder {DRIVE_FOLDER} does not exist. Create it in Google Drive (or add a shortcut to "

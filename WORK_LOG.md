@@ -3464,3 +3464,26 @@ script.
   that folder no longer exists.
 - Known gap: GitHub keeps the commits of pull requests #1 to #8 under their own read-only references,
   so the old files stay reachable from those pull-request pages until GitHub Support purges them.
+
+### Renamed PaperGrader to PaperRanker
+
+- Why: the tool orders a committee's papers for the chairs; it never sets a grade. "Grader" said
+  the opposite of the recommendation (a second opinion, the dais grades).
+- What changed: the module (`papergrader.py` -> `paperranker.py`), its tests, the five notebooks,
+  the course map and presentation files, the API title, the Docker image (`paperranker-api`), the
+  environment variables (`PAPERRANKER_*`) and every name in the docs and UIs.
+- Kept for compatibility: `papergrader.py` is now a two-line shim, so old imports and
+  `python papergrader.py` still work; `encoder_rank.py` copies any `PAPERGRADER_*` variable to its
+  `PAPERRANKER_*` twin when the new one is unset; the review UI keeps its `papergrader-*`
+  browser-storage keys so saved drafts survive; the Colab notebook accepts the Drive folder and the
+  weights archive under either name.
+- Not rewritten: this log above this entry and `docs/runs/**` are records of what was run under the
+  old name; the notebooks' recorded outputs stay as they ran.
+- The Colab notebook still pins commit 7ed28df, the tested code from before the rename. It runs no
+  module by name, so the pin needs no change.
+- The final presentation PDF and PPTX were rebuilt from `deck.json` (25 slides, as before). The
+  course map, `docs/instructor_review.pdf` and the old instructor deck are renamed files only; their
+  text still says PaperGrader.
+- Same day: one merge commit (b6cec56) had been made with the address john@users.noreply.github.com,
+  which GitHub credits to the unrelated account "john". Its author was rewritten to the project
+  address and main force-pushed (8faba43 -> 6dbadf0, same files).

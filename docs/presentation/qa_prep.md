@@ -1,4 +1,4 @@
-# PaperGrader final presentation: question preparation
+# PaperRanker final presentation: question preparation
 
 For every team member before the presentation. Each answer is short enough to say in about 20 seconds.
 The file after each answer is where the number lives, so it can be shown on screen if the instructor asks.

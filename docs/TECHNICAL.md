@@ -1,4 +1,4 @@
-# PaperGrader — technical guide
+# PaperRanker — technical guide
 
 This is the full reference for every script. For an overview with screenshots, see the [project README](../README.md).
 
@@ -8,7 +8,7 @@ extraction and sectioning, and committee-held-out baseline evaluation.
 
 ## Review papers visually
 
-Gemini is not part of PaperGrader. It was tried twice as an outside check (the split review in
+Gemini is not part of PaperRanker. It was tried twice as an outside check (the split review in
 [Gemini review instructions](GEMINI_REVIEW.md) and the comparison below). No label, feature, model
 or result the project relies on comes from it, and the proposal keeps papers local. The review app
 no longer shows the saved Gemini suggestions.
@@ -118,7 +118,7 @@ tables. Their local files and the previous tables were archived under
 each now contain 692 files. Historical source exports and download reports are
 retained for provenance and can include excluded IDs.
 
-Open `notebooks/PaperGrader_grade_analytics.ipynb` in Google Colab and upload only
+Open `notebooks/PaperRanker_grade_analytics.ipynb` in Google Colab and upload only
 the final `data/grades.csv` when prompted. It also runs locally:
 
 ```powershell
@@ -130,7 +130,7 @@ distributions, rubric-normalized criterion usage, committee variation, paper
 disagreement, and leave-one-grader-out peer agreement with bootstrap intervals.
 Raw grades remain unchanged; invalid rows and the configurable all-zero exclusion
 are documented in the notebook. It exports analysis tables to `artifacts/analytics/`
-locally or `/content/papergrader_analytics/` in Colab. No paper text, storage paths,
+locally or `/content/paperranker_analytics/` in Colab. No paper text, storage paths,
 identity keys, or credentials are required. The executed notebook includes analytic
 outputs; treat its aggregated results as private research data when sharing it.
 
@@ -141,8 +141,8 @@ Python 3.10+:
 ```powershell
 python -m pip install -r requirements.txt
 python -m unittest -v
-python papergrader.py prepare
-python papergrader.py extract --pdf-dir data/pdfs
+python paperranker.py prepare
+python paperranker.py extract --pdf-dir data/pdfs
 ```
 
 Input tables live in `data/grades.csv` and `data/papers.csv`. They are never modified.

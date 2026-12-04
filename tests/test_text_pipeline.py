@@ -5,7 +5,7 @@ import json
 from zipfile import ZipFile
 
 from text_pipeline import Redactor, extract_docx, split_sections, compare_texts, quality_flags, refresh_sections, digest
-from papergrader import write_csv, CRITERIA
+from paperranker import write_csv, CRITERIA
 
 
 class TextPipelineTests(unittest.TestCase):

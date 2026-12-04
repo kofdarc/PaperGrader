@@ -32,7 +32,7 @@ from benchmark import averaged_predictions, grader_correlations
 from error_analysis import SPECIAL_COMMITTEES
 from gemini_review import (DEFAULT_MODEL, APIError, build_result, current_result, load_key, paragraphs, payload,
                            read_records, request_review, validate_split)
-from papergrader import DEFAULT_MAX, inspect, read_csv
+from paperranker import DEFAULT_MAX, inspect, read_csv
 from reliability import human_references
 from review_app import manual_check_reasons
 

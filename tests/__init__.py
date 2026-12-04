@@ -1,1 +1,1 @@
-"""Unit tests for PaperGrader. Run from the repository root: python -m unittest"""
+"""Unit tests for PaperRanker. Run from the repository root: python -m unittest"""

@@ -1,10 +1,10 @@
 {
-  "title": "PaperGrader final presentation, EECE 490/690",
-  "author": "PaperGrader team",
+  "title": "PaperRanker final presentation, EECE 490/690",
+  "author": "PaperRanker team",
   "slides": [
     {
       "layout": "title",
-      "title": "PaperGrader ranks a committee's papers better than length alone",
+      "title": "PaperRanker ranks a committee's papers better than length alone",
       "subtitle": "EECE 490/690 final presentation"
     },
     {
@@ -321,7 +321,7 @@
     },
     {
       "layout": "statement",
-      "title": "Approve PaperGrader as a second opinion that never sets a grade",
+      "title": "Approve PaperRanker as a second opinion that never sets a grade",
       "body": "Once loaded, it ranks a paper in 0.75 s at the 95th percentile on a CPU; loading the encoder takes 6 to 10 s once. The next conference must confirm that it beats length, and time the chairs.",
       "source": "timing_with_encoder.json; boundary-result.json"
     },
@@ -696,7 +696,7 @@
     },
     {
       "layout": "statement",
-      "title": "Approve PaperGrader as a second opinion for the chairs, with the dais as the final grader",
+      "title": "Approve PaperRanker as a second opinion for the chairs, with the dais as the final grader",
       "body": "We ask to run it in shadow mode at the next conference, where it is scored once against length."
     }
   ]

@@ -1,8 +1,10 @@
 <div align="center">
 
-# 📄 PaperGrader
+# 📄 PaperRanker
 
 **Machine-assisted ranking and review of Model UN position papers**
+
+<sub>Called PaperGrader until 4 December 2026: it ranks papers, it does not grade them. Old imports, `PAPERGRADER_*` variables and links still work.</sub>
 
 Trained on 1,231 graded position papers from two conference years (2025 and 2026).
 The grading tool and its API run locally and send nothing out. Earlier research checks did send
@@ -22,7 +24,7 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 > [this Google Drive folder](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1). [Check it in Google Colab](#check-it-in-google-colab) uses it.
 
 **Where do I start?** The chairs of a Model UN committee grade every position paper by hand and often
-disagree; PaperGrader orders one committee's papers as a second opinion, so they know which papers to
+disagree; PaperRanker orders one committee's papers as a second opinion, so they know which papers to
 read first and which to read again. It never sets a grade. One command, after the light install below:
 `python scripts/check_sample.py`.
 
@@ -87,7 +89,7 @@ it comes from, and what is not shown.
 
 ## For reviewers
 
-**The decision it supports: which papers a chair reads first.** For one committee at a time, PaperGrader
+**The decision it supports: which papers a chair reads first.** For one committee at a time, PaperRanker
 puts the papers in a reading order and marks the top 40% as an *award reading list*, the papers to read
 first for awards. It gives no grade and picks no winner: the chairs still read and grade every paper, and
 awards stay their decision ([decision case](docs/decision_case.md)).
@@ -224,10 +226,10 @@ of the four committees where it trails the ridge. A reading order there still ne
 
 ### Check it in Google Colab
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kofdarc/PaperGrader/blob/main/notebooks/PaperGrader_instructor_colab.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kofdarc/PaperRanker/blob/main/notebooks/PaperRanker_instructor_colab.ipynb)
 
 For the course instructor, with no local install: one notebook,
-[`notebooks/PaperGrader_instructor_colab.ipynb`](notebooks/PaperGrader_instructor_colab.ipynb). It opens with
+[`notebooks/PaperRanker_instructor_colab.ipynb`](notebooks/PaperRanker_instructor_colab.ipynb). It opens with
 the results of its last Colab run already shown, so it can be read without running anything. **Runtime →
 Run all** redoes the checks on the default CPU runtime, in three depths set by two switches in its first
 code cell:
@@ -246,9 +248,9 @@ With a switch on, the private archives come from the [Google Drive folder](https
 *My Drive* (right-click → Organize → Add shortcut) so that it reads:
 
 ```text
-MyDrive/PaperGrader-instructor/
+MyDrive/PaperRanker-instructor/
     AUBMUNC-papers.zip                 the papers (Word and PDF), unzipped into data/; its older copy of the grades is replaced by original-grades/
-    PaperGrader-encoder-weights.zip    the tested M4 weights and tokenizer, unzipped in the repository root
+    PaperRanker-encoder-weights.zip    the tested M4 weights and tokenizer, unzipped in the repository root
     original-grades/                   grades_raw.csv, audit.csv, grades.json: the grades the scripts read
     DATA_ACCESS.md                     what is inside (optional)
     AUBMUNC-grades-2026.csv            every chair's five marks per 2026 paper, as plain CSV (optional, for reading)
@@ -270,7 +272,7 @@ grade export, one paper in ten had graders 28 or more points apart (`WORK_LOG.md
 13 points between the highest and lowest grader
 ([`eda.json`](docs/runs/2026-11-26-pooled-strategy/eda.json), `graders_2026`).
 
-PaperGrader asks a narrow, testable question:
+PaperRanker asks a narrow, testable question:
 
 > **Can a model replace the *third* human grade on a paper, while sending the papers it
 > is unsure about, or that graders disagree on, back to a person?**
@@ -712,8 +714,8 @@ python grade_app.py        # the same, as a local page at http://127.0.0.1:8767
 The report's first line, the CSV's `ranked_by` and `ranked_by_note` columns and the page all say
 which model ranked. **Without the encoder's weights the tool ranks with the ridge**, exactly as before,
 and its first line says why (for example "there is no encoder weights folder at
-artifacts/finetune/final"). `--ridge` (or `PAPERGRADER_RIDGE_ONLY=1`) forces the ridge;
-`--encoder FOLDER` (or `PAPERGRADER_ENCODER`) points at another weights folder.
+artifacts/finetune/final"). `--ridge` (or `PAPERRANKER_RIDGE_ONLY=1`) forces the ridge;
+`--encoder FOLDER` (or `PAPERRANKER_ENCODER`) points at another weights folder.
 
 **Rank with the fine-tuned encoder (M4).** Three things are needed on the machine:
 
@@ -789,7 +791,7 @@ folder, calls `grade.assess` and returns its answer. The docs page at `/docs` li
 **Which model the API ranks with.** Run locally with the encoder's weights, tokenizer and PyTorch
 present (see [Quick start](#quick-start)), the API ranks with the encoder, loaded on the first
 request. The Docker image is slim and ridge-only: it has no PyTorch and no weights, so it always
-ranks with the ridge and `/health` says why. `PAPERGRADER_RIDGE_ONLY=1` forces the ridge locally.
+ranks with the ridge and `/health` says why. `PAPERRANKER_RIDGE_ONLY=1` forces the ridge locally.
 
 **Without Docker:**
 
@@ -801,8 +803,8 @@ uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
 **With Docker (ridge only):**
 
 ```bash
-docker build -t papergrader-api .
-docker run --rm -p 127.0.0.1:8000:8000 papergrader-api
+docker build -t paperranker-api .
+docker run --rm -p 127.0.0.1:8000:8000 paperranker-api
 ```
 
 > The image was **built and tested on 3 December 2026** (Docker Engine 29.1.3, WSL2 Ubuntu 24.04):
@@ -944,7 +946,7 @@ data processing, model logic, evaluation and serving.
 
 | Stage | Files |
 | --- | --- |
-| Data processing | `pooled_data.py`, `text_pipeline.py`, `sectioning.py`, `papergrader.py`, `download_papers.py` |
+| Data processing | `pooled_data.py`, `text_pipeline.py`, `sectioning.py`, `paperranker.py`, `download_papers.py` |
 | Model logic | `pooled_eval.py` (features, ridge), `pooled_model.py`, `pooled_finetune.py`, `encoder_rank.py`, `final_model.py`, `padding_guard.py`, `format_rules.py`, `coat_of_arms.py` |
 | Evaluation | `pooled_eda.py`, `pooled_errors.py`, `pooled_awards.py`, `pooled_chair_comparison.py`, `workload_cadence.py`, `scripts/verify_results.py`, `docs/runs/` |
 | Serving | `grade.py`, `api.py`, `Dockerfile`, `grade_app.py`, `grade_ui/`, `models/` |
@@ -970,7 +972,7 @@ data processing, model logic, evaluation and serving.
 | `text_pipeline.py`, `sectioning.py` | Extraction, redaction and rubric sectioning |
 | `format_rules.py`, `coat_of_arms.py` | Format rules and emblem matching |
 | `review_app.py`, `review_ui/` | Local review workspace for section splits |
-| `papergrader.py` | Validates grades and fits grader-corrected labels |
+| `paperranker.py` | Validates grades and fits grader-corrected labels |
 | `baselines.py`, `embeddings.py` | Feature extraction and the earlier committee-held-out comparisons; MiniLM embeddings |
 | `reliability.py`, `benchmark.py`, `error_analysis.py`, `awards.py`, `blend.py` | Analyses of the earlier 2026-only study |
 | `scripts/` | Timing, padding test, the synthetic sample (`make_sample.py`, `prepare_sample.py`), the public check of the headline comparison (`check_public_comparison.py`), the reviewers' re-check from private inputs (`recheck_final_comparison.py`), the editable PowerPoint copy of the final deck (`build_presentation_pptx.py`, from `docs/presentation/deck.json`) and one-off checks |
@@ -984,8 +986,8 @@ data processing, model logic, evaluation and serving.
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Tests, result verification, sample check and Docker smoke test on each push (written, not run yet) |
 | [`tests/`](tests/) | Unit tests on synthetic data (`tests/test_api.py` for the API); run `python -m unittest` from the repository root |
 | Automated outside checks | One-off checks of section splits and grades by outside AI services, **not part of the tool** (see [Privacy](#privacy-and-limits)) |
-| [Coursework notebook](notebooks/PaperGrader_coursework.ipynb) | Colab walkthrough from document extraction and the 15 features through ridge training, held-out evaluation and ranking |
-| [Grade analytics notebook](notebooks/PaperGrader_grade_analytics.ipynb) | Colab analysis of grade distributions and grader agreement |
+| [Coursework notebook](notebooks/PaperRanker_coursework.ipynb) | Colab walkthrough from document extraction and the 15 features through ridge training, held-out evaluation and ranking |
+| [Grade analytics notebook](notebooks/PaperRanker_grade_analytics.ipynb) | Colab analysis of grade distributions and grader agreement |
 | `docs/` | Technical guide, run records, decision case, [rubric evidence](docs/rubric_evidence.md), images |
 | `WORK_LOG.md` | Every decision, result and critique, in order |
 | `CONTRIBUTIONS.md` | Who did what, and the use of AI assistants |

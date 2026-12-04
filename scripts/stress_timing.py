@@ -338,7 +338,7 @@ def main():
         return 0
     start = time.perf_counter()
     results = []
-    with tempfile.TemporaryDirectory(prefix="papergrader-stress-") as work:
+    with tempfile.TemporaryDirectory(prefix="paperranker-stress-") as work:
         for spec in conditions(args.quick):
             result = run_condition(spec, work)
             results.append(result)

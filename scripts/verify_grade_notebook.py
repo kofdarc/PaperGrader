@@ -9,7 +9,7 @@ import nbformat
 from IPython.core.interactiveshell import InteractiveShell
 from IPython.utils.capture import capture_output
 
-path = Path('notebooks/PaperGrader_grade_analytics.ipynb')
+path = Path('notebooks/PaperRanker_grade_analytics.ipynb')
 notebook = nbformat.read(path, as_version=4)
 nbformat.validate(notebook)
 class VerificationShell(InteractiveShell):

@@ -36,7 +36,7 @@ repository map in the README.
 | Grading tool and local page | `grade.py`, `grade_app.py`, `grade_ui/` | TO FILL |
 | API and Docker image | `api.py`, `Dockerfile`, `requirements-api.txt` | TO FILL |
 | Tests | `test_*.py` | TO FILL |
-| Earlier 2026-only study (labels, reliability, benchmark) | `papergrader.py`, `reliability.py`, `benchmark.py`, `awards.py`, `blend.py` | TO FILL |
+| Earlier 2026-only study (labels, reliability, benchmark) | `paperranker.py`, `reliability.py`, `benchmark.py`, `awards.py`, `blend.py` | TO FILL |
 | README, technical guide, run records | `README.md`, `docs/` | TO FILL |
 | Final presentation | (not in the repository) | TO FILL |
 

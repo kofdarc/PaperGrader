@@ -1,6 +1,6 @@
-# PaperGrader API: ranks one committee's position papers (api.py).
-# Build:  docker build -t papergrader-api .
-# Run:    docker run --rm -p 127.0.0.1:8000:8000 papergrader-api
+# PaperRanker API: ranks one committee's position papers (api.py).
+# Build:  docker build -t paperranker-api .
+# Run:    docker run --rm -p 127.0.0.1:8000:8000 paperranker-api
 # Built and tested on 3 December 2026 (Docker Engine 29.1.3 in WSL2 Ubuntu 24.04): image 757 MB,
 # scripts/docker_smoke.py --build matched docs/expected/nine-seas-assembly_ridge.csv (WORK_LOG.md).
 FROM python:3.12-slim
@@ -22,7 +22,7 @@ RUN pip install --no-deps -r requirements-api.txt
 # (M1) and /health says why ("there is no encoder weights folder at artifacts/finetune/final"). To rank
 # with the fine-tuned encoder, run the API outside Docker with the weights present (README, Quick start).
 COPY api.py grade.py final_model.py baselines.py pooled_eval.py format_rules.py \
-     text_pipeline.py sectioning.py papergrader.py review_app.py padding_guard.py encoder_rank.py ./
+     text_pipeline.py sectioning.py paperranker.py review_app.py padding_guard.py encoder_rank.py ./
 COPY models/pooled_surface.json models/pooled_surface.json
 COPY models/padding_guard.json models/padding_guard.json
 

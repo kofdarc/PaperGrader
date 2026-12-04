@@ -153,7 +153,7 @@ def main():
     args = parser.parse_args()
     run = Path(args.run)
     papers = residuals(run / "predictions.csv", args.model, args.target)
-    from papergrader import inspect, read_csv
+    from paperranker import inspect, read_csv
     _, valid = inspect(read_csv(Path(args.data) / "grades.csv"), read_csv(Path(args.data) / "papers.csv"))
     grades = defaultdict(list)
     for row, values in valid:

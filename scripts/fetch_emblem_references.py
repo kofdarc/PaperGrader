@@ -21,7 +21,7 @@ from coat_of_arms import canonical_country  # noqa: E402
 
 QUERY = """SELECT ?item ?name ?arms ?seal WHERE { ?item wdt:P31 wd:Q3624078 . ?item rdfs:label ?name .
 FILTER(LANG(?name)="en") OPTIONAL { ?item wdt:P94 ?arms } OPTIONAL { ?item wdt:P158 ?seal } }"""
-AGENT = "PaperGrader/0.1 (local research tool)"
+AGENT = "PaperRanker/0.1 (local research tool)"
 
 
 def get(url, accept=None, attempts=4):

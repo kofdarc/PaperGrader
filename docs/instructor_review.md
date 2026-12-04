@@ -1,4 +1,4 @@
-# Instructor-style review of PaperGrader
+# Instructor-style review of PaperRanker
 
 21 November 2026, updated 22 November 2026. A critical review of the project, its methodology and
 the way the work was organised, written from the point of view of a course instructor. It is checked
@@ -66,7 +66,7 @@ it.
 - Which real-world constraint was approved at project review is not recorded in the repository.
   This review assumes the proposal's "under 10 seconds per paper on a CPU", quoted in the decision
   case.
-- The BEYMUN 2025 study (`notebooks/PaperGrader_beymun2025_hrc.ipynb`) is committed without
+- The BEYMUN 2025 study (`notebooks/PaperRanker_beymun2025_hrc.ipynb`) is committed without
   outputs, and its results are not written up anywhere in the repository, so it is not reviewed.
 - `text_pipeline.py`, `format_rules.py`, the UI code and the tests were not read in detail.
 - Three figures are the reviewer's own estimates, not project outputs. They are marked

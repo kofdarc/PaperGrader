@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from papergrader import read_csv, write_csv
+from paperranker import read_csv, write_csv
 from review_app import FIELDS, LABEL_FIELDS, LabelReview, ReviewStore
 from text_pipeline import digest, refresh_sections
 

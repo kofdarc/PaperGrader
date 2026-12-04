@@ -1,4 +1,4 @@
-"""Build the standalone PaperGrader coursework notebook from the project code."""
+"""Build the standalone PaperRanker coursework notebook from the project code."""
 
 import ast
 from pathlib import Path
@@ -34,7 +34,7 @@ def project_code(filename, *names, collapsed=False):
 
 
 markdown("""
-# PaperGrader · from position paper to predicted rank
+# PaperRanker · from position paper to predicted rank
 
 This walkthrough follows the EECE 490/690 workflow. Extract the text and build the feature matrix
 (C2), explore the data (C3), fit a supervised regression model (C4), then tune and evaluate it
@@ -89,7 +89,7 @@ pd.set_option("display.max_columns", 18)
 markdown("""
 ## 1. Extract text and find the rubric sections
 
-PaperGrader reads Word paragraphs in document order and can extract selectable text from PDFs.
+PaperRanker reads Word paragraphs in document order and can extract selectable text from PDFs.
 It removes recognizable personal metadata before sectioning. The cell below uses a fictional
 Word file so you can inspect the extraction safely. For scanned or image-only PDFs, run the
 project's local OCR pipeline before exporting a reviewed dataset for this notebook.
@@ -164,10 +164,10 @@ The demo generates six committees with 12 fictional papers each and two or three
 Grades depend partly on the constructed differences between the papers, plus grader effects and
 noise. For each criterion the project estimates a paper effect and a grader offset within the
 committee. It then shrinks estimates from papers with fewer grades a little more toward the
-committee's average. For a reviewed export, PaperGrader has already prepared these targets.
+committee's average. For a reviewed export, PaperRanker has already prepared these targets.
 """)
 
-project_code("papergrader.py", "CRITERIA", "DEFAULT_MAX", "fit_offsets", collapsed=True)
+project_code("paperranker.py", "CRITERIA", "DEFAULT_MAX", "fit_offsets", collapsed=True)
 project_code("baselines.py", "TARGETS")
 
 code(r"""
@@ -476,11 +476,11 @@ and decision criteria before examining that conference's scores.
 
 notebook = nbf.v4.new_notebook(cells=cells, metadata={
     "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-    "colab": {"name": "PaperGrader_coursework.ipynb", "provenance": []},
+    "colab": {"name": "PaperRanker_coursework.ipynb", "provenance": []},
 })
 for index, cell in enumerate(notebook.cells):
     cell.id = f"cell-{index:02d}"
     if cell.cell_type == "code":
         compile(cell.source, cell.id, "exec")
 nbf.validate(notebook)
-nbf.write(notebook, ROOT / "notebooks" / "PaperGrader_coursework.ipynb")
+nbf.write(notebook, ROOT / "notebooks" / "PaperRanker_coursework.ipynb")

@@ -1,10 +1,10 @@
-# PaperGrader final presentation: speaker notes
+# PaperRanker final presentation: speaker notes
 
 > **Earlier deck, replaced by the team on 4 December 2026.** Kept for the record. Where it says the Docker
 > image has not been built: it was built and smoke-tested on 3 December 2026 (see README, "The API").
 
-The deck is `PaperGrader_final_presentation.pdf`, built from `deck.json` with the slide builder kept in
-`builder/` (rebuild commands in `BUILD.md`). `PaperGrader_final_presentation.pptx` is an
+The deck is `PaperRanker_final_presentation.pdf`, built from `deck.json` with the slide builder kept in
+`builder/` (rebuild commands in `BUILD.md`). `PaperRanker_final_presentation.pptx` is an
 editable PowerPoint copy of the same 25 slides, generated from the same `deck.json`; if the two ever differ, the
 PDF and `deck.json` are the reference. A PDF has no notes pane, so present from this file.
 
@@ -81,11 +81,11 @@ What was run, on the team laptop, to check the plan above; what a machine cannot
 
 ## Main talk
 
-### Slide 1. PaperGrader ranks a committee's papers better than length alone
+### Slide 1. PaperRanker ranks a committee's papers better than length alone
 
 *About 0:15.*
 
-Hello, we are the PaperGrader team. PaperGrader ranks Model UN position papers inside one committee.
+Hello, we are the PaperRanker team. PaperRanker ranks Model UN position papers inside one committee.
 Our question for the next ten minutes: is the extra complexity of machine learning justified here?
 
 **If asked which conference:** AUBMUNC, its graded position papers of 2025 and 2026.
@@ -231,7 +231,7 @@ and scores are invented, so this shows that the tool works, not how well it rank
 ranked; the second marks the top four of ten as the award reading list, a list to read first, not a winner. Each
 paper gets a rank, a likely rank range and criterion ranks. Everything runs on this laptop and sends nothing out.
 
-### Slide 12. Approve PaperGrader as a second opinion that never sets a grade
+### Slide 12. Approve PaperRanker as a second opinion that never sets a grade
 
 *Recommendation. About 0:30.*
 
@@ -371,7 +371,7 @@ same as writing its code, and we say which is which (see "A defence any member c
 final-test split, the held-out families, the intervals, what fine-tuning is and how the chair comparison was
 matched (see `qa_prep.md`).
 
-### Slide 25. Approve PaperGrader as a second opinion for the chairs, with the dais as the final grader
+### Slide 25. Approve PaperRanker as a second opinion for the chairs, with the dais as the final grader
 
 Leave this on screen at the end of questions. If needed: we ask to run it in shadow mode at the next conference,
 where it is scored once against length and a sample of chair readings is timed.

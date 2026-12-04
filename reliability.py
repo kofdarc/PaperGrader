@@ -10,7 +10,7 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 
 from baselines import TARGETS, bootstrap_interval, metrics_by_committee, read_jsonl, write_csv
-from papergrader import CRITERIA, DEFAULT_MAX, OVERRIDES, fit_offsets, inspect, read_csv
+from paperranker import CRITERIA, DEFAULT_MAX, OVERRIDES, fit_offsets, inspect, read_csv
 
 
 def fitted_labels(records, prior=1):

@@ -12,7 +12,7 @@ import unicodedata
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from papergrader import CRITERIA, read_csv, write_csv
+from paperranker import CRITERIA, read_csv, write_csv
 
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 SECTIONS = ['introduction', 'national', 'international', 'resolutions', 'references', 'unassigned']

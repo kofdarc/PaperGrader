@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from baselines import TARGETS, bootstrap_interval, read_jsonl, spearman, write_csv
-from papergrader import inspect, read_csv
+from paperranker import inspect, read_csv
 from reliability import human_references
 
 

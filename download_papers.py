@@ -18,7 +18,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from pypdf import PdfReader
 
-from papergrader import read_csv, write_csv
+from paperranker import read_csv, write_csv
 
 
 class InvalidPaperFile(ValueError):

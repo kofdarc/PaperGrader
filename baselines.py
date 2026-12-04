@@ -1,4 +1,4 @@
-"""Reproducible PaperGrader baselines with committee-held-out evaluation."""
+"""Reproducible PaperRanker baselines with committee-held-out evaluation."""
 
 import argparse
 import csv

@@ -140,10 +140,10 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 413)
 
     def test_no_upload_is_left_on_disk(self):
-        before = set(Path(tempfile.gettempdir()).glob("papergrader-api-*"))
+        before = set(Path(tempfile.gettempdir()).glob("paperranker-api-*"))
         self.client.post("/rank", files=self.committee())
         self.client.post("/rank", files=self.committee(upload("notes.txt", b"hello")))
-        self.assertEqual(set(Path(tempfile.gettempdir()).glob("papergrader-api-*")), before)
+        self.assertEqual(set(Path(tempfile.gettempdir()).glob("paperranker-api-*")), before)
 
     def test_upload_folders_of_a_stopped_server_process_are_removed(self):
         # Found by scripts/reliability_check.py: a server killed during a request left the uploaded papers on disk.

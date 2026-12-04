@@ -33,7 +33,7 @@ import padding_guard
 from baselines import TARGETS
 from final_model import score
 from format_rules import CHECKS, check_matrix, deducted_points, paper_checks
-from papergrader import CRITERIA, fit_offsets
+from paperranker import CRITERIA, fit_offsets
 from review_app import MANUAL_CHECKS
 from text_pipeline import SECTIONS, compare_texts, extract_docx, extract_pdf, quality_flags, \
     split_sections, words
@@ -263,7 +263,7 @@ def load_inputs(model_path, format_run_path, evaluation_path):
         model = json.loads(Path(model_path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:  # a plain message, not a traceback, for a missing or damaged file
         raise SystemExit(f"The model file {model_path} is missing or unreadable ({type(error).__name__}). Restore it "
-                         "from the repository (models/pooled_surface.json) or point --model or PAPERGRADER_MODEL at "
+                         "from the repository (models/pooled_surface.json) or point --model or PAPERRANKER_MODEL at "
                          "a valid model file.") from None
     if not isinstance(model, dict) or "label_mean" not in model:
         raise SystemExit("The saved model has no conference distribution; rerun: python final_model.py train")
@@ -484,7 +484,7 @@ def main():
     parser.add_argument("--output", help="Optional CSV of ranks, checks and flags (no paper text)")
     parser.add_argument("--padding-guard", default=padding_guard.DEFAULT_GUARD,
                         help="Padding guard file (review flag only; skipped when missing)")
-    parser.add_argument("--encoder", help="Folder of the fine-tuned encoder's weights (default: $PAPERGRADER_ENCODER, "
+    parser.add_argument("--encoder", help="Folder of the fine-tuned encoder's weights (default: $PAPERRANKER_ENCODER, "
                                           f"then {encoder_rank.DEFAULT_FOLDER}); used only if its SHA-256 is the "
                                           "tested model's")
     parser.add_argument("--ridge", action="store_true",

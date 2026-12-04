@@ -1,7 +1,7 @@
 """Build the local rho explorer notebook (no data or outputs embedded).
 
 Run: python scripts/build_rho_notebook.py
-Writes notebooks/PaperGrader_rho_explorer.ipynb.
+Writes notebooks/PaperRanker_rho_explorer.ipynb.
 """
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ def code(source):
 
 
 md('''
-# PaperGrader: rho explorer
+# PaperRanker: rho explorer
 
 Where the model's within-committee Spearman (rho) comes from, by committee, section and grader,
 and a playground for trying to raise it.
@@ -682,6 +682,6 @@ notebook = dict(cells=cells, metadata=dict(kernelspec=dict(display_name='Python 
                                            language_info=dict(name='python')), nbformat=4, nbformat_minor=5)
 for index, cell in enumerate(notebook['cells']):
     cell['id'] = f'cell-{index:02d}'
-path = Path(__file__).resolve().parent.parent / 'notebooks' / 'PaperGrader_rho_explorer.ipynb'
+path = Path(__file__).resolve().parent.parent / 'notebooks' / 'PaperRanker_rho_explorer.ipynb'
 path.write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
 print(f'Wrote {path}')

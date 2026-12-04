@@ -37,7 +37,7 @@ import synthetic_docs as docs  # noqa: E402
 
 ROOT = docs.ROOT
 BASE = docs.SAMPLE / "2026" / "nine-seas-assembly"   # the committee used for the difficult inputs
-RIDGE = {"PAPERGRADER_RIDGE_ONLY": "1"}
+RIDGE = {"PAPERRANKER_RIDGE_ONLY": "1"}
 DAMAGED_DOCX = b"PK\x03\x04 this is not a complete file"
 # Generic filler, the first three sentences of FILLER in scripts/padding_test.py (that script needs pandas).
 FILLER = [
@@ -79,7 +79,7 @@ class Server:
         return f"http://127.0.0.1:{self.port}"
 
     def start(self, wait=60):
-        env = {k: v for k, v in os.environ.items() if not k.startswith("PAPERGRADER_")}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("PAPERRANKER_", "PAPERGRADER_"))}
         env.update(self.extra, TMPDIR=str(self.tmp))
         self.log = open(self.log_path, "ab")
         self.proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "api:app", "--host", "127.0.0.1", "--port",
@@ -194,7 +194,7 @@ def http_bytes(server, files):
 # ---------- the CLI ----------
 
 def cli(args, env=None):
-    full = {k: v for k, v in os.environ.items() if not k.startswith("PAPERGRADER_")}
+    full = {k: v for k, v in os.environ.items() if not k.startswith(("PAPERRANKER_", "PAPERGRADER_"))}
     full.update(env or {})
     result = subprocess.run([sys.executable, "grade.py", *map(str, args)], cwd=ROOT, env=full, capture_output=True,
                             text=True, timeout=300)
@@ -657,7 +657,7 @@ def run_cases(work, record):
     # ----- operational failures -----
     def no_weights():
         default = ROOT / "artifacts" / "finetune" / "final"
-        srv = Server("no-weights", work)  # no PAPERGRADER_RIDGE_ONLY, no PAPERGRADER_ENCODER
+        srv = Server("no-weights", work)  # no PAPERRANKER_RIDGE_ONLY, no PAPERRANKER_ENCODER
         started = srv.start()
         health = httpx.get(srv.url + "/health", timeout=10).json() if started else {}
         status, body, _ = rank(srv, uploads(committee_files(BASE))) if started else (None, {}, 0)
@@ -672,7 +672,7 @@ def run_cases(work, record):
               and observed["ranks_equal_ridge_only"])
         return observed, ok, FALLBACK
     record.add("failure-encoder-weights-absent", "failure",
-               "a server started without PAPERGRADER_RIDGE_ONLY on this machine, which has no encoder weights; "
+               "a server started without PAPERRANKER_RIDGE_ONLY on this machine, which has no encoder weights; "
                "/health then the base committee",
                "/health and /rank: ranked_by 'M1 ridge' and fallback_reason saying there is no encoder weights folder; "
                "ranks equal the ridge-only ranks", no_weights)
@@ -683,7 +683,7 @@ def run_cases(work, record):
     (fake / "config.json").write_text("{}", encoding="utf-8")
 
     def wrong_weights():
-        srv = Server("wrong-weights", work, {"PAPERGRADER_ENCODER": str(fake)})
+        srv = Server("wrong-weights", work, {"PAPERRANKER_ENCODER": str(fake)})
         started = srv.start()
         health = httpx.get(srv.url + "/health", timeout=10).json() if started else {}
         status, body, _ = rank(srv, uploads(committee_files(BASE))) if started else (None, {}, 0)
@@ -700,7 +700,7 @@ def run_cases(work, record):
               and observed["cli_ranks_equal_ridge_only"])
         return observed, ok, FALLBACK
     record.add("failure-wrong-encoder-weights", "failure",
-               "PAPERGRADER_ENCODER (server) and --encoder (CLI) pointing at a folder holding a dummy model.safetensors "
+               "PAPERRANKER_ENCODER (server) and --encoder (CLI) pointing at a folder holding a dummy model.safetensors "
                "and an empty config.json",
                "the ridge ranks (ranked_by 'M1 ridge'), fallback_reason is given (which check fails first is recorded as "
                "observed), ranks equal the ridge-only ranks; the CLI's first line says why the encoder was not used",
@@ -711,7 +711,7 @@ def run_cases(work, record):
             path = work / f"model-{kind}.json"
             if kind == "corrupt":
                 path.write_text('{"kind": "pooled_surface_ridge_within_committee", "label_mean": {', encoding="utf-8")
-            srv = Server(f"model-{kind}", work, dict(RIDGE, PAPERGRADER_MODEL=str(path)))
+            srv = Server(f"model-{kind}", work, dict(RIDGE, PAPERRANKER_MODEL=str(path)))
             started = srv.start(wait=30)
             exit_code = srv.proc.poll()
             srv.stop()
@@ -731,11 +731,11 @@ def run_cases(work, record):
                                   "The operator sees a Python traceback instead of a plain message.")
         return run
     record.add("failure-ridge-model-missing", "failure",
-               "PAPERGRADER_MODEL (server) and --model (CLI) pointing at a model file that does not exist",
+               "PAPERRANKER_MODEL (server) and --model (CLI) pointing at a model file that does not exist",
                "the server does not start (exits non-zero, never answers) and the CLI exits non-zero; both print a "
                "plain message naming the file, with no Python traceback", bad_model("missing"))
     record.add("failure-ridge-model-corrupt", "failure",
-               "PAPERGRADER_MODEL (server) and --model (CLI) pointing at a truncated JSON model file",
+               "PAPERRANKER_MODEL (server) and --model (CLI) pointing at a truncated JSON model file",
                "the server does not start and the CLI exits non-zero; both print a plain message naming the file, "
                "with no Python traceback", bad_model("corrupt"))
 
@@ -963,7 +963,7 @@ CHANGES = [
     "`test_grade.LoadInputsTests`.",
     "`failure-server-killed-and-restarted` failed: a server killed (SIGKILL) during a request left that request's "
     "uploaded papers in the temporary directory, after the restart too, against the API's privacy note. Changed: "
-    "`api.py` names each upload folder after the server's process ID (`papergrader-api-<pid>-...`) and, when the "
+    "`api.py` names each upload folder after the server's process ID (`paperranker-api-<pid>-...`) and, when the "
     "service starts, deletes upload folders whose process no longer runs (POSIX only; folders of live processes "
     "and of unknown owners are kept). Test: `test_api.ApiTests.test_upload_folders_of_a_stopped_server_process_are_removed`.",
 ]
@@ -975,7 +975,7 @@ def main():
     args = parser.parse_args()
     start = time.perf_counter()
     record = Record()
-    work = Path(tempfile.mkdtemp(prefix="papergrader-reliability-"))
+    work = Path(tempfile.mkdtemp(prefix="paperranker-reliability-"))
     try:
         run_cases(work, record)
     finally:

@@ -26,7 +26,7 @@ import numpy as np
 
 from baselines import TARGETS, bootstrap_interval, read_jsonl, write_csv
 from benchmark import averaged_predictions, panel_rows
-from papergrader import inspect, read_csv
+from paperranker import inspect, read_csv
 from reliability import human_references
 
 TOTAL = TARGETS.index("total")

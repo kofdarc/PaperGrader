@@ -3,8 +3,8 @@ ridge (M1).
 
 The encoder is used only when all of these hold; otherwise the tool falls back to the ridge, exactly as before,
 and says why:
-  - the ridge was not asked for (grade.py --ridge, grade_app.py --ridge, or PAPERGRADER_RIDGE_ONLY=1);
-  - the weights folder exists (default artifacts/finetune/final; --encoder or PAPERGRADER_ENCODER to change it)
+  - the ridge was not asked for (grade.py --ridge, grade_app.py --ridge, or PAPERRANKER_RIDGE_ONLY=1);
+  - the weights folder exists (default artifacts/finetune/final; --encoder or PAPERRANKER_ENCODER to change it)
     with model.safetensors and config.json in it, and models/encoder_m4.json can be read;
   - PyTorch, transformers and sentencepiece are installed (looked up without importing them);
   - the pinned tokenizer files are present and match their recorded SHA-256;
@@ -32,8 +32,14 @@ import numpy as np
 DEFAULT_FOLDER = "artifacts/finetune/final"
 DEFAULT_SPEC = "models/encoder_m4.json"
 TOKENIZER_CACHE = "artifacts/models/models--microsoft--deberta-v3-small/snapshots"
-ENV_FOLDER = "PAPERGRADER_ENCODER"
-ENV_RIDGE = "PAPERGRADER_RIDGE_ONLY"
+# The project was called PaperGrader until 4 December 2026: a PAPERGRADER_* variable still works when
+# its PAPERRANKER_* twin is not set. api.py, grade.py and grade_app.py all import this module first.
+for _name, _value in list(os.environ.items()):
+    if _name.startswith("PAPERGRADER_"):
+        os.environ.setdefault("PAPERRANKER_" + _name[len("PAPERGRADER_"):], _value)
+
+ENV_FOLDER = "PAPERRANKER_ENCODER"
+ENV_RIDGE = "PAPERRANKER_RIDGE_ONLY"
 LIBRARIES = ("torch", "transformers", "sentencepiece")
 TOKENIZER_FILES = ("spm.model", "tokenizer_config.json")
 
@@ -169,7 +175,7 @@ def choose(folder=None, force_ridge=False, spec_path=DEFAULT_SPEC, scorer=None, 
     """Decide which model ranks, cheapest checks first. scorer replaces the real model (tests): with it, the
     library and tokenizer checks are skipped, but the folder, calibration file and hash checks still run."""
     if force_ridge or os.environ.get(ENV_RIDGE, "").strip() not in ("", "0"):
-        return Ranker(reason="the ridge was asked for (--ridge or PAPERGRADER_RIDGE_ONLY)")
+        return Ranker(reason="the ridge was asked for (--ridge or PAPERRANKER_RIDGE_ONLY)")
     folder = Path(folder or os.environ.get(ENV_FOLDER) or DEFAULT_FOLDER)
     if not folder.is_dir():
         return Ranker(reason=f"there is no encoder weights folder at {folder.as_posix()}")

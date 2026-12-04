@@ -25,7 +25,7 @@ import encoder_rank
 from format_rules import CHECKS
 from grade import AWARD_READING_HIT, AWARD_READING_SHARE, CHECK_TEXT, CONTENT, DEFAULT_MODEL, LABELS, \
     SCALE_POSITION_NOTE, assess, collect, load_inputs, read_grades
-from papergrader import CRITERIA
+from paperranker import CRITERIA
 
 ROOT = Path(__file__).resolve().parent
 PAPER_TYPES = {".docx", ".pdf"}
@@ -224,7 +224,7 @@ def main():
     parser.add_argument("--scale-position", action="store_true",
                         help="Also show each rank placed on the usual grade scale, labelled as not a predicted grade. "
                              "Off by default.")
-    parser.add_argument("--encoder", help="Folder of the fine-tuned encoder's weights (default: $PAPERGRADER_ENCODER, "
+    parser.add_argument("--encoder", help="Folder of the fine-tuned encoder's weights (default: $PAPERRANKER_ENCODER, "
                                           f"then {encoder_rank.DEFAULT_FOLDER}); used only if its SHA-256 is the "
                                           "tested model's")
     parser.add_argument("--ridge", action="store_true",
@@ -234,11 +234,11 @@ def main():
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     inputs = load_inputs(args.model, args.format_run, args.evaluation)
     ranker = encoder_rank.choose(args.encoder, args.ridge)
-    with tempfile.TemporaryDirectory(prefix="papergrader-") as root:
+    with tempfile.TemporaryDirectory(prefix="paperranker-") as root:
         handler = make_handler(Batches(root), inputs, args.port, secrets.token_urlsafe(32),
                                args.emblem_bank, args.cache_dir, args.scale_position, ranker)
         server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
-        print(f"PaperGrader: http://127.0.0.1:{args.port}", flush=True)
+        print(f"PaperRanker: http://127.0.0.1:{args.port}", flush=True)
         print(f"Ranking model: {ranker.name}" + (" (loaded on the first batch)" if ranker.uses_encoder else
                                                    f"; the fine-tuned encoder is not used because {ranker.reason}"
                                                    if ranker.reason else ""), flush=True)

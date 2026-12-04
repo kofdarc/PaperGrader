@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 COMMITTEE = ROOT / "sample" / "2026" / "nine-seas-assembly"
 EXPECTED_CSV = ROOT / "docs" / "expected" / "nine-seas-assembly_ridge.csv"
-IMAGE, CONTAINER = "papergrader-api", "papergrader-smoke"
+IMAGE, CONTAINER = "paperranker-api", "paperranker-smoke"
 # grade.LABELS, written out so this script needs no third-party package: CSV column -> API criterion name.
 CRITERIA = {"crit1_intro_rank": "Introduction", "crit2_national_rank": "National actions",
             "crit3_international_rank": "International actions", "crit4_resolutions_rank": "Resolutions"}

@@ -53,7 +53,7 @@ number.
 
 **Claim.** At each AUBMUNC conference, two to four chairs grade every position paper of their
 committee on a five-part rubric, and the papers are ranked within the committee to grade them and to
-choose awards. Graders often disagree. The secretariat decides whether a tool may help. PaperGrader
+choose awards. Graders often disagree. The secretariat decides whether a tool may help. PaperRanker
 ranks the papers of one committee as a second opinion for the chairs.
 
 | What the level asks | Evidence | Where it is recorded |
