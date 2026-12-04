@@ -20,7 +20,6 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
 > **Private data, for the course instructor:** the papers, the grades and the tested encoder weights are in
 > [this Google Drive folder](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1). [Check it in Google Colab](#check-it-in-google-colab) uses it.
-> Please use it only to grade this project, and delete your copy afterwards.
 
 **Where do I start?** The chairs of a Model UN committee grade every position paper by hand and often
 disagree; PaperGrader orders one committee's papers as a second opinion, so they know which papers to
