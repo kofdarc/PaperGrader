@@ -16,7 +16,7 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
 ## Start here
 
-> **🎬 Watch first: [the 3-minute film](https://drive.google.com/file/d/1-6r5znFsN0b1oKaugdXsFGwGCA-d4q7U/view)**
+> **🎬 Watch first: [the 3-minute film](https://drive.google.com/file/d/1uU0ArItb5rnzmpb5JJ8ehetvrrf_Q59a/view)**
 > (7 MB, plays in the browser): the problem, the data, the four models and the verdict. It is in the
 > same private Drive folder as the data below. Music: "Chill lofi inspired" by omfgdude (CC0).
 
