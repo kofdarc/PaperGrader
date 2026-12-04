@@ -18,10 +18,20 @@ paper text to outside AI services; see [Privacy](#privacy-and-limits).
 
 > **🎬 Watch first: [the 3-minute film](https://drive.google.com/file/d/1-6r5znFsN0b1oKaugdXsFGwGCA-d4q7U/view)**
 > (7 MB, plays in the browser): the problem, the data, the four models and the verdict. It is in the
-> same private Drive folder as the data below. Music: "Chill lofi inspired" by omfgdude (CC0).
+> instructor's Drive folder below. Music: "Chill lofi inspired" by omfgdude (CC0).
 
-> **Private data, for the course instructor:** the papers, the grades and the tested encoder weights are in
-> [this Google Drive folder](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1). [Check it in Google Colab](#check-it-in-google-colab) uses it.
+> **🧪 Try it online: [papers.mun.org.lb](https://papers.mun.org.lb)** (also at
+> [paperranker.onrender.com](https://paperranker.onrender.com)). Drop in one committee's position papers
+> (`.docx` and/or `.pdf`, at least two) and the page ranks them with the fine-tuned encoder (M4), the model
+> the results are about. Nothing to install. The papers are deleted on the server as soon as they are
+> ranked. The first batch after a restart takes about 20 s while the encoder loads. See
+> [The hosted demo](#the-hosted-demo).
+
+> **Data:** the grades (`grades.csv`) and the papers are in
+> [this Google Drive folder](https://drive.google.com/drive/folders/1ksktse2h9DhQkWzk69a4QXBOEFRg7vCu).
+> The instructor's folder, with the tested encoder weights and the archives that
+> [Check it in Google Colab](#check-it-in-google-colab) uses, is
+> [this one](https://drive.google.com/drive/folders/1LfJbfw-50DIxZiC_dnsXH40TMC5ENYI1).
 
 **Where do I start?** The chairs of a Model UN committee grade every position paper by hand and often
 disagree; PaperRanker orders one committee's papers as a second opinion, so they know which papers to
@@ -876,6 +886,20 @@ this clean-up runs on Linux and macOS only, not on Windows
 ([reliability.md](docs/runs/2026-12-02-reliability/reliability.md)). The service logs only counts and
 timings, and it makes no outbound calls. It has no login: keep it on `127.0.0.1` or behind your own access
 control.
+
+### The hosted demo
+
+[papers.mun.org.lb](https://papers.mun.org.lb) serves the local grading page (`grade_app.py`, `grade_ui/`)
+on a Render web service (Standard plan, 1 CPU and 2 GB, Frankfurt), so the encoder can be tried without
+installing anything or downloading its weights. It is built from `deploy/render.Dockerfile`: the encoder
+image above plus the grading page. The weights are not in the image. At start, `deploy/render_start.py`
+downloads them, with the pinned tokenizer files, from a private Hugging Face model repo (a read token,
+`HF_TOKEN`, is a secret on the service). `encoder_rank.py` still checks their SHA-256 against
+`models/encoder_m4.json`, and on any failure the page ranks with the ridge and says why.
+`deploy/render_ui.py` lets the page answer to its public host names (`PAPERRANKER_HOSTS`) instead of
+`127.0.0.1` only, and rewords its "this computer" lines. Batches, the per-page token and the deletion of each
+batch after ranking are `grade_app.py`'s own. Format points are left out (the fitted penalties are not
+deployed). Each batch's files reach the server, so do not upload papers you may not share.
 
 ## Try it without the private data
 
