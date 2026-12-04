@@ -197,8 +197,8 @@ fine-tuned encoder (M4) by the team's decision, with the ridge as fallback.
   README "Decision reversed").
 - **The cost side, measured.** Encoder path 0.75 s per paper at the 95th percentile against 0.32 s for
   the ridge path; 5.9 s to load once; peak memory 1.52 GB against 0.46 GB (Run 2
-  `timing_with_encoder.json`; Run 1 `timing.json`). The weights are 568 MB and not in git; the Docker
-  image stays ridge-only (README "The API").
+  `timing_with_encoder.json`; Run 1 `timing.json`). The weights are 568 MB and not in git; the default Docker
+  image stays ridge-only; an encoder image with the weights mounted at run time exists (README "The API").
 
 **Not shown.**
 
@@ -349,7 +349,9 @@ limit is crossed: PDF papers of about 100,000 body words (the longest real paper
   all had a clean text layer; real PDFs from other programs can be slower to read.
 - **The encoder was not stress-tested:** its weights and PyTorch were not on the stress-test machine,
   so how its cost grows with paper length or committee size is not measured.
-- The Docker image was never built, so its timing and size are unknown (README "The API").
+- The Docker images were built (757 MB ridge-only, 2.24 GB with the encoder) but not timed. One
+  observation outside a container: the first M4 request on the 10-paper sample took 81 s end to end
+  (encoder load included), on a Windows desktop CPU, once; not broken down (4 December 2026).
 - The emblem check was not timed in the two-year runs (no reference bank on that machine).
 
 ---
@@ -406,10 +408,13 @@ committee, with a light install, and compare the output with a committed expecte
 - **The sample is invented.** Agreement between the tool, B0 and the invented scores is a property of
   the generator, not evidence about the model (`docs/expected/README.md`). The padding flag fires on
   eight of ten sample papers because the generator reuses template sentences.
-- **The Docker image is ridge-only.** It was built and smoke-tested on 3 December 2026 (757 MB,
+- **The default Docker image is ridge-only.** It was built and smoke-tested on 3 December 2026 (757 MB,
   `scripts/docker_smoke.py --build`: MATCH), and `.github/workflows/ci.yml` rebuilds it and runs the
-  same check on every push. It holds no PyTorch and no encoder weights, so the container never ranks
-  with M4.
+  same check on every push. **The encoder image** (`--build-arg WITH_ENCODER=1`, 2.24 GB, 4 December
+  2026) adds PyTorch; CI builds it and checks that, without weights, it ranks exactly like the ridge.
+  With the weights mounted it was not run as a container: the same files and package versions in a
+  Python 3.12 environment with the weights ranked the sample with M4, every ridge column equal to the
+  expected file (README "The API").
 - **M4 cannot be run by an outside reviewer:** its weights (568 MB) are not in the repository. The
   expected result is for the ridge.
 
@@ -443,12 +448,14 @@ cases; the defects were fixed and the second run passed all 44. Repeated use gav
 - **The clean-up of a killed server's uploads is skipped on Windows** (POSIX only).
 - The padding guard is not selective on the synthetic sample (8 of 10 flagged unmodified); this says
   nothing about real papers.
-- The Docker image's build, non-root user and HEALTHCHECK were never checked (WL l. 2300).
+- The Docker image is built and smoke-tested in CI on every push (both variants), but its non-root user
+  and HEALTHCHECK are not checked by any test (WL l. 2300).
 - Two machines can rank the same committee differently (one with the encoder's weights, one without);
   the output says which model ranked, but the effect on a user who compares them is not studied (README
   "Privacy and limits").
-- Papers named `name (12).pdf` and `name (12) word.docx` count as two papers unless renamed (README
-  "The API").
+- Fixed on 4 December 2026: `name (12).pdf` and `name (12) word.docx` are now one paper (the
+  conference's " word" suffix is dropped when pairing; two Word files for one name stop the run),
+  checked on a real 2026 committee folder, 48 files to 24 papers (`tests/test_grade.py`).
 
 ---
 
@@ -543,5 +550,6 @@ rounding. Rerunning the study itself needs the private papers.
   test behind it (Run 2 README "How to reproduce"). The GPU environment has no requirements file.
 - `padding.json` was assembled by a one-off script; no single command rebuilds it (WL l. 2104).
 - **Contributors are still to fill in** in `CONTRIBUTIONS.md`; no member is linked to any result.
-- The CI workflow that would rerun the verification, the sample check and the Docker smoke test on
-  each push has not run yet.
+- The CI workflow reruns the verification, the sample check and the Docker smoke tests on each push
+  (green on main, 4 December 2026, commit `c3ac737`); it is the team's own machine, not an outside
+  reviewer.
