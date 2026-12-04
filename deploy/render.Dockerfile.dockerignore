@@ -1,0 +1,16 @@
+# For deploy/render.Dockerfile: the repository's .dockerignore, but the grading page (grade_ui/) is kept.
+data/
+artifacts/
+.venv/
+.git
+.gitignore
+notebooks/
+docs/
+scripts/
+review_ui/
+__pycache__/
+*.pyc
+.env
+.env.*
+tests/
+.venv-gpu/
