@@ -11,27 +11,41 @@ Environment:  HF_TOKEN (required for M4), PAPERRANKER_HF_REPO (default marczeenn
 """
 
 import os
+import shutil
 import sys
+import time
+import urllib.request
 from pathlib import Path
 
 REPO = os.environ.get("PAPERRANKER_HF_REPO", "marczeenny/paperranker-encoder")
-FILES = ["model.safetensors", "config.json", "spm.model", "tokenizer_config.json"]
+FILES = ["config.json", "spm.model", "tokenizer_config.json", "model.safetensors"]
 FOLDER = Path.home() / "encoder"
 
 
 def fetch():
-    if not os.environ.get("HF_TOKEN"):
+    token = os.environ.get("HF_TOKEN", "").strip()
+    if not token:
         print("render_start: HF_TOKEN is not set; the API will rank with the ridge", flush=True)
         return
+    FOLDER.mkdir(parents=True, exist_ok=True)
     try:
-        from huggingface_hub import snapshot_download
-        snapshot_download(REPO, allow_patterns=FILES, local_dir=FOLDER)
-        print(f"render_start: downloaded the encoder from {REPO}", flush=True)
+        for name in FILES:
+            started = time.monotonic()
+            print(f"render_start: downloading {name} from {REPO}", flush=True)
+            request = urllib.request.Request(f"https://huggingface.co/{REPO}/resolve/main/{name}",
+                                             headers={"Authorization": f"Bearer {token}"})
+            part = FOLDER / f"{name}.part"
+            with urllib.request.urlopen(request, timeout=60) as response, open(part, "wb") as out:
+                shutil.copyfileobj(response, out, 1 << 20)
+            part.replace(FOLDER / name)
+            print(f"render_start: {name} done, {(FOLDER / name).stat().st_size:,} bytes in "
+                  f"{time.monotonic() - started:.0f} s", flush=True)
     except Exception as error:  # any failure leaves the ridge in charge, with the reason on /health
         print(f"render_start: could not download the encoder from {REPO}: {error}", flush=True)
 
 
 if __name__ == "__main__":
+    print("render_start: starting", flush=True)
     fetch()
     os.environ["PAPERRANKER_ENCODER"] = str(FOLDER)
     port = os.environ.get("PORT", "10000")
